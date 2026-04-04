@@ -36,6 +36,7 @@ import type { TraversalCollider } from '../player/TraversalCollisionSystem';
 import { BLOOM_CHARMS, REGION_LAYOUTS, WORLD_HALF_EXTENT } from '../content/layout/worldLayout';
 import { buildCinderMeadowRegion } from './regions/cinderMeadow';
 import { buildShiftedLegacyRegion } from './regions/legacyShift';
+import { plantForestZones } from './regions/forest';
 import { createTerrainRise } from './regions/regionPrimitives';
 import type { RegionBundle, SceneRuntime } from './regions/types';
 
@@ -136,6 +137,8 @@ export function createSceneRuntime(
       () => buildCloudmillRidge(scene, world, interactables, tickers, colliders),
     ),
   );
+
+  plantForestZones(scene, colliders);
 
   for (const npcDefinition of world.getNpcDefinitions()) {
     const npc = new NPC(offsetNpcDefinition(npcDefinition), models);

@@ -20,6 +20,7 @@ Open the preview URL in Chrome, Safari, or Firefox on a desktop machine with Web
 2. Region flow
    - Visit all four outer regions from Heart Grove.
    - Check that the widened routes and path beacons make each destination readable from the hub.
+   - Check that the new tree bands frame the valley and make the world feel held instead of empty.
    - Check that the HUD switches to the nearest region and lists its tasks.
 3. Restoration feedback
    - Complete at least one full region and confirm the environment, glow, and staged props change immediately.
@@ -33,6 +34,7 @@ Open the preview URL in Chrome, Safari, or Firefox on a desktop machine with Web
    - Reload the page and confirm collected charms stay gone.
 6. NPC texture
    - Speak with the local NPC in each region before and after progress.
+   - Confirm their prompts, silhouettes, and accessories feel distinct rather than like recolors.
    - Return to Heart Grove and check that the hub NPCs react as the valley improves.
 7. Finale
    - Finish all twelve tasks.

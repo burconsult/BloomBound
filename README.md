@@ -8,6 +8,7 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 - Third-person movement, dash, jump, mouse-look, and contextual interaction
 - Collision-aware traversal around major landmark props and blockers
 - Shared asset catalog, authored region layout specs, and per-region builder modules for future level growth
+- Valley-wide forest zones with diverse whimsical tree silhouettes framing the play space
 - Color-rich HUD and intro presentation pass with stronger portal/profile theming
 - Optional intro screen for player name and accent color on normal launches
 - Heart Grove hub with a reactive central tree, returning portal support, and finale bloom arch
@@ -26,6 +27,7 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 - Cinder Meadow vertical slice with a visible fox cage and a staged two-fox release sequence for `guide_foxes_home`
 - Region vitality and stage transitions: `blighted`, `awakening`, `thriving`
 - Eight NPCs with local dialogue that updates by region state
+- Richer NPC lore metadata, story-themed silhouettes, and distinct prompts by role
 - Valley-wide finale unlock when all four outer regions thrive
 - Persistent Bloom Charms: 13 total, saved across reloads, reserved for future unlock gates
 - Portal support:
@@ -44,6 +46,7 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 ```text
 docs/
   ai-usage.md
+  lore-book.md
   vision.md
 prompts/
   codex-master.md
@@ -134,6 +137,8 @@ Suggested review path:
 10. Confirm the bloom arch unlocks only after the whole valley is thriving.
 
 There is also a short checklist in [docs/review-guide.md](/Users/john/Developer/Bloombound/docs/review-guide.md).
+
+Story canon and future narrative hooks are tracked in [docs/lore-book.md](/Users/john/Developer/Bloombound/docs/lore-book.md).
 
 ## Portal Notes
 

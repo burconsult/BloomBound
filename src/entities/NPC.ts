@@ -13,6 +13,8 @@ export class NPC implements Interactable {
   readonly object: Group;
   private readonly visual: GardenerCharacterVisual;
   private hoverOffset = Math.random() * Math.PI * 2;
+  private readonly hoverSpeed: number;
+  private readonly hoverAmplitude: number;
 
   constructor(private readonly definition: NpcDefinition, models: ModelLibrary) {
     this.id = definition.id;
@@ -24,10 +26,15 @@ export class NPC implements Interactable {
       variant: mapNpcVariant(definition.id),
     });
     this.object.add(this.visual.group);
+    const idle = getNpcIdle(definition.visualTheme);
+    this.hoverSpeed = idle.speed;
+    this.hoverAmplitude = idle.amplitude;
   }
 
   update(elapsed: number): void {
-    this.object.position.y = Math.sin(elapsed * 1.7 + this.hoverOffset) * 0.08;
+    this.object.position.y =
+      Math.sin(elapsed * this.hoverSpeed + this.hoverOffset) * this.hoverAmplitude;
+    this.object.rotation.y = Math.sin(elapsed * (this.hoverSpeed * 0.28) + this.hoverOffset) * 0.05;
   }
 
   isActive(_world: WorldState): boolean {
@@ -35,7 +42,9 @@ export class NPC implements Interactable {
   }
 
   getPrompt(_world: WorldState): string {
-    return `E Listen to ${this.definition.displayName}`;
+    return this.definition.title
+      ? `E Listen to ${this.definition.displayName}, ${this.definition.title}`
+      : `E Listen to ${this.definition.displayName}`;
   }
 
   interact(context: InteractionContext): void {
@@ -43,11 +52,38 @@ export class NPC implements Interactable {
     const line = context.world.pickNpcDialogue(this.id, stage);
     context.dialogue.show(this.definition.displayName, line);
     context.audio.playDialogueLine(this.id, line);
-    context.hud.setToast(`${this.definition.displayName} shared a memory.`);
+    context.hud.setToast(
+      this.definition.role
+        ? `${this.definition.displayName} shared a ${this.definition.role.toLowerCase()} memory.`
+        : `${this.definition.displayName} shared a memory.`,
+    );
   }
 
   applyStage(stage: RegionStage): void {
     this.visual.applyStage(stage);
+  }
+}
+
+function getNpcIdle(theme: string | undefined): { speed: number; amplitude: number } {
+  switch (theme) {
+    case 'waterkeeper':
+      return { speed: 1.2, amplitude: 0.06 };
+    case 'songtender':
+      return { speed: 1.9, amplitude: 0.09 };
+    case 'glowkeeper':
+      return { speed: 1.4, amplitude: 0.07 };
+    case 'skyroute':
+      return { speed: 2.1, amplitude: 0.1 };
+    case 'festival-gardener':
+      return { speed: 1.6, amplitude: 0.08 };
+    case 'wayfinder':
+      return { speed: 1.3, amplitude: 0.06 };
+    case 'ribbon-archivist':
+      return { speed: 1.8, amplitude: 0.08 };
+    case 'portal-warden':
+      return { speed: 1.1, amplitude: 0.05 };
+    default:
+      return { speed: 1.7, amplitude: 0.08 };
   }
 }
 

@@ -509,42 +509,248 @@ function createAccessoryVariant(
   crown.scale.set(1.04, 0.72, 1.08);
   group.add(crown);
 
-  if (variant === 'juniper' || variant === 'mira') {
-    const flower = new Mesh(new SphereGeometry(0.1, 10, 10), glowMaterial);
-    flower.position.set(0.18, 1.82, 0.12);
-    flower.scale.set(1.4, 0.45, 1.1);
-    flower.name = 'player-accent';
-    group.add(flower);
+  switch (variant) {
+    case 'ferrin':
+      addFerrinProps(group, accentMaterial, glowMaterial, hairMaterial);
+      break;
+    case 'ember':
+      addEmberProps(group, accentMaterial, glowMaterial);
+      break;
+    case 'lumen':
+      addLumenProps(group, accentMaterial, glowMaterial, hairMaterial);
+      break;
+    case 'tavi':
+      addTaviProps(group, accentMaterial, glowMaterial);
+      break;
+    case 'juniper':
+      addJuniperProps(group, accentMaterial, glowMaterial);
+      break;
+    case 'rowan':
+      addRowanProps(group, accentMaterial, glowMaterial, hairMaterial);
+      break;
+    case 'mira':
+      addMiraProps(group, accentMaterial, glowMaterial);
+      break;
+    case 'sable':
+      addSableProps(group, accentMaterial, glowMaterial);
+      break;
   }
 
-  if (variant === 'ember' || variant === 'tavi') {
-    const cap = new Mesh(new ConeGeometry(0.24, 0.24, 10), accentMaterial);
-    cap.position.y = 1.93;
-    cap.scale.y = 0.6;
-    cap.name = 'player-accent';
-    group.add(cap);
-  }
+  const seen = new Set<MeshStandardMaterial>([...accentMaterials, ...glowMaterials]);
+  group.traverse((child) => {
+    const mesh = child as Mesh;
+    const childMaterials = mesh.material;
+    if (!childMaterials) {
+      return;
+    }
 
-  if (variant === 'lumen' || variant === 'sable') {
-    const lantern = new Mesh(new SphereGeometry(0.08, 10, 10), glowMaterial.clone());
-    lantern.position.set(-0.24, 1.24, 0.16);
-    lantern.name = 'player-accent';
-    group.add(lantern);
-    glowMaterials.push(lantern.material as MeshStandardMaterial);
-  }
-
-  if (variant === 'ferrin' || variant === 'rowan') {
-    const braid = new Mesh(new CylinderGeometry(0.04, 0.06, 0.34, 8), hairMaterial.clone());
-    braid.position.set(-0.16, 1.52, -0.18);
-    braid.rotation.z = 0.3;
-    group.add(braid);
-  }
+    const materials = Array.isArray(childMaterials) ? childMaterials : [childMaterials];
+    for (const material of materials) {
+      if (!(material instanceof MeshStandardMaterial) || seen.has(material)) {
+        continue;
+      }
+      seen.add(material);
+      if (material.emissiveIntensity >= 0.9) {
+        glowMaterials.push(material);
+      } else if (material.emissiveIntensity > 0) {
+        accentMaterials.push(material);
+      }
+    }
+  });
 
   return {
     group,
     accentMaterials,
     glowMaterials,
   };
+}
+
+function addFerrinProps(
+  group: Group,
+  accentMaterial: MeshStandardMaterial,
+  glowMaterial: MeshStandardMaterial,
+  hairMaterial: MeshStandardMaterial,
+): void {
+  const reedHat = new Mesh(new ConeGeometry(0.28, 0.18, 8), hairMaterial.clone());
+  reedHat.position.set(0, 1.92, 0);
+  reedHat.scale.y = 0.34;
+  group.add(reedHat);
+
+  const brim = new Mesh(new TorusGeometry(0.26, 0.03, 6, 18), accentMaterial.clone());
+  brim.position.set(0, 1.82, 0);
+  brim.rotation.x = Math.PI / 2;
+  group.add(brim);
+
+  const staff = new Mesh(new CylinderGeometry(0.03, 0.035, 0.92, 6), accentMaterial.clone());
+  staff.position.set(-0.42, 0.74, 0.18);
+  staff.rotation.z = 0.14;
+  group.add(staff);
+
+  const crest = new Mesh(new SphereGeometry(0.07, 8, 8), glowMaterial.clone());
+  crest.position.set(-0.46, 1.18, 0.24);
+  crest.scale.set(1.1, 0.5, 1.2);
+  group.add(crest);
+}
+
+function addEmberProps(
+  group: Group,
+  accentMaterial: MeshStandardMaterial,
+  glowMaterial: MeshStandardMaterial,
+): void {
+  const scarf = new Mesh(new TorusGeometry(0.24, 0.045, 8, 18), accentMaterial.clone());
+  scarf.position.set(0, 1.16, 0.02);
+  scarf.rotation.x = Math.PI / 2;
+  group.add(scarf);
+
+  for (const [x, y, z] of [
+    [-0.28, 1.2, 0.08],
+    [0.24, 1.1, 0.14],
+    [0.12, 0.92, 0.2],
+  ]) {
+    const ribbon = new Mesh(new BoxGeometry(0.04, 0.28, 0.12), accentMaterial.clone());
+    ribbon.position.set(x, y, z);
+    ribbon.rotation.z = x < 0 ? 0.22 : -0.18;
+    group.add(ribbon);
+  }
+
+  const bell = new Mesh(new SphereGeometry(0.07, 8, 8), glowMaterial.clone());
+  bell.position.set(0.24, 0.88, 0.18);
+  bell.scale.set(0.9, 1.2, 0.9);
+  group.add(bell);
+}
+
+function addLumenProps(
+  group: Group,
+  accentMaterial: MeshStandardMaterial,
+  glowMaterial: MeshStandardMaterial,
+  hairMaterial: MeshStandardMaterial,
+): void {
+  const hood = new Mesh(new SphereGeometry(0.24, 12, 12), hairMaterial.clone());
+  hood.position.set(0, 1.8, 0.04);
+  hood.scale.set(1.2, 0.76, 1.08);
+  group.add(hood);
+
+  for (const [x, y, z] of [
+    [-0.26, 1.2, 0.14],
+    [0.28, 1.28, 0.08],
+    [0.04, 1.44, 0.2],
+  ]) {
+    const spore = new Mesh(new SphereGeometry(0.06, 8, 8), glowMaterial.clone());
+    spore.position.set(x, y, z);
+    group.add(spore);
+  }
+
+  const lantern = new Mesh(new SphereGeometry(0.08, 8, 8), accentMaterial.clone());
+  lantern.position.set(-0.3, 0.94, 0.18);
+  lantern.scale.set(0.92, 1.24, 0.92);
+  group.add(lantern);
+}
+
+function addTaviProps(
+  group: Group,
+  accentMaterial: MeshStandardMaterial,
+  glowMaterial: MeshStandardMaterial,
+): void {
+  const cap = new Mesh(new ConeGeometry(0.24, 0.24, 10), accentMaterial.clone());
+  cap.position.y = 1.93;
+  cap.scale.y = 0.6;
+  group.add(cap);
+
+  const pennant = new Mesh(new BoxGeometry(0.05, 0.34, 0.24), accentMaterial.clone());
+  pennant.position.set(0.32, 1.1, -0.1);
+  pennant.rotation.z = -0.22;
+  group.add(pennant);
+
+  const glider = new Mesh(new TorusGeometry(0.18, 0.02, 6, 18), glowMaterial.clone());
+  glider.position.set(0, 1.36, -0.16);
+  glider.rotation.x = Math.PI / 2;
+  group.add(glider);
+}
+
+function addJuniperProps(
+  group: Group,
+  accentMaterial: MeshStandardMaterial,
+  glowMaterial: MeshStandardMaterial,
+): void {
+  const flower = new Mesh(new SphereGeometry(0.1, 10, 10), glowMaterial.clone());
+  flower.position.set(0.18, 1.82, 0.12);
+  flower.scale.set(1.4, 0.45, 1.1);
+  group.add(flower);
+
+  const basket = new Mesh(new CylinderGeometry(0.12, 0.14, 0.18, 8), accentMaterial.clone());
+  basket.position.set(-0.3, 0.76, 0.18);
+  basket.scale.set(1, 0.72, 1);
+  group.add(basket);
+
+  const petal = new Mesh(new SphereGeometry(0.07, 8, 8), glowMaterial.clone());
+  petal.position.set(-0.26, 0.96, 0.22);
+  petal.scale.set(1.5, 0.4, 1);
+  group.add(petal);
+}
+
+function addRowanProps(
+  group: Group,
+  accentMaterial: MeshStandardMaterial,
+  glowMaterial: MeshStandardMaterial,
+  hairMaterial: MeshStandardMaterial,
+): void {
+  const braid = new Mesh(new CylinderGeometry(0.04, 0.06, 0.34, 8), hairMaterial.clone());
+  braid.position.set(-0.16, 1.52, -0.18);
+  braid.rotation.z = 0.3;
+  group.add(braid);
+
+  const satchel = new Mesh(new BoxGeometry(0.2, 0.22, 0.12), accentMaterial.clone());
+  satchel.position.set(0.28, 0.8, -0.14);
+  satchel.rotation.z = -0.16;
+  group.add(satchel);
+
+  const compass = new Mesh(new TorusGeometry(0.08, 0.016, 6, 16), glowMaterial.clone());
+  compass.position.set(0.2, 1.04, 0.24);
+  compass.rotation.x = Math.PI / 2;
+  group.add(compass);
+}
+
+function addMiraProps(
+  group: Group,
+  accentMaterial: MeshStandardMaterial,
+  glowMaterial: MeshStandardMaterial,
+): void {
+  const ribbonFlower = new Mesh(new SphereGeometry(0.1, 10, 10), glowMaterial.clone());
+  ribbonFlower.position.set(0.18, 1.82, 0.12);
+  ribbonFlower.scale.set(1.4, 0.45, 1.1);
+  group.add(ribbonFlower);
+
+  for (const [x, y, z] of [
+    [-0.24, 1.32, 0.2],
+    [0.26, 1.22, 0.22],
+    [0.06, 1.52, 0.12],
+  ]) {
+    const ribbon = new Mesh(new TorusGeometry(0.08, 0.016, 6, 14), accentMaterial.clone());
+    ribbon.position.set(x, y, z);
+    ribbon.rotation.x = Math.PI / 2;
+    ribbon.rotation.z = x < 0 ? 0.24 : -0.22;
+    group.add(ribbon);
+  }
+}
+
+function addSableProps(
+  group: Group,
+  accentMaterial: MeshStandardMaterial,
+  glowMaterial: MeshStandardMaterial,
+): void {
+  const lantern = new Mesh(new SphereGeometry(0.08, 10, 10), glowMaterial.clone());
+  lantern.position.set(-0.24, 1.24, 0.16);
+  group.add(lantern);
+
+  const stave = new Mesh(new CylinderGeometry(0.028, 0.032, 0.92, 6), accentMaterial.clone());
+  stave.position.set(0.38, 0.78, 0.12);
+  stave.rotation.z = -0.12;
+  group.add(stave);
+
+  const keyRing = new Mesh(new TorusGeometry(0.09, 0.014, 6, 16), glowMaterial.clone());
+  keyRing.position.set(0.42, 1.18, 0.16);
+  keyRing.rotation.x = Math.PI / 2;
+  group.add(keyRing);
 }
 
 function collectCharacterMaterials(root: Object3D): CharacterMaterialBundle {

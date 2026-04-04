@@ -30,6 +30,12 @@ export interface TaskDefinition {
 export interface NpcDefinition {
   id: string;
   displayName: string;
+  title?: string;
+  role?: string;
+  visualTheme?: string;
+  signatureItem?: string;
+  keepsake?: string;
+  biography?: string;
   regionId: string;
   accent: string;
   position: [number, number, number];
