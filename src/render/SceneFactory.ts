@@ -21,10 +21,10 @@ import {
 import { Cloud, Clouds } from '@pmndrs/vanilla/core/Cloud.js';
 import { Sparkles } from '@pmndrs/vanilla/core/Sparkles.js';
 import { NPC } from '../entities/NPC';
-import type { Interactable, InteractionContext } from '../entities/Interactable';
+import type { Interactable } from '../entities/Interactable';
 import { createLighting, type LightingRig } from './Lighting';
 import { Palette } from './Materials';
-import type { RegionSnapshot, TaskKind } from '../world/types';
+import type { RegionSnapshot } from '../world/types';
 import type { PortalSystem } from '../world/PortalSystem';
 import type { WorldState } from '../world/WorldState';
 import {
@@ -450,13 +450,44 @@ function buildHeartGrove(
   portalSurfaces.push(exitWindow);
   scene.add(exitPortal);
 
-  const heroLanternBodies: Group[] = [];
-  const heroLanternGlowMaterials = new Set<MeshStandardMaterial>();
+  const regionLanternDisplays: Array<{
+    regionId: string;
+    holder: Group;
+    previewMaterial: MeshStandardMaterial;
+    accentMaterials: MeshStandardMaterial[];
+    glowMaterials: Set<MeshStandardMaterial>;
+    orbiters: Mesh[];
+    spinner: Group | null;
+  }> = [];
   for (const lantern of [
-    { position: [-6.2, 0, 7.8], rotation: -0.32, scale: 0.94, color: '#9fe6ff' },
-    { position: [-1.8, 0, 8.9], rotation: 0.18, scale: 0.88, color: '#ffcf96' },
-    { position: [3.4, 0, 8.3], rotation: -0.22, scale: 0.92, color: '#ffd98e' },
-    { position: [7.4, 0, 6.6], rotation: 0.34, scale: 0.9, color: '#f6c1b4' },
+    {
+      regionId: 'mosslight_hollow',
+      position: [-4.7, 0, 4.9],
+      rotation: -0.82,
+      scale: 0.9,
+      color: '#8ff0b2',
+    },
+    {
+      regionId: 'cloudmill_ridge',
+      position: [5.1, 0, 4.5],
+      rotation: 0.72,
+      scale: 0.9,
+      color: '#b0d6ff',
+    },
+    {
+      regionId: 'cinder_meadow',
+      position: [-5.1, 0, -3.8],
+      rotation: -2.42,
+      scale: 0.9,
+      color: '#f3aa63',
+    },
+    {
+      regionId: 'sunken_garden',
+      position: [4.8, 0, -4.2],
+      rotation: 2.48,
+      scale: 0.9,
+      color: '#8de3d0',
+    },
   ]) {
     const placement = new Group();
     placement.position.set(lantern.position[0], lantern.position[1], lantern.position[2]);
@@ -465,21 +496,24 @@ function buildHeartGrove(
 
     const pedestal = createLanternPedestal(lantern.color);
     placement.add(pedestal);
+    const signature = createRegionLanternSignature(lantern.regionId, lantern.color);
+    signature.group.position.y = 0.08;
+    placement.add(signature.group);
 
     const holder = new Group();
     holder.position.y = 0.3;
+    const previewMaterial = new MeshStandardMaterial({
+      color: '#d6cfbf',
+      emissive: new Color(lantern.color),
+      emissiveIntensity: 0.12,
+      roughness: 0.24,
+    });
     const preview = new Mesh(
       new SphereGeometry(0.16, 12, 12),
-      new MeshStandardMaterial({
-        color: '#fff6df',
-        emissive: new Color(lantern.color),
-        emissiveIntensity: 0.45,
-        roughness: 0.2,
-      }),
+      previewMaterial,
     );
     holder.add(preview);
     placement.add(holder);
-    heroLanternBodies.push(holder);
     scene.add(placement);
     pushCircleCollider(
       colliders,
@@ -488,10 +522,21 @@ function buildHeartGrove(
       0.52 * lantern.scale,
     );
 
+    const glowMaterials = new Set<MeshStandardMaterial>();
     models.swapIn('bloomLantern', holder, (instance) => {
       collectEmissiveMaterials(instance).forEach((material) => {
-        heroLanternGlowMaterials.add(material);
+        glowMaterials.add(material);
       });
+    });
+
+    regionLanternDisplays.push({
+      regionId: lantern.regionId,
+      holder,
+      previewMaterial,
+      accentMaterials: signature.materials,
+      glowMaterials,
+      orbiters: signature.orbiters,
+      spinner: signature.spinner,
     });
   }
 
@@ -542,9 +587,21 @@ function buildHeartGrove(
     arrivalSparkles.update(elapsed);
     exitSparkles.update(elapsed);
 
-    heroLanternBodies.forEach((body, index) => {
+    regionLanternDisplays.forEach((display, index) => {
+      const body = display.holder;
       body.position.y = 0.3 + Math.sin(elapsed * 1.35 + index * 0.9) * 0.05;
       body.rotation.y += 0.004;
+      if (display.spinner) {
+        display.spinner.rotation.y += 0.014 + index * 0.002;
+      }
+      display.orbiters.forEach((orb, orbIndex) => {
+        const orbit = elapsed * (0.9 + index * 0.07) + orbIndex * 2.1;
+        const radius = 0.3 + (orbIndex % 2) * 0.06;
+        orb.position.x = Math.cos(orbit) * radius;
+        orb.position.z = Math.sin(orbit) * radius;
+        orb.position.y =
+          (orb.userData.baseY as number) + Math.sin(elapsed * 1.8 + orbIndex) * 0.06;
+      });
     });
 
     pathMarkers.forEach((marker, index) => {
@@ -668,10 +725,43 @@ function buildHeartGrove(
           );
           cloud.updateCloud();
         });
-        let glowIndex = 0;
-        heroLanternGlowMaterials.forEach((material) => {
-          material.emissiveIntensity = 0.16 + ratio * 0.82 + (glowIndex % 4) * 0.05;
-          glowIndex += 1;
+        regionLanternDisplays.forEach((display, displayIndex) => {
+          const regionStage = world.getRegionStage(display.regionId);
+          const regionRatio = world.getRegionSnapshot(display.regionId).completionRatio;
+          const activation =
+            regionStage === 'thriving'
+              ? 1
+              : regionStage === 'awakening'
+                ? 0.34
+                : 0.04;
+
+          display.previewMaterial.color.copy(
+            new Color('#d6cfbf').lerp(new Color('#fff5dc'), regionRatio * 0.82),
+          );
+          display.previewMaterial.emissiveIntensity = 0.08 + activation * 0.98;
+
+          display.accentMaterials.forEach((material, materialIndex) => {
+            material.emissiveIntensity =
+              0.06 + activation * 0.9 + (materialIndex % 3) * 0.03;
+            material.opacity = 0.42 + activation * 0.48;
+          });
+
+          let glowIndex = 0;
+          display.glowMaterials.forEach((material) => {
+            material.emissiveIntensity =
+              0.08 + activation * 1.08 + (glowIndex % 3) * 0.05;
+            glowIndex += 1;
+          });
+
+          display.orbiters.forEach((orb) => {
+            orb.visible = regionStage !== 'blighted';
+            const orbMaterial = orb.material as MeshStandardMaterial;
+            orbMaterial.emissiveIntensity =
+              regionStage === 'thriving' ? 1.2 : 0.28 + regionRatio * 0.42;
+            orb.scale.setScalar(regionStage === 'thriving' ? 1 : 0.7 + regionRatio * 0.18);
+          });
+
+          display.holder.scale.setScalar(0.88 + activation * 0.16 + displayIndex * 0.005);
         });
         setGroupGlow(
           exitPortal,
@@ -1074,42 +1164,9 @@ function buildCinderMeadow(
   }
 
   const chimeAnchor = createTaskAnchor([-19.8, 0, -12.8], '#f6c570');
-  const chimeBells: Mesh[] = [];
-  for (const x of [-1, 0, 1]) {
-    const pole = new Mesh(
-      new CylinderGeometry(0.1, 0.12, 2.1, 10),
-      new MeshStandardMaterial({
-        color: '#7d6953',
-        roughness: 0.78,
-      }),
-    );
-    pole.position.set(x, 1.05, 0);
-    chimeAnchor.add(pole);
-  }
-  const crossbar = new Mesh(
-    new BoxGeometry(2.6, 0.12, 0.12),
-    new MeshStandardMaterial({
-      color: '#9d876a',
-      roughness: 0.58,
-    }),
-  );
-  crossbar.position.set(0, 2.02, 0);
-  chimeAnchor.add(crossbar);
-  for (const x of [-0.8, 0, 0.8]) {
-    const bell = new Mesh(
-      new ConeGeometry(0.2, 0.5, 12),
-      new MeshStandardMaterial({
-        color: '#ffe39b',
-        emissive: new Color('#c08535'),
-        emissiveIntensity: 0.15,
-        roughness: 0.36,
-      }),
-    );
-    bell.position.set(x, 1.55, 0);
-    bell.rotation.x = Math.PI;
-    chimeBells.push(bell);
-    chimeAnchor.add(bell);
-  }
+  const chimeShrine = createHeroChimeShrine('#f6c570');
+  chimeShrine.structure.position.y = 0.02;
+  chimeAnchor.add(chimeShrine.structure);
   scene.add(chimeAnchor);
   pushBoxCollider(colliders, -19.8, -12.8, 1.5, 0.72);
 
@@ -1152,11 +1209,18 @@ function buildCinderMeadow(
   );
 
   tickers.push((_delta, elapsed) => {
-    chimeBells.forEach((bell, index) => {
+    chimeShrine.bells.forEach((bell, index) => {
       bell.rotation.z =
         world.isTaskComplete('ring_wind_chimes')
           ? Math.sin(elapsed * 2.6 + index) * 0.18
           : 0;
+    });
+    chimeShrine.streamers.forEach((streamer, index) => {
+      streamer.rotation.z = Math.sin(elapsed * 1.7 + index * 0.8) * 0.12;
+    });
+    chimeShrine.embers.forEach((ember, index) => {
+      ember.position.y =
+        ember.userData.baseY + Math.sin(elapsed * 2.2 + index * 0.7) * 0.08;
     });
 
     if (foxes.visible) {
@@ -1191,9 +1255,14 @@ function buildCinderMeadow(
       );
       setVisibleFraction(warmShrubs, Math.round(warmShrubs.length * Math.max(ratio, 0.1)));
 
-      chimeBells.forEach((bell) => {
-        const material = bell.material as MeshStandardMaterial;
-        material.emissiveIntensity = 0.15 + ratio * 0.9;
+      chimeShrine.bellMaterials.forEach((material, index) => {
+        material.emissiveIntensity = 0.18 + ratio * 0.92 + (index % 3) * 0.04;
+      });
+      chimeShrine.trimMaterials.forEach((material, index) => {
+        material.emissiveIntensity = 0.1 + ratio * 0.58 + (index % 2) * 0.03;
+      });
+      chimeShrine.emberMaterials.forEach((material, index) => {
+        material.emissiveIntensity = 0.12 + ratio * 0.78 + (index % 4) * 0.04;
       });
 
       charredStumps.forEach((stump, index) => {
@@ -3131,6 +3200,328 @@ function createLanternPedestal(accentColor: string): Group {
   return pedestal;
 }
 
+function createRegionLanternSignature(
+  regionId: string,
+  accentColor: string,
+): {
+  group: Group;
+  materials: MeshStandardMaterial[];
+  orbiters: Mesh[];
+  spinner: Group | null;
+} {
+  const group = new Group();
+  const materials: MeshStandardMaterial[] = [];
+  const orbiters: Mesh[] = [];
+  let spinner: Group | null = null;
+
+  const register = (material: MeshStandardMaterial): MeshStandardMaterial => {
+    materials.push(material);
+    return material;
+  };
+
+  const makeAccent = (
+    color = accentColor,
+    opacity = 0.68,
+    roughness = 0.28,
+  ): MeshStandardMaterial =>
+    register(
+      new MeshStandardMaterial({
+        color,
+        emissive: new Color(color),
+        emissiveIntensity: 0.14,
+        transparent: true,
+        opacity,
+        roughness,
+        metalness: 0.08,
+      }),
+    );
+
+  const stoneMaterial = new MeshStandardMaterial({
+    color: '#625b54',
+    roughness: 0.94,
+  });
+
+  if (regionId === 'sunken_garden') {
+    const basin = new Mesh(
+      new CylinderGeometry(0.3, 0.38, 0.14, 16),
+      stoneMaterial,
+    );
+    basin.position.y = 0.16;
+    group.add(basin);
+
+    const water = new Mesh(
+      new CylinderGeometry(0.26, 0.3, 0.08, 16),
+      makeAccent('#9ee8da', 0.56, 0.12),
+    );
+    water.position.y = 0.24;
+    group.add(water);
+
+    for (let index = 0; index < 4; index += 1) {
+      const angle = (index / 4) * Math.PI * 2 + Math.PI / 4;
+      const petal = new Mesh(
+        new SphereGeometry(0.1, 12, 12),
+        makeAccent('#dff8f1', 0.78, 0.24),
+      );
+      petal.scale.set(1.4, 0.38, 0.8);
+      petal.position.set(Math.cos(angle) * 0.2, 0.3, Math.sin(angle) * 0.2);
+      petal.rotation.y = angle;
+      group.add(petal);
+    }
+  } else if (regionId === 'cinder_meadow') {
+    const frame = new Mesh(
+      new TorusGeometry(0.28, 0.04, 8, 18, Math.PI),
+      stoneMaterial,
+    );
+    frame.rotation.z = Math.PI;
+    frame.position.y = 0.33;
+    group.add(frame);
+
+    for (const x of [-0.18, 0, 0.18]) {
+      const cord = new Mesh(
+        new CylinderGeometry(0.012, 0.012, 0.18, 6),
+        stoneMaterial,
+      );
+      cord.position.set(x, 0.26, 0);
+      group.add(cord);
+
+      const bell = new Mesh(
+        new ConeGeometry(0.06, 0.16, 12),
+        makeAccent('#ffd996', 0.92, 0.28),
+      );
+      bell.position.set(x, 0.15, 0);
+      bell.rotation.x = Math.PI;
+      group.add(bell);
+    }
+  } else if (regionId === 'mosslight_hollow') {
+    for (const [x, z, scale] of [
+      [-0.16, -0.08, 0.9],
+      [0.14, -0.02, 1],
+      [0.02, 0.18, 0.82],
+    ]) {
+      const stem = new Mesh(
+        new CylinderGeometry(0.028, 0.036, 0.18 * scale, 8),
+        new MeshStandardMaterial({
+          color: '#daf6df',
+          roughness: 0.8,
+        }),
+      );
+      stem.position.set(x, 0.16, z);
+      group.add(stem);
+
+      const cap = new Mesh(
+        new SphereGeometry(0.09 * scale, 12, 12),
+        makeAccent('#8ff0b2', 0.86, 0.24),
+      );
+      cap.scale.y = 0.54;
+      cap.position.set(x, 0.27 * scale, z);
+      group.add(cap);
+    }
+  } else if (regionId === 'cloudmill_ridge') {
+    const cloudRing = new Mesh(
+      new TorusGeometry(0.24, 0.05, 8, 18),
+      makeAccent('#d8ecff', 0.78, 0.26),
+    );
+    cloudRing.rotation.x = Math.PI / 2;
+    cloudRing.position.y = 0.26;
+    group.add(cloudRing);
+
+    spinner = new Group();
+    spinner.position.y = 0.3;
+    const hub = new Mesh(
+      new CylinderGeometry(0.045, 0.045, 0.08, 10),
+      makeAccent('#fff1c4', 0.92, 0.2),
+    );
+    hub.rotation.x = Math.PI / 2;
+    spinner.add(hub);
+
+    for (let index = 0; index < 4; index += 1) {
+      const blade = new Mesh(
+        new BoxGeometry(0.06, 0.24, 0.012),
+        makeAccent('#edf8ff', 0.84, 0.22),
+      );
+      blade.position.y = 0.12;
+      blade.rotation.z = (index / 4) * Math.PI * 2;
+      spinner.add(blade);
+    }
+    group.add(spinner);
+  }
+
+  for (let index = 0; index < 3; index += 1) {
+    const orb = new Mesh(
+      new SphereGeometry(0.045, 10, 10),
+      makeAccent('#fff6db', 0.88, 0.2),
+    );
+    orb.position.set(0, 0.44 + index * 0.06, 0);
+    orb.userData.baseY = orb.position.y;
+    orbiters.push(orb);
+    group.add(orb);
+  }
+
+  return {
+    group,
+    materials,
+    orbiters,
+    spinner,
+  };
+}
+
+function createHeroChimeShrine(accentColor: string): {
+  structure: Group;
+  bells: Mesh[];
+  bellMaterials: MeshStandardMaterial[];
+  trimMaterials: MeshStandardMaterial[];
+  emberMaterials: MeshStandardMaterial[];
+  streamers: Mesh[];
+  embers: Mesh[];
+} {
+  const structure = new Group();
+  const bells: Mesh[] = [];
+  const bellMaterials: MeshStandardMaterial[] = [];
+  const trimMaterials: MeshStandardMaterial[] = [];
+  const emberMaterials: MeshStandardMaterial[] = [];
+  const streamers: Mesh[] = [];
+  const embers: Mesh[] = [];
+
+  const stoneMaterial = new MeshStandardMaterial({
+    color: '#6f6155',
+    roughness: 0.92,
+  });
+  const woodMaterial = new MeshStandardMaterial({
+    color: '#8b6d4f',
+    roughness: 0.82,
+  });
+  const makeTrim = (color = accentColor): MeshStandardMaterial => {
+    const material = new MeshStandardMaterial({
+      color,
+      emissive: new Color(color),
+      emissiveIntensity: 0.12,
+      transparent: true,
+      opacity: 0.82,
+      roughness: 0.26,
+      metalness: 0.18,
+    });
+    trimMaterials.push(material);
+    return material;
+  };
+  const makeBell = (): MeshStandardMaterial => {
+    const material = new MeshStandardMaterial({
+      color: '#ffe3a2',
+      emissive: new Color('#d2893a'),
+      emissiveIntensity: 0.18,
+      roughness: 0.32,
+      metalness: 0.22,
+    });
+    bellMaterials.push(material);
+    return material;
+  };
+  const makeEmber = (): MeshStandardMaterial => {
+    const material = new MeshStandardMaterial({
+      color: '#ffd58c',
+      emissive: new Color('#ff9f4b'),
+      emissiveIntensity: 0.16,
+      roughness: 0.2,
+    });
+    emberMaterials.push(material);
+    return material;
+  };
+
+  const plinth = new Mesh(
+    new CylinderGeometry(0.68, 0.88, 0.2, 16),
+    stoneMaterial,
+  );
+  plinth.position.y = 0.1;
+  structure.add(plinth);
+
+  for (const x of [-0.6, 0.6]) {
+    const post = new Mesh(
+      new CylinderGeometry(0.08, 0.1, 2.3, 10),
+      woodMaterial,
+    );
+    post.position.set(x, 1.18, 0);
+    structure.add(post);
+  }
+
+  const arch = new Mesh(
+    new TorusGeometry(0.64, 0.06, 8, 22, Math.PI),
+    woodMaterial,
+  );
+  arch.position.set(0, 2.22, 0);
+  arch.rotation.z = Math.PI;
+  structure.add(arch);
+
+  const crown = new Mesh(
+    new TorusGeometry(0.34, 0.04, 8, 18),
+    makeTrim('#ffd8a0'),
+  );
+  crown.rotation.x = Math.PI / 2;
+  crown.position.set(0, 2.46, 0);
+  structure.add(crown);
+
+  for (const x of [-0.5, -0.18, 0.18, 0.5]) {
+    const cord = new Mesh(
+      new CylinderGeometry(0.014, 0.014, 0.36, 6),
+      makeTrim('#ffe6bd'),
+    );
+    cord.position.set(x, 1.82, 0);
+    structure.add(cord);
+
+    const bell = new Mesh(
+      new ConeGeometry(0.11, 0.28, 14),
+      makeBell(),
+    );
+    bell.position.set(x, 1.56, 0);
+    bell.rotation.x = Math.PI;
+    bells.push(bell);
+    structure.add(bell);
+  }
+
+  for (const [x, z, rotation] of [
+    [-0.48, 0.18, -0.24],
+    [0.48, 0.18, 0.24],
+  ]) {
+    const streamer = new Mesh(
+      new BoxGeometry(0.08, 0.72, 0.02),
+      makeTrim('#ffbf84'),
+    );
+    streamer.position.set(x, 2.05, z);
+    streamer.rotation.z = rotation;
+    streamers.push(streamer);
+    structure.add(streamer);
+  }
+
+  const emberBowl = new Mesh(
+    new CylinderGeometry(0.2, 0.26, 0.14, 14),
+    stoneMaterial,
+  );
+  emberBowl.position.set(0, 0.42, 0);
+  structure.add(emberBowl);
+
+  for (let index = 0; index < 4; index += 1) {
+    const ember = new Mesh(
+      new SphereGeometry(0.05, 10, 10),
+      makeEmber(),
+    );
+    ember.position.set(
+      Math.cos(index * 1.57) * 0.12,
+      0.5 + index * 0.03,
+      Math.sin(index * 1.57) * 0.1,
+    );
+    ember.userData.baseY = ember.position.y;
+    embers.push(ember);
+    structure.add(ember);
+  }
+
+  return {
+    structure,
+    bells,
+    bellMaterials,
+    trimMaterials,
+    emberMaterials,
+    streamers,
+    embers,
+  };
+}
+
 function createTaskInteractable(
   taskId: string,
   object: Group,
@@ -3162,38 +3553,20 @@ function createTaskInteractable(
         return;
       }
 
-      playTaskTone(result.kind, context);
+      context.audio.playTaskCue(result.kind);
       context.bloom.spawnBurst(object.position.clone(), color, 1.5);
 
       const stage = context.world.getRegionStage(result.regionId);
       const npc = context.world.getNpcDefinition(guideNpcId);
+      const line = context.world.pickNpcDialogue(guideNpcId, stage);
       context.dialogue.show(
         npc.displayName,
-        context.world.pickNpcDialogue(guideNpcId, stage),
+        line,
       );
+      context.audio.playDialogueLine(guideNpcId, line);
       context.hud.setToast(options.toast);
     },
   };
-}
-
-function playTaskTone(kind: TaskKind, context: InteractionContext): void {
-  switch (kind) {
-    case 'plant':
-      context.audio.playPlantTone();
-      break;
-    case 'free':
-      context.audio.playReleaseTone();
-      break;
-    case 'repair':
-      context.audio.playRepairTone();
-      break;
-    case 'guide':
-      context.audio.playPulseTone();
-      break;
-    case 'listen':
-      context.audio.playVoiceTone();
-      break;
-  }
 }
 
 function createTaskAnchor(

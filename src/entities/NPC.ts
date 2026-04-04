@@ -85,7 +85,7 @@ export class NPC implements Interactable {
     const stage = context.world.getNpcStage(this.id);
     const line = context.world.pickNpcDialogue(this.id, stage);
     context.dialogue.show(this.definition.displayName, line);
-    context.audio.playVoiceTone();
+    context.audio.playDialogueLine(this.id, line);
     context.hud.setToast(`${this.definition.displayName} shared a memory.`);
   }
 

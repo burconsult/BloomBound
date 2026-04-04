@@ -19,6 +19,6 @@ export class DialoguePanel {
     window.clearTimeout(this.hideTimer);
     this.hideTimer = window.setTimeout(() => {
       this.panel.classList.add('is-hidden');
-    }, 4200);
+    }, 5200);
   }
 }

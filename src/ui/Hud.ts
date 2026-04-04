@@ -24,6 +24,8 @@ export class Hud {
   private readonly prompt = document.createElement('div');
   private readonly portalCopy = document.createElement('div');
   private readonly toastLine = document.createElement('div');
+  private readonly voiceButton = document.createElement('button');
+  private readonly fxButton = document.createElement('button');
   private readonly muteButton = document.createElement('button');
   private readonly resetButton = document.createElement('button');
   private toastTimer = 0;
@@ -72,7 +74,7 @@ export class Hud {
     corner.innerHTML = `
       <div class="hud-title">Pathfinder Kit</div>
       <div class="hud-corner-copy">
-        The valley responds to motion and color. Follow the routes, listen for glow cues, and use your pulse when the next task is unclear.
+        The valley responds to motion and color. Follow the routes, listen for glow cues, use your pulse when the next task is unclear, and flip AI Voice+FX to compare the experimental sample pass against the synth fallback.
       </div>
       <div class="hud-controls-grid">
         <span class="hud-control-chip">WASD Move</span>
@@ -92,9 +94,16 @@ export class Hud {
     const buttons = document.createElement('div');
     buttons.className = 'hud-buttons';
 
+    this.voiceButton.textContent = 'Voices: Synth';
+    this.fxButton.textContent = 'FX: Synth';
     this.muteButton.textContent = 'Mute';
     this.resetButton.textContent = 'Reset Save';
-    buttons.append(this.muteButton, this.resetButton);
+    buttons.append(
+      this.voiceButton,
+      this.fxButton,
+      this.muteButton,
+      this.resetButton,
+    );
     corner.append(this.portalCopy, buttons);
 
     this.prompt.className = 'hud-card hud-prompt is-hidden';
@@ -107,12 +116,28 @@ export class Hud {
     this.muteButton.addEventListener('click', handler);
   }
 
+  onToggleExperimentalVoice(handler: () => void): void {
+    this.voiceButton.addEventListener('click', handler);
+  }
+
+  onToggleExperimentalFx(handler: () => void): void {
+    this.fxButton.addEventListener('click', handler);
+  }
+
   onReset(handler: () => void): void {
     this.resetButton.addEventListener('click', handler);
   }
 
   setMuted(muted: boolean): void {
     this.muteButton.textContent = muted ? 'Unmute' : 'Mute';
+  }
+
+  setExperimentalVoiceEnabled(enabled: boolean): void {
+    this.voiceButton.textContent = enabled ? 'Voices: ElevenLabs' : 'Voices: Synth';
+  }
+
+  setExperimentalFxEnabled(enabled: boolean): void {
+    this.fxButton.textContent = enabled ? 'FX: ElevenLabs' : 'FX: Synth';
   }
 
   setPlayerInfo(name: string, color: string): void {

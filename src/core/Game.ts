@@ -21,6 +21,7 @@ import { RegionController } from '../world/RegionController';
 import { WorldState } from '../world/WorldState';
 import type { Interactable } from '../entities/Interactable';
 import { ModelLibrary } from '../assets/ModelLibrary';
+import type { RegionStage } from '../world/types';
 
 export class Game {
   private readonly time = new Time();
@@ -48,6 +49,7 @@ export class Game {
   private activeRegionId = 'heart_grove';
   private finaleAnnounced = false;
   private rafId = 0;
+  private readonly knownRegionStages = new Map<string, RegionStage>();
 
   constructor(root: HTMLDivElement) {
     this.renderer = new Renderer(root);
@@ -79,6 +81,7 @@ export class Game {
           this.sceneRuntime.applyRegion(regionId, snapshot);
         }),
     );
+    this.captureRegionStages();
 
     this.registerEvents();
     this.applyProfile(this.portal.getProfile());
@@ -87,6 +90,8 @@ export class Game {
     this.syncRendererMood();
     this.hud.setPortalMessage(this.portal.getGreeting());
     this.hud.setMuted(this.audio.muted);
+    this.hud.setExperimentalVoiceEnabled(this.audio.experimentalVoice);
+    this.hud.setExperimentalFxEnabled(this.audio.experimentalFx);
     this.audio.applyStage(this.world.getRegionStage('heart_grove'));
 
     if (!this.portal.context.fromPortal) {
@@ -126,7 +131,15 @@ export class Game {
       }
     });
 
-    this.events.on('regionStateChanged', () => {
+    this.events.on('regionStateChanged', (snapshot) => {
+      if (snapshot.id !== 'heart_grove') {
+        const previousStage = this.knownRegionStages.get(snapshot.id);
+        this.knownRegionStages.set(snapshot.id, snapshot.stage);
+        if (previousStage !== 'thriving' && snapshot.stage === 'thriving') {
+          this.audio.playRegionBloomCue();
+        }
+      }
+
       this.syncHud();
       this.syncNpcStates();
       this.syncRendererMood();
@@ -136,6 +149,26 @@ export class Game {
       const muted = this.audio.toggleMute();
       this.hud.setMuted(muted);
       this.hud.setToast(muted ? 'Audio muted.' : 'Audio restored.');
+    });
+
+    this.hud.onToggleExperimentalVoice(() => {
+      const enabled = this.audio.toggleExperimentalVoice();
+      this.hud.setExperimentalVoiceEnabled(enabled);
+      this.hud.setToast(
+        enabled
+          ? 'ElevenLabs dialogue enabled for review.'
+          : 'Dialogue voices back to synth cues only.',
+      );
+    });
+
+    this.hud.onToggleExperimentalFx(() => {
+      const enabled = this.audio.toggleExperimentalFx();
+      this.hud.setExperimentalFxEnabled(enabled);
+      this.hud.setToast(
+        enabled
+          ? 'ElevenLabs FX enabled for review.'
+          : 'Gameplay FX back to synth cues only.',
+      );
     });
 
     this.hud.onReset(() => {
@@ -339,6 +372,12 @@ export class Game {
     this.portal.setProfile(profile);
     this.player.setAccent(profile.color);
     this.hud.setPlayerInfo(profile.username, profile.color);
+  }
+
+  private captureRegionStages(): void {
+    for (const regionId of this.world.getOuterRegionIds()) {
+      this.knownRegionStages.set(regionId, this.world.getRegionStage(regionId));
+    }
   }
 
   destroy(): void {

@@ -10,6 +10,7 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 - Color-rich HUD and intro presentation pass with stronger portal/profile theming
 - Optional intro screen for player name and accent color on normal launches
 - Heart Grove hub with a reactive central tree, returning portal support, and finale bloom arch
+- Four Heart Grove region lanterns that visually represent the outer biomes and fully ignite when those regions thrive
 - Healing-driven atmosphere pass that shifts the valley from dim and cloudy toward brighter sky and sun
 - Winding valley routes and guide beacons linking Heart Grove to the four outer regions
 - Renderer-level postprocessing for bloom, contrast, saturation, and vignette tuning
@@ -30,6 +31,7 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
   - profile-aware `username`, `color`, `speed`, and `ref` handling with other non-portal params preserved
 - Save data in `localStorage`
 - Procedural Web Audio fallback for ambience and SFX
+- Optional ElevenLabs dialogue and task-FX pass with HUD toggles for direct synth-vs-sample review
 - Reusable `.glb` model pipeline with a generated and optimized hero lantern asset
 - Jam badge integrated in the HTML shell
 
@@ -117,9 +119,10 @@ Suggested review path:
 2. On a normal launch, confirm the optional intro can set the player name and color.
 3. Restore one full region and verify it visibly changes from blighted to thriving.
 4. Watch the valley atmosphere brighten as more outer regions recover.
-5. Use `Q` to pulse toward the next unfinished task.
-6. Complete all four regions and return to Heart Grove.
-7. Confirm the bloom arch unlocks only after the whole valley is thriving.
+5. Toggle `Voices` and `FX` in the HUD corner to compare ElevenLabs samples against the synth fallback.
+6. Use `Q` to pulse toward the next unfinished task.
+7. Complete all four regions and return to Heart Grove.
+8. Confirm the bloom arch unlocks only after the whole valley is thriving.
 
 There is also a short checklist in [docs/review-guide.md](/Users/john/Developer/Bloombound/docs/review-guide.md).
 
