@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import type { PlayerProfile } from '../core/ProfileStore';
 import {
   buildPortalRedirect,
   parsePortalContext,
@@ -8,9 +9,18 @@ import {
 const DEFAULT_PORTAL_URL = 'https://jam.pieter.com/portal/2026';
 
 export class PortalSystem {
-  readonly context = parsePortalContext(window.location.href);
+  readonly context: ReturnType<typeof parsePortalContext>;
   readonly portalTarget =
     import.meta.env.VITE_JAM_PORTAL_URL ?? DEFAULT_PORTAL_URL;
+  private profile: PlayerProfile;
+
+  constructor(profile: PlayerProfile) {
+    this.context = parsePortalContext(window.location.href, profile);
+    this.profile = {
+      username: this.context.username,
+      color: this.context.color,
+    };
+  }
 
   getSpawnPoint(defaultSpawn: Vector3, portalSpawn: Vector3): Vector3 {
     return this.context.fromPortal ? portalSpawn.clone() : defaultSpawn.clone();
@@ -21,7 +31,22 @@ export class PortalSystem {
   }
 
   getPlayerAccent(): string {
-    return this.context.color;
+    return this.profile.color;
+  }
+
+  getPlayerName(): string {
+    return this.profile.username;
+  }
+
+  getProfile(): PlayerProfile {
+    return { ...this.profile };
+  }
+
+  setProfile(profile: PlayerProfile): void {
+    this.profile = {
+      username: profile.username.trim() || 'Gardener',
+      color: profile.color,
+    };
   }
 
   getGreeting(): string | null {
@@ -35,6 +60,8 @@ export class PortalSystem {
 
   buildExitUrl(speed: number): string {
     return buildPortalRedirect(this.portalTarget, window.location.href, {
+      username: this.profile.username,
+      color: this.profile.color,
       ref: withoutPortalParams(window.location.href),
       speed: String(Math.max(1, Math.round(speed))),
     });
@@ -47,6 +74,8 @@ export class PortalSystem {
 
     return buildPortalRedirect(this.context.ref, window.location.href, {
       portal: 'true',
+      username: this.profile.username,
+      color: this.profile.color,
       ref: withoutPortalParams(window.location.href),
       speed: String(Math.max(1, Math.round(speed))),
     });

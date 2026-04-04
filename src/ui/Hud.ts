@@ -9,6 +9,7 @@ export interface HudPanelState {
 
 export class Hud {
   private readonly layer = document.createElement('div');
+  private readonly playerLine = document.createElement('div');
   private readonly regionName = document.createElement('div');
   private readonly regionCopy = document.createElement('div');
   private readonly progressFill = document.createElement('span');
@@ -29,6 +30,7 @@ export class Hud {
     const eyebrow = document.createElement('div');
     eyebrow.className = 'hud-title';
     eyebrow.textContent = 'Bloombound';
+    this.playerLine.className = 'hud-player';
 
     this.regionName.className = 'hud-region';
     this.regionCopy.className = 'hud-copy';
@@ -40,7 +42,15 @@ export class Hud {
     this.taskList.className = 'hud-tasks';
     this.toastLine.className = 'toast-line';
 
-    header.append(eyebrow, this.regionName, this.regionCopy, progress, this.taskList, this.toastLine);
+    header.append(
+      eyebrow,
+      this.playerLine,
+      this.regionName,
+      this.regionCopy,
+      progress,
+      this.taskList,
+      this.toastLine,
+    );
 
     const corner = document.createElement('section');
     corner.className = 'hud-card hud-corner';
@@ -80,6 +90,10 @@ export class Hud {
 
   setMuted(muted: boolean): void {
     this.muteButton.textContent = muted ? 'Unmute' : 'Mute';
+  }
+
+  setPlayerInfo(name: string, color: string): void {
+    this.playerLine.innerHTML = `<span class="hud-player-swatch" style="background:${color}"></span>${name}`;
   }
 
   updatePanel(state: HudPanelState): void {

@@ -1,5 +1,6 @@
 import { EventBus } from './EventBus';
 import { Input } from './Input';
+import { ProfileStore, type PlayerProfile } from './ProfileStore';
 import { Time } from './Time';
 import type { GameEvents } from './GameEvents';
 import { Renderer } from '../render/Renderer';
@@ -13,6 +14,7 @@ import { AudioManager } from '../audio/AudioManager';
 import { DialoguePanel } from '../ui/DialoguePanel';
 import { Hud } from '../ui/Hud';
 import type { HudPanelState } from '../ui/Hud';
+import { IntroOverlay } from '../ui/IntroOverlay';
 import { PortalSystem } from '../world/PortalSystem';
 import { RegionController } from '../world/RegionController';
 import { WorldState } from '../world/WorldState';
@@ -24,8 +26,10 @@ export class Game {
   private readonly renderer: Renderer;
   private readonly input: Input;
   private readonly settingsStore = new SettingsStore();
+  private readonly profileStore = new ProfileStore();
+  private readonly savedProfile = this.profileStore.load();
   private readonly audio = new AudioManager(this.settingsStore);
-  private readonly portal = new PortalSystem();
+  private readonly portal = new PortalSystem(this.savedProfile);
   private readonly world = new WorldState(this.events);
   private readonly sceneRuntime = createSceneRuntime(this.world, this.portal);
   private readonly bloom = new BloomReactionSystem(this.sceneRuntime.scene);
@@ -34,6 +38,7 @@ export class Game {
   private readonly interactionSensor = new InteractionSensor(3.2);
   private readonly hud: Hud;
   private readonly dialogue: DialoguePanel;
+  private readonly introOverlay: IntroOverlay;
   private readonly regionControllers: RegionController[];
   private currentInteractable: Interactable | null = null;
   private activeRegionId = 'heart_grove';
@@ -55,6 +60,10 @@ export class Game {
 
     this.hud = new Hud(root, this.portal.context);
     this.dialogue = new DialoguePanel(root);
+    this.introOverlay = new IntroOverlay(root, this.portal.getProfile(), (profile) => {
+      this.applyProfile(profile);
+      root.classList.remove('intro-open');
+    });
 
     this.regionControllers = this.world.getRegionIds().map(
       (regionId) =>
@@ -64,11 +73,17 @@ export class Game {
     );
 
     this.registerEvents();
+    this.applyProfile(this.portal.getProfile());
     this.syncNpcStates();
     this.syncHud();
     this.hud.setPortalMessage(this.portal.getGreeting());
     this.hud.setMuted(this.audio.muted);
     this.audio.applyStage(this.world.getRegionStage('heart_grove'));
+
+    if (!this.portal.context.fromPortal) {
+      root.classList.add('intro-open');
+      this.introOverlay.show();
+    }
   }
 
   start(): void {
@@ -125,6 +140,10 @@ export class Game {
       return;
     }
 
+    if (this.introOverlay.isOpen && event.code !== 'KeyM') {
+      return;
+    }
+
     switch (event.code) {
       case 'KeyE': {
         this.currentInteractable?.interact({
@@ -162,6 +181,14 @@ export class Game {
 
   private loop = (): void => {
     this.time.tick();
+
+    if (this.introOverlay.isOpen) {
+      this.sceneRuntime.tick(this.time.delta, this.time.elapsed);
+      this.bloom.update(this.time.delta);
+      this.renderer.render(this.sceneRuntime.scene);
+      this.rafId = window.requestAnimationFrame(this.loop);
+      return;
+    }
 
     const look = this.input.consumeLookDelta();
     this.cameraRig.applyLook(look, this.input.isPointerLocked);
@@ -274,6 +301,13 @@ export class Game {
     return nextTask
       ? `Explore ${this.world.getRegionDefinition(this.activeRegionId).displayName}. Next: ${nextTask.displayName}.`
       : `${this.world.getRegionDefinition(this.activeRegionId).displayName} is complete. Return to Heart Grove or head to another path.`;
+  }
+
+  private applyProfile(profile: PlayerProfile): void {
+    this.profileStore.save(profile);
+    this.portal.setProfile(profile);
+    this.player.setAccent(profile.color);
+    this.hud.setPlayerInfo(profile.username, profile.color);
   }
 
   destroy(): void {

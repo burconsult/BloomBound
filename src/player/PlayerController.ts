@@ -1,6 +1,7 @@
 import { Group, MathUtils, Vector3 } from 'three';
 import { buildPlayerAvatar } from './PlayerAvatar';
 import type { Input } from '../core/Input';
+import { Color, Mesh, MeshStandardMaterial } from 'three';
 
 const FORWARD = new Vector3();
 const RIGHT = new Vector3();
@@ -8,6 +9,7 @@ const MOVE = new Vector3();
 
 export class PlayerController {
   readonly group: Group;
+  private readonly avatar: Group;
   private verticalVelocity = 0;
   private bobPhase = 0;
   private moveSpeed = 0;
@@ -15,7 +17,8 @@ export class PlayerController {
   constructor(spawnPoint: Vector3, accent: string) {
     this.group = new Group();
     this.group.position.copy(spawnPoint);
-    this.group.add(buildPlayerAvatar(accent));
+    this.avatar = buildPlayerAvatar(accent);
+    this.group.add(this.avatar);
   }
 
   get position(): Vector3 {
@@ -26,8 +29,20 @@ export class PlayerController {
     return this.moveSpeed;
   }
 
+  setAccent(accent: string): void {
+    this.avatar.traverse((child) => {
+      if (child.name !== 'player-accent' || !(child instanceof Mesh)) {
+        return;
+      }
+
+      const material = child.material as MeshStandardMaterial;
+      material.color.set(accent);
+      material.emissive = new Color(accent);
+    });
+  }
+
   update(delta: number, input: Input, cameraYaw: number): void {
-    FORWARD.set(Math.sin(cameraYaw), 0, Math.cos(cameraYaw));
+    FORWARD.set(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
     RIGHT.set(FORWARD.z, 0, -FORWARD.x);
     MOVE.set(0, 0, 0);
 
@@ -73,6 +88,6 @@ export class PlayerController {
     this.group.position.z = MathUtils.clamp(this.group.position.z, -31, 31);
 
     const bodyBob = hasMoveInput ? Math.sin(this.bobPhase) * 0.04 : 0;
-    this.group.children[0].position.y = bodyBob;
+    this.avatar.position.y = bodyBob;
   }
 }

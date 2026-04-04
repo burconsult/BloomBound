@@ -40,6 +40,7 @@ export function buildPlayerAvatar(accent: string): Group {
   );
   scarf.position.y = 1.2;
   scarf.rotation.x = Math.PI / 2;
+  scarf.name = 'player-accent';
 
   const aura = new Mesh(
     new SphereGeometry(0.18, 12, 12),
@@ -51,6 +52,7 @@ export function buildPlayerAvatar(accent: string): Group {
     }),
   );
   aura.position.set(0, 0.98, 0.35);
+  aura.name = 'player-accent';
 
   root.add(body, head, scarf, aura);
   return root;

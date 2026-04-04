@@ -1,3 +1,5 @@
+import type { PlayerProfile } from '../core/ProfileStore';
+
 export interface PortalContext {
   fromPortal: boolean;
   ref: string | null;
@@ -7,7 +9,10 @@ export interface PortalContext {
   forwardedParams: Record<string, string>;
 }
 
-export function parsePortalContext(currentHref: string): PortalContext {
+export function parsePortalContext(
+  currentHref: string,
+  fallbackProfile: PlayerProfile,
+): PortalContext {
   const url = new URL(currentHref);
   const forwardedParams: Record<string, string> = {};
 
@@ -20,8 +25,8 @@ export function parsePortalContext(currentHref: string): PortalContext {
   return {
     fromPortal: url.searchParams.get('portal') === 'true',
     ref: url.searchParams.get('ref'),
-    username: url.searchParams.get('username') ?? 'Gardener',
-    color: url.searchParams.get('color') ?? '#f5d48b',
+    username: url.searchParams.get('username') ?? fallbackProfile.username,
+    color: url.searchParams.get('color') ?? fallbackProfile.color,
     speed: Number(url.searchParams.get('speed') ?? '6') || 6,
     forwardedParams,
   };

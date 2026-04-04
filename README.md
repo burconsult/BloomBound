@@ -6,7 +6,9 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 
 - Vite + TypeScript + Three.js runtime with no React in the game loop
 - Third-person movement, dash, jump, mouse-look, and contextual interaction
+- Optional intro screen for player name and accent color on normal launches
 - Heart Grove hub with a reactive central tree, returning portal support, and finale bloom arch
+- Healing-driven atmosphere pass that shifts the valley from dim and cloudy toward brighter sky and sun
 - Four compact playable regions:
   - Sunken Garden
   - Cinder Meadow
@@ -20,6 +22,7 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
   - spawn from `?portal=true`
   - optional return portal from `?ref=...`
   - exit portal forwarding params to the jam portal target
+  - profile-aware `username`, `color`, `speed`, and `ref` handling with other non-portal params preserved
 - Save data in `localStorage`
 - Procedural Web Audio fallback for ambience and SFX
 - Jam badge integrated in the HTML shell
@@ -97,10 +100,12 @@ Then open `http://127.0.0.1:4174` or the LAN URL printed by Vite in a normal des
 Suggested review path:
 
 1. Start in Heart Grove and confirm movement, mouse-look, and HUD updates.
-2. Restore one full region and verify it visibly changes from blighted to thriving.
-3. Use `Q` to pulse toward the next unfinished task.
-4. Complete all four regions and return to Heart Grove.
-5. Confirm the bloom arch unlocks only after the whole valley is thriving.
+2. On a normal launch, confirm the optional intro can set the player name and color.
+3. Restore one full region and verify it visibly changes from blighted to thriving.
+4. Watch the valley atmosphere brighten as more outer regions recover.
+5. Use `Q` to pulse toward the next unfinished task.
+6. Complete all four regions and return to Heart Grove.
+7. Confirm the bloom arch unlocks only after the whole valley is thriving.
 
 There is also a short checklist in [docs/review-guide.md](/Users/john/Developer/Bloombound/docs/review-guide.md).
 
@@ -108,6 +113,11 @@ There is also a short checklist in [docs/review-guide.md](/Users/john/Developer/
 
 - The runtime defaults `VITE_JAM_PORTAL_URL` to `https://jam.pieter.com/portal/2026`, following the local Bloombound planning docs.
 - The currently indexed public jam docs still show the older 2025 portal target `http://portal.pieter.com` and a badge anchor snippet rather than a JS widget.
+- The current implementation explicitly uses the planned portal variables:
+  - `username`: player-facing gardener name
+  - `color`: scarf and glow tint
+  - `speed`: forwarded exit/return travel speed hint
+  - `ref`: return destination used to spawn the in-world return portal
 - If the live 2026 jam docs publish a different endpoint, override it with:
 
 ```bash
