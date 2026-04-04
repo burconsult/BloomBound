@@ -1268,31 +1268,9 @@ function buildCloudmillRidge(
   }
 
   const windmillAnchor = createTaskAnchor([20.8, 0, 16.2], '#b0d6ff');
-  const tower = new Mesh(
-    new CylinderGeometry(0.55, 0.85, 4.6, 12),
-    new MeshStandardMaterial({
-      color: '#dad6cf',
-      roughness: 0.78,
-    }),
-  );
-  tower.position.y = 2.3;
-  const blades = new Group();
-  for (let index = 0; index < 4; index += 1) {
-    const blade = new Mesh(
-      new BoxGeometry(0.18, 2.2, 0.18),
-      new MeshStandardMaterial({
-        color: '#f8f5e9',
-        emissive: new Color('#c1e0ff'),
-        emissiveIntensity: 0.08,
-        roughness: 0.42,
-      }),
-    );
-    blade.position.y = 0.9;
-    blade.rotation.z = (index / 4) * Math.PI * 2;
-    blades.add(blade);
-  }
-  blades.position.y = 4;
-  windmillAnchor.add(tower, blades);
+  const windmill = createHeroWindmill('#b0d6ff');
+  windmill.structure.position.y = 0.02;
+  windmillAnchor.add(windmill.structure);
   scene.add(windmillAnchor);
 
   const ropeAnchor = createTaskAnchor([18, 0, 20.2], '#cce4ff');
@@ -1349,8 +1327,20 @@ function buildCloudmillRidge(
 
   tickers.push((elapsed) => {
     if (world.isTaskComplete('restart_windmill')) {
-      blades.rotation.z += 0.06;
+      windmill.rotor.rotation.z += 0.075;
+    } else {
+      windmill.rotor.rotation.z = Math.sin(elapsed * 1.2) * 0.05;
     }
+
+    windmill.tailFin.rotation.y = Math.sin(elapsed * 0.55) * 0.08;
+    windmill.lanterns.forEach((lantern, index) => {
+      lantern.position.y =
+        lantern.userData.baseY + Math.sin(elapsed * 2.2 + index) * 0.06;
+    });
+    windmill.glimmers.forEach((glimmer, index) => {
+      glimmer.position.y =
+        glimmer.userData.baseY + Math.sin(elapsed * 1.8 + index * 0.6) * 0.08;
+    });
 
     if (birds.visible) {
       birds.children.forEach((child, index) => {
@@ -1384,9 +1374,20 @@ function buildCloudmillRidge(
       bridgePlanks.forEach((plank, index) => {
         plank.visible = index < Math.round(bridgePlanks.length * Math.max(ratio, 0.15));
       });
-      blades.children.forEach((child) => {
-        const material = (child as Mesh).material as MeshStandardMaterial;
-        material.emissiveIntensity = 0.08 + ratio * 0.65;
+      windmill.roofMaterial.emissiveIntensity = 0.06 + ratio * 0.18;
+      windmill.windowMaterial.emissiveIntensity = 0.2 + ratio * 0.85;
+      windmill.stoneMaterial.color.copy(
+        new Color('#d1cbc4').lerp(new Color('#ece5db'), ratio * 0.45),
+      );
+      windmill.trimMaterial.color.copy(
+        new Color('#695544').lerp(new Color('#8a6d54'), ratio * 0.42),
+      );
+      windmill.sailMaterials.forEach((material, index) => {
+        material.emissiveIntensity = 0.08 + ratio * 0.5 + (index % 2) * 0.03;
+        material.opacity = 0.74 + ratio * 0.18;
+      });
+      windmill.glowMaterials.forEach((material, index) => {
+        material.emissiveIntensity = 0.18 + ratio * 0.9 + (index % 3) * 0.04;
       });
       birds.visible = world.isTaskComplete('guide_birds_skyward');
     },
@@ -1431,6 +1432,393 @@ function createValleyBackdrop(
   });
 
   return { cloudMaterials };
+}
+
+function createHeroWindmill(accentColor: string): {
+  structure: Group;
+  rotor: Group;
+  tailFin: Group;
+  lanterns: Mesh[];
+  glimmers: Mesh[];
+  sailMaterials: MeshStandardMaterial[];
+  glowMaterials: MeshStandardMaterial[];
+  roofMaterial: MeshStandardMaterial;
+  stoneMaterial: MeshStandardMaterial;
+  trimMaterial: MeshStandardMaterial;
+  windowMaterial: MeshStandardMaterial;
+} {
+  const structure = new Group();
+  const rotor = new Group();
+  const glimmers: Mesh[] = [];
+  const lanterns: Mesh[] = [];
+  const sailMaterials: MeshStandardMaterial[] = [];
+  const glowMaterials: MeshStandardMaterial[] = [];
+
+  const stoneMaterial = new MeshStandardMaterial({
+    color: '#d1cbc4',
+    roughness: 0.78,
+  });
+  const trimMaterial = new MeshStandardMaterial({
+    color: '#695544',
+    roughness: 0.82,
+  });
+  const woodMaterial = new MeshStandardMaterial({
+    color: '#8e735d',
+    roughness: 0.86,
+  });
+  const roofMaterial = new MeshStandardMaterial({
+    color: '#5f798f',
+    emissive: new Color('#7aa8d0'),
+    emissiveIntensity: 0.06,
+    roughness: 0.5,
+    metalness: 0.06,
+  });
+  const metalMaterial = new MeshStandardMaterial({
+    color: '#d4b784',
+    emissive: new Color('#9fc9f2'),
+    emissiveIntensity: 0.12,
+    roughness: 0.32,
+    metalness: 0.38,
+  });
+  const windowMaterial = new MeshStandardMaterial({
+    color: '#e8f5ff',
+    emissive: new Color('#d8f1ff'),
+    emissiveIntensity: 0.2,
+    roughness: 0.16,
+  });
+  const accentMaterial = new MeshStandardMaterial({
+    color: accentColor,
+    emissive: new Color(accentColor),
+    emissiveIntensity: 0.28,
+    roughness: 0.26,
+  });
+
+  const plinth = new Mesh(
+    new CylinderGeometry(1.7, 2.18, 0.55, 8),
+    stoneMaterial,
+  );
+  plinth.position.y = 0.28;
+  structure.add(plinth);
+
+  const lowerTower = new Mesh(
+    new CylinderGeometry(0.98, 1.2, 2.4, 8),
+    stoneMaterial,
+  );
+  lowerTower.position.y = 1.72;
+  structure.add(lowerTower);
+
+  const upperTower = new Mesh(
+    new CylinderGeometry(0.72, 0.94, 2.05, 8),
+    stoneMaterial,
+  );
+  upperTower.position.y = 3.92;
+  structure.add(upperTower);
+
+  const cornice = new Mesh(
+    new TorusGeometry(0.92, 0.08, 8, 24),
+    trimMaterial,
+  );
+  cornice.rotation.x = Math.PI / 2;
+  cornice.position.y = 4.98;
+  structure.add(cornice);
+
+  const balconyDeck = new Mesh(
+    new CylinderGeometry(1.34, 1.44, 0.1, 8),
+    woodMaterial,
+  );
+  balconyDeck.position.y = 4.92;
+  structure.add(balconyDeck);
+
+  const balconyRail = new Mesh(
+    new TorusGeometry(1.48, 0.05, 8, 32),
+    trimMaterial,
+  );
+  balconyRail.rotation.x = Math.PI / 2;
+  balconyRail.position.y = 5.34;
+  structure.add(balconyRail);
+
+  for (let index = 0; index < 8; index += 1) {
+    const post = new Mesh(
+      new CylinderGeometry(0.04, 0.05, 0.52, 6),
+      trimMaterial,
+    );
+    const angle = (index / 8) * Math.PI * 2;
+    post.position.set(Math.cos(angle) * 1.46, 5.16, Math.sin(angle) * 1.46);
+    structure.add(post);
+  }
+
+  for (const [x, z, rotation] of [
+    [-0.52, 0.96, -0.45],
+    [0.58, 0.92, 0.42],
+    [-0.84, -0.2, 0.32],
+    [0.88, -0.34, -0.35],
+  ]) {
+    const brace = new Mesh(
+      new CylinderGeometry(0.05, 0.06, 1.28, 6),
+      trimMaterial,
+    );
+    brace.position.set(x, 4.38, z);
+    brace.rotation.z = rotation;
+    structure.add(brace);
+  }
+
+  const door = new Mesh(
+    new BoxGeometry(0.56, 1.05, 0.08),
+    trimMaterial,
+  );
+  door.position.set(0, 0.82, 1.12);
+  structure.add(door);
+
+  const doorArch = new Mesh(
+    new TorusGeometry(0.3, 0.05, 8, 18, Math.PI),
+    trimMaterial,
+  );
+  doorArch.position.set(0, 1.33, 1.13);
+  doorArch.rotation.z = Math.PI;
+  structure.add(doorArch);
+
+  for (const [x, y, z] of [
+    [0.44, 2.36, 0.78],
+    [-0.56, 3.08, -0.24],
+    [0.18, 3.72, -0.72],
+  ]) {
+    const window = new Mesh(
+      new BoxGeometry(0.24, 0.42, 0.05),
+      windowMaterial,
+    );
+    window.position.set(x, y, z);
+    window.lookAt(0, y, 0);
+    structure.add(window);
+  }
+
+  const roof = new Mesh(
+    new ConeGeometry(1.18, 1.95, 8),
+    roofMaterial,
+  );
+  roof.position.y = 6.16;
+  structure.add(roof);
+
+  const roofCap = new Mesh(
+    new CylinderGeometry(0.12, 0.16, 0.36, 8),
+    metalMaterial,
+  );
+  roofCap.position.y = 7.16;
+  structure.add(roofCap);
+
+  const vane = new Mesh(
+    new BoxGeometry(0.08, 0.7, 0.08),
+    metalMaterial,
+  );
+  vane.position.y = 7.52;
+  structure.add(vane);
+
+  const nacelle = new Mesh(
+    new BoxGeometry(0.78, 0.68, 1.35),
+    trimMaterial,
+  );
+  nacelle.position.set(0, 5.6, 0.86);
+  structure.add(nacelle);
+
+  const nacelleCap = new Mesh(
+    new CylinderGeometry(0.42, 0.56, 0.2, 8),
+    roofMaterial,
+  );
+  nacelleCap.rotation.x = Math.PI / 2;
+  nacelleCap.position.set(0, 5.93, 0.88);
+  structure.add(nacelleCap);
+
+  const hubGlow = new Mesh(
+    new SphereGeometry(0.18, 14, 14),
+    accentMaterial,
+  );
+  hubGlow.position.set(0, 5.6, 1.7);
+  structure.add(hubGlow);
+  glowMaterials.push(accentMaterial);
+
+  rotor.position.set(0, 5.6, 1.7);
+
+  const hub = new Mesh(
+    new CylinderGeometry(0.2, 0.28, 0.34, 10),
+    metalMaterial,
+  );
+  hub.rotation.x = Math.PI / 2;
+  rotor.add(hub);
+
+  const spindle = new Mesh(
+    new CylinderGeometry(0.05, 0.06, 0.72, 8),
+    metalMaterial,
+  );
+  spindle.rotation.x = Math.PI / 2;
+  spindle.position.z = -0.18;
+  rotor.add(spindle);
+
+  for (let index = 0; index < 4; index += 1) {
+    const arm = new Group();
+    arm.rotation.z = (index / 4) * Math.PI * 2;
+
+    const spar = new Mesh(
+      new BoxGeometry(0.12, 2.4, 0.12),
+      woodMaterial,
+    );
+    spar.position.y = 1.12;
+    arm.add(spar);
+
+    for (const y of [0.52, 1.08, 1.64, 2.12]) {
+      const rung = new Mesh(
+        new BoxGeometry(0.72, 0.06, 0.06),
+        trimMaterial,
+      );
+      rung.position.set(0, y, 0.02);
+      arm.add(rung);
+    }
+
+    const sailMaterial = new MeshStandardMaterial({
+      color: '#f2f4ef',
+      emissive: new Color('#c7e2f9'),
+      emissiveIntensity: 0.08,
+      roughness: 0.48,
+      transparent: true,
+      opacity: 0.74,
+      side: DoubleSide,
+    });
+    sailMaterials.push(sailMaterial);
+
+    const sail = new Mesh(
+      new PlaneGeometry(0.58, 1.58),
+      sailMaterial,
+    );
+    sail.position.set(0.16, 1.16, 0.1);
+    arm.add(sail);
+
+    const tasselMaterial = new MeshStandardMaterial({
+      color: accentColor,
+      emissive: new Color(accentColor),
+      emissiveIntensity: 0.22,
+      roughness: 0.34,
+    });
+    const tassel = new Mesh(
+      new BoxGeometry(0.08, 0.34, 0.04),
+      tasselMaterial,
+    );
+    tassel.position.set(0, 2.36, 0.1);
+    arm.add(tassel);
+    glowMaterials.push(tasselMaterial);
+
+    rotor.add(arm);
+  }
+
+  structure.add(rotor);
+
+  const tailBeam = new Mesh(
+    new BoxGeometry(0.08, 0.08, 1.7),
+    trimMaterial,
+  );
+  tailBeam.position.set(0, 5.62, -0.38);
+  structure.add(tailBeam);
+
+  const tailFin = new Group();
+  const tailFrame = new Mesh(
+    new BoxGeometry(0.7, 0.08, 0.08),
+    trimMaterial,
+  );
+  const tailFrameVertical = new Mesh(
+    new BoxGeometry(0.08, 0.92, 0.08),
+    trimMaterial,
+  );
+  const tailSail = new Mesh(
+    new PlaneGeometry(0.58, 0.72),
+    new MeshStandardMaterial({
+      color: '#dce8f4',
+      emissive: new Color('#9bc8ef'),
+      emissiveIntensity: 0.14,
+      roughness: 0.42,
+      transparent: true,
+      opacity: 0.76,
+      side: DoubleSide,
+    }),
+  );
+  tailFrame.position.set(0, 0.12, 0);
+  tailFrameVertical.position.set(0, 0, 0);
+  tailSail.position.set(0, 0.08, 0.02);
+  tailFin.add(tailFrame, tailFrameVertical, tailSail);
+  tailFin.position.set(0, 5.72, -1.42);
+  structure.add(tailFin);
+  glowMaterials.push(tailSail.material as MeshStandardMaterial);
+
+  for (const [x, z] of [
+    [-0.96, 1.02],
+    [0.96, 1.02],
+  ]) {
+    const lanternCord = new Mesh(
+      new CylinderGeometry(0.015, 0.015, 0.42, 6),
+      trimMaterial,
+    );
+    lanternCord.position.set(x, 5.16, z);
+    structure.add(lanternCord);
+
+    const lantern = new Mesh(
+      new SphereGeometry(0.12, 10, 10),
+      new MeshStandardMaterial({
+        color: '#ffe9b0',
+        emissive: new Color('#ffd279'),
+        emissiveIntensity: 0.42,
+        roughness: 0.24,
+      }),
+    );
+    lantern.position.set(x, 4.87, z);
+    lantern.userData.baseY = lantern.position.y;
+    lanterns.push(lantern);
+    structure.add(lantern);
+    glowMaterials.push(lantern.material as MeshStandardMaterial);
+  }
+
+  for (const [x, y, z, size] of [
+    [-0.46, 6.18, 0.78, 0.08],
+    [0.3, 6.36, 1.02, 0.06],
+    [0.12, 5.24, 1.44, 0.05],
+    [-0.18, 5.92, 1.32, 0.07],
+  ]) {
+    const glimmer = new Mesh(
+      new SphereGeometry(size, 10, 10),
+      new MeshStandardMaterial({
+        color: accentColor,
+        emissive: new Color(accentColor),
+        emissiveIntensity: 0.34,
+        roughness: 0.22,
+      }),
+    );
+    glimmer.position.set(x, y, z);
+    glimmer.userData.baseY = y;
+    glimmers.push(glimmer);
+    structure.add(glimmer);
+    glowMaterials.push(glimmer.material as MeshStandardMaterial);
+  }
+
+  for (const [x, z, rotation] of [
+    [-1.12, 1.22, 0.42],
+    [1.16, 1.18, -0.38],
+    [-0.86, -0.98, -0.28],
+    [0.92, -1.02, 0.35],
+  ]) {
+    const grass = createReedPatch('#9dc48d', '#f3ebbf', 0.7);
+    grass.position.set(x, 0, z);
+    grass.rotation.y = rotation;
+    structure.add(grass);
+  }
+
+  return {
+    structure,
+    rotor,
+    tailFin,
+    lanterns,
+    glimmers,
+    sailMaterials,
+    glowMaterials,
+    roofMaterial,
+    stoneMaterial,
+    trimMaterial,
+    windowMaterial,
+  };
 }
 
 function createStylizedTree(
