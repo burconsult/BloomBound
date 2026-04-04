@@ -267,32 +267,38 @@ export class Game {
       const summary = this.world.getValleySummary();
       const regionLines = this.world.getOuterRegionIds().map((regionId) => {
         const snapshot = this.world.getRegionSnapshot(regionId);
-        const complete =
-          snapshot.stage === 'thriving'
-            ? '●'
-            : snapshot.stage === 'awakening'
-              ? '◐'
-              : '○';
-        return `${complete} ${snapshot.displayName} • ${snapshot.stage}`;
+        return {
+          text: `${snapshot.displayName} • ${snapshot.stage}`,
+          tone:
+            snapshot.stage === 'thriving'
+              ? 'done'
+              : snapshot.stage === 'awakening'
+                ? 'active'
+                : 'idle',
+        } as const;
       });
 
       return {
-        title: `${heart.displayName} • ${heart.stage}`,
+        title: heart.displayName,
+        stageLabel: heart.stage,
         copy:
           summary.thrivingRegions === summary.totalRegions
             ? 'The valley is restored. Follow the bloom arch for the review pass or keep wandering through the celebration.'
             : `Heart Grove brightens as the outer regions recover. ${summary.completedTasks}/${summary.totalTasks} restorative tasks are complete.`,
         progressRatio:
           summary.totalTasks === 0 ? 0 : summary.completedTasks / summary.totalTasks,
+        progressLabel: `${summary.thrivingRegions}/${summary.totalRegions} regions thriving`,
         lines: regionLines,
       };
     }
 
     const snapshot = this.world.getRegionSnapshot(this.activeRegionId);
     const tasks = this.world.getTasksForRegion(this.activeRegionId);
+    const nextTask = this.world.getNextIncompleteTask(this.activeRegionId);
 
     return {
-      title: `${snapshot.displayName} • ${snapshot.stage}`,
+      title: snapshot.displayName,
+      stageLabel: snapshot.stage,
       copy:
         snapshot.stage === 'blighted'
           ? `${snapshot.description} Start the first chain reaction here.`
@@ -300,9 +306,16 @@ export class Game {
             ? `${snapshot.description} The region is answering back. Keep the momentum going.`
             : `${snapshot.description} This region is thriving.`,
       progressRatio: snapshot.completionRatio,
+      progressLabel: `${snapshot.completedTasks.length}/${snapshot.totalTasks} local tasks completed`,
       lines: tasks.map((task) => {
-        const complete = this.world.isTaskComplete(task.id) ? '●' : '○';
-        return `${complete} ${task.displayName}`;
+        return {
+          text: task.displayName,
+          tone: this.world.isTaskComplete(task.id)
+            ? 'done'
+            : nextTask?.id === task.id
+              ? 'active'
+              : 'idle',
+        } as const;
       }),
     };
   }

@@ -1,11 +1,21 @@
 import type { PlayerProfile } from '../core/ProfileStore';
 
 export class IntroOverlay {
+  private static readonly PRESET_COLORS = [
+    '#f6c56d',
+    '#8de3d0',
+    '#ff9bb7',
+    '#9dc7ff',
+    '#b4ef8f',
+    '#f3a6ff',
+  ];
+
   private readonly overlay = document.createElement('section');
   private readonly form = document.createElement('form');
   private readonly nameInput = document.createElement('input');
   private readonly colorInput = document.createElement('input');
   private readonly preview = document.createElement('div');
+  private readonly previewName = document.createElement('div');
   private readonly skipButton = document.createElement('button');
   private readonly startButton = document.createElement('button');
   private open = false;
@@ -20,16 +30,24 @@ export class IntroOverlay {
 
     const eyebrow = document.createElement('div');
     eyebrow.className = 'intro-kicker';
-    eyebrow.textContent = 'Optional Intro';
+    eyebrow.textContent = 'Bloom Passport';
 
     const title = document.createElement('h1');
     title.className = 'intro-title';
-    title.textContent = 'Enter Bloombound';
+    title.textContent = 'Step Into the Valley';
 
     const copy = document.createElement('p');
     copy.className = 'intro-copy';
     copy.textContent =
       'Choose a gardener name and glow color. These values are reused when entering or leaving through cross-game bloom portals.';
+
+    const chips = document.createElement('div');
+    chips.className = 'intro-chip-row';
+    chips.innerHTML = `
+      <span class="intro-chip">Portal-ready profile</span>
+      <span class="intro-chip">Shared color trail</span>
+      <span class="intro-chip">Optional setup</span>
+    `;
 
     const nameLabel = document.createElement('label');
     nameLabel.className = 'intro-field';
@@ -47,10 +65,34 @@ export class IntroOverlay {
     this.colorInput.value = profile.color;
     colorLabel.appendChild(this.colorInput);
 
+    const swatchRow = document.createElement('div');
+    swatchRow.className = 'intro-swatches';
+    for (const preset of IntroOverlay.PRESET_COLORS) {
+      const swatch = document.createElement('button');
+      swatch.type = 'button';
+      swatch.className = 'intro-swatch';
+      swatch.style.setProperty('--swatch-color', preset);
+      swatch.addEventListener('click', () => {
+        this.colorInput.value = preset;
+        this.updatePreview(this.nameInput.value.trim() || 'Gardener', preset);
+      });
+      swatchRow.appendChild(swatch);
+    }
+
     const previewWrap = document.createElement('div');
     previewWrap.className = 'intro-preview-wrap';
     this.preview.className = 'intro-preview';
+    this.previewName.className = 'intro-preview-name';
+    const previewCaption = document.createElement('div');
+    previewCaption.className = 'intro-preview-caption';
+    previewCaption.textContent = 'Portal echo';
+    this.preview.append(this.previewName, previewCaption);
     previewWrap.append(this.preview);
+
+    const tips = document.createElement('p');
+    tips.className = 'intro-tips';
+    tips.textContent =
+      'Tip: brighter colors make your scarf, route glows, and portal carry-over easier to spot during review.';
 
     const buttons = document.createElement('div');
     buttons.className = 'intro-actions';
@@ -61,14 +103,29 @@ export class IntroOverlay {
     this.startButton.textContent = 'Enter Grove';
     buttons.append(this.skipButton, this.startButton);
 
-    this.form.append(eyebrow, title, copy, nameLabel, colorLabel, previewWrap, buttons);
+    this.form.append(
+      eyebrow,
+      title,
+      copy,
+      chips,
+      nameLabel,
+      colorLabel,
+      swatchRow,
+      previewWrap,
+      tips,
+      buttons,
+    );
     this.overlay.appendChild(this.form);
     parent.appendChild(this.overlay);
 
-    this.updatePreview(this.colorInput.value);
+    this.updatePreview(this.nameInput.value.trim() || 'Gardener', this.colorInput.value);
 
     this.colorInput.addEventListener('input', () => {
-      this.updatePreview(this.colorInput.value);
+      this.updatePreview(this.nameInput.value.trim() || 'Gardener', this.colorInput.value);
+    });
+
+    this.nameInput.addEventListener('input', () => {
+      this.updatePreview(this.nameInput.value.trim() || 'Gardener', this.colorInput.value);
     });
 
     this.skipButton.addEventListener('click', () => {
@@ -106,7 +163,8 @@ export class IntroOverlay {
     };
   }
 
-  private updatePreview(color: string): void {
+  private updatePreview(name: string, color: string): void {
     this.preview.style.setProperty('--intro-accent', color);
+    this.previewName.textContent = name;
   }
 }

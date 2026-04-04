@@ -271,6 +271,10 @@ function buildHeartGrove(
     color: '#6c5b46',
     roughness: 0.88,
   });
+  const routeMaterials: MeshStandardMaterial[] = [];
+  const routeTrimMaterials: MeshStandardMaterial[] = [];
+  const routeBeaconMaterials: MeshStandardMaterial[] = [];
+  const routeBeacons: Mesh[] = [];
   const pathMarkers: Mesh[] = [];
   const paths = [
     { position: [11, 0.01, -7], rotation: -0.48, color: '#8dd5c2' },
@@ -297,6 +301,55 @@ function buildHeartGrove(
     marker.position.set(path.position[0] * 1.55, 1.15, path.position[2] * 1.55);
     scene.add(marker);
     pathMarkers.push(marker);
+  }
+
+  for (const route of [
+    {
+      points: [
+        [5.4, -1.8],
+        [8.8, -4.8],
+        [12.6, -8.1],
+        [17.1, -11.2],
+      ],
+      baseColor: '#76624b',
+      accentColor: '#8de3d0',
+    },
+    {
+      points: [
+        [-4.8, -1.6],
+        [-8.7, -4.6],
+        [-12.6, -7.1],
+        [-16.6, -10.2],
+      ],
+      baseColor: '#74594b',
+      accentColor: '#f3aa63',
+    },
+    {
+      points: [
+        [-3.4, 4.2],
+        [-6.8, 8.1],
+        [-10.9, 11.8],
+        [-15, 15.7],
+      ],
+      baseColor: '#6b5d48',
+      accentColor: '#8ff0b2',
+    },
+    {
+      points: [
+        [4.1, 4.6],
+        [8.1, 8],
+        [12.2, 11.1],
+        [16.8, 14.5],
+      ],
+      baseColor: '#6a5b47',
+      accentColor: '#b0d6ff',
+    },
+  ]) {
+    const travelRoute = createTravelRoute(scene, route.points, route.baseColor, route.accentColor);
+    routeMaterials.push(...travelRoute.pathMaterials);
+    routeTrimMaterials.push(...travelRoute.trimMaterials);
+    routeBeaconMaterials.push(...travelRoute.beaconMaterials);
+    routeBeacons.push(...travelRoute.beacons);
   }
 
   const groveTrees = [
@@ -497,6 +550,10 @@ function buildHeartGrove(
     pathMarkers.forEach((marker, index) => {
       marker.rotation.z = Math.sin(elapsed + index) * 0.12;
     });
+    routeBeacons.forEach((beacon, index) => {
+      beacon.position.y =
+        (beacon.userData.baseY as number) + Math.sin(elapsed * 1.2 + index * 0.7) * 0.08;
+    });
 
     if (finaleGroup.visible) {
       finaleOrbs.forEach((orb, index) => {
@@ -580,6 +637,18 @@ function buildHeartGrove(
         pathMaterial.color.copy(
           new Color('#6c5b46').lerp(new Color('#907957'), ratio * 0.72),
         );
+        routeMaterials.forEach((material) => {
+          material.color.copy(
+            new Color('#6b5c48').lerp(new Color('#9c825f'), ratio * 0.74),
+          );
+        });
+        routeTrimMaterials.forEach((material, index) => {
+          material.emissiveIntensity = 0.08 + ratio * 0.46 + (index % 3) * 0.03;
+          material.opacity = 0.56 + ratio * 0.24;
+        });
+        routeBeaconMaterials.forEach((material, index) => {
+          material.emissiveIntensity = 0.28 + ratio * 0.78 + (index % 4) * 0.04;
+        });
         cloudMaterials.forEach((material, index) => {
           material.color.copy(
             new Color('#4d5b68').lerp(new Color('#f3f0e5'), ratio * 0.82),
@@ -2391,12 +2460,13 @@ function createStylizedTree(
   scale = 1,
 ): Group {
   const tree = new Group();
+  const barkMaterial = new MeshStandardMaterial({
+    color: trunkColor,
+    roughness: 0.88,
+  });
   const trunk = new Mesh(
     new CylinderGeometry(0.16 * scale, 0.28 * scale, 1.9 * scale, 10),
-    new MeshStandardMaterial({
-      color: trunkColor,
-      roughness: 0.88,
-    }),
+    barkMaterial,
   );
   trunk.position.y = 0.92 * scale;
 
@@ -2407,10 +2477,40 @@ function createStylizedTree(
     roughness: 0.62,
   });
 
+  for (const [x, z, rotation] of [
+    [-0.18, 0.16, -0.72],
+    [0.22, 0.12, 0.68],
+    [-0.12, -0.2, -2.4],
+  ]) {
+    const root = new Mesh(
+      new CylinderGeometry(0.04 * scale, 0.07 * scale, 0.58 * scale, 8),
+      barkMaterial,
+    );
+    root.position.set(x * scale, 0.2 * scale, z * scale);
+    root.rotation.z = rotation;
+    tree.add(root);
+  }
+
+  for (const [x, y, z, rotationZ, rotationX] of [
+    [-0.32, 1.46, 0.14, -0.58, -0.18],
+    [0.36, 1.38, -0.1, 0.54, 0.16],
+  ]) {
+    const branch = new Mesh(
+      new CylinderGeometry(0.04 * scale, 0.08 * scale, 0.9 * scale, 8),
+      barkMaterial,
+    );
+    branch.position.set(x * scale, y * scale, z * scale);
+    branch.rotation.z = rotationZ;
+    branch.rotation.x = rotationX;
+    tree.add(branch);
+  }
+
   for (const [x, y, z, size] of [
     [0, 1.95, 0, 0.74],
     [-0.45, 1.62, 0.16, 0.56],
     [0.48, 1.58, -0.12, 0.52],
+    [0.08, 2.34, -0.06, 0.44],
+    [-0.18, 2.12, 0.36, 0.32],
   ]) {
     const canopy = new Mesh(
       new SphereGeometry(size * scale, 12, 12),
@@ -2432,10 +2532,31 @@ function createStylizedTree(
         emissive: new Color(glowColor),
         emissiveIntensity: 0.32,
         roughness: 0.28,
+        transparent: true,
+        opacity: 0.92,
       }),
     );
     bloom.position.set(x * scale, y * scale, z * scale);
+    bloom.scale.y = 0.78;
     tree.add(bloom);
+  }
+
+  for (const [x, y, z] of [
+    [-0.12, 2.42, 0.12],
+    [0.16, 2.24, -0.18],
+  ]) {
+    const seed = new Mesh(
+      new SphereGeometry(0.05 * scale, 8, 8),
+      new MeshStandardMaterial({
+        color: '#fff7d7',
+        emissive: new Color(glowColor),
+        emissiveIntensity: 0.42,
+        roughness: 0.18,
+      }),
+    );
+    seed.scale.y = 1.32;
+    seed.position.set(x * scale, y * scale, z * scale);
+    tree.add(seed);
   }
 
   tree.add(trunk);
@@ -2455,6 +2576,8 @@ function createShrubCluster(color: string, bloomColor: string, scale = 1): Group
     [0, 0.35, 0, 0.42],
     [-0.3, 0.28, 0.22, 0.3],
     [0.28, 0.24, -0.18, 0.26],
+    [0.22, 0.38, 0.2, 0.22],
+    [-0.24, 0.34, -0.18, 0.24],
   ]) {
     const leaf = new Mesh(
       new SphereGeometry(size * scale, 10, 10),
@@ -2467,6 +2590,7 @@ function createShrubCluster(color: string, bloomColor: string, scale = 1): Group
   for (const [x, y, z] of [
     [-0.12, 0.62, 0.12],
     [0.16, 0.56, -0.08],
+    [0.02, 0.68, -0.02],
   ]) {
     const bloom = new Mesh(
       new SphereGeometry(0.07 * scale, 8, 8),
@@ -2478,8 +2602,20 @@ function createShrubCluster(color: string, bloomColor: string, scale = 1): Group
       }),
     );
     bloom.position.set(x * scale, y * scale, z * scale);
+    bloom.scale.y = 0.82;
     shrub.add(bloom);
   }
+
+  const base = new Mesh(
+    new SphereGeometry(0.3 * scale, 10, 10),
+    new MeshStandardMaterial({
+      color: '#51633a',
+      roughness: 0.84,
+    }),
+  );
+  base.scale.set(1.5, 0.55, 1.35);
+  base.position.y = 0.12 * scale;
+  shrub.add(base);
 
   return shrub;
 }
@@ -2495,6 +2631,7 @@ function createRockCluster(color: string, mossColor: string, scale = 1): Group {
     [0, 0.22, 0, 0.7, 0.5, 0.62],
     [-0.38, 0.14, 0.16, 0.42, 0.34, 0.36],
     [0.34, 0.12, -0.12, 0.35, 0.28, 0.32],
+    [0.12, 0.08, 0.36, 0.28, 0.2, 0.24],
   ]) {
     const stone = new Mesh(new SphereGeometry(0.4 * scale, 10, 10), stoneMaterial);
     stone.position.set(x * scale, y * scale, z * scale);
@@ -2515,6 +2652,19 @@ function createRockCluster(color: string, mossColor: string, scale = 1): Group {
   moss.scale.set(1.2, 0.52, 0.9);
   rocks.add(moss);
 
+  const shard = new Mesh(
+    new OctahedronGeometry(0.1 * scale, 0),
+    new MeshStandardMaterial({
+      color: '#fff1d0',
+      emissive: new Color(mossColor),
+      emissiveIntensity: 0.14,
+      roughness: 0.18,
+    }),
+  );
+  shard.position.set(0.22 * scale, 0.38 * scale, -0.04 * scale);
+  shard.scale.y = 1.5;
+  rocks.add(shard);
+
   return rocks;
 }
 
@@ -2528,6 +2678,19 @@ function createRuinFragment(
     color: stoneColor,
     roughness: 0.9,
   });
+  const vineMaterial = new MeshStandardMaterial({
+    color: vineColor,
+    emissive: new Color(vineColor),
+    emissiveIntensity: 0.08,
+    roughness: 0.76,
+  });
+
+  const plinth = new Mesh(
+    new BoxGeometry(1.42 * scale, 0.16 * scale, 0.54 * scale),
+    stoneMaterial,
+  );
+  plinth.position.set(0, 0.08 * scale, 0);
+  ruin.add(plinth);
 
   for (const x of [-0.52, 0.52]) {
     const pillar = new Mesh(
@@ -2543,20 +2706,29 @@ function createRuinFragment(
     stoneMaterial,
   );
   cap.position.set(0, 1.76 * scale, 0);
+  cap.rotation.z = 0.06;
   ruin.add(cap);
 
   const vine = new Mesh(
     new BoxGeometry(0.12 * scale, 1.2 * scale, 0.12 * scale),
-    new MeshStandardMaterial({
-      color: vineColor,
-      emissive: new Color(vineColor),
-      emissiveIntensity: 0.08,
-      roughness: 0.76,
-    }),
+    vineMaterial,
   );
   vine.position.set(0.46 * scale, 1.02 * scale, 0.14 * scale);
   vine.rotation.z = 0.24;
   ruin.add(vine);
+
+  const sprout = new Mesh(
+    new SphereGeometry(0.1 * scale, 10, 10),
+    new MeshStandardMaterial({
+      color: '#fff0d1',
+      emissive: new Color(vineColor),
+      emissiveIntensity: 0.22,
+      roughness: 0.22,
+    }),
+  );
+  sprout.position.set(0.42 * scale, 1.6 * scale, 0.18 * scale);
+  sprout.scale.set(1.28, 0.58, 0.82);
+  ruin.add(sprout);
 
   return ruin;
 }
@@ -2574,6 +2746,7 @@ function createReedPatch(color: string, tipColor: string, scale = 1): Group {
     [0.02, 1.18, 0],
     [0.18, 0.96, 0.05],
     [0.32, 1.06, 0.08],
+    [0.1, 0.82, 0.02],
   ]) {
     const stem = new Mesh(
       new CylinderGeometry(0.03 * scale, 0.04 * scale, height * scale, 6),
@@ -2593,6 +2766,11 @@ function createReedPatch(color: string, tipColor: string, scale = 1): Group {
   );
   plume.position.set(0.08 * scale, 1 * scale, 0.04 * scale);
   patch.add(plume);
+
+  const plumeTwo = plume.clone();
+  plumeTwo.position.set(-0.18 * scale, 0.92 * scale, -0.02 * scale);
+  plumeTwo.scale.set(0.82, 0.88, 0.82);
+  patch.add(plumeTwo);
 
   return patch;
 }
@@ -2650,6 +2828,14 @@ function createLanternMushroom(
   scale = 1,
 ): Group {
   const cluster = new Group();
+  const glowMaterial = new MeshStandardMaterial({
+    color: '#fff7d6',
+    emissive: new Color(glowColor),
+    emissiveIntensity: 0.22,
+    roughness: 0.18,
+    transparent: true,
+    opacity: 0.9,
+  });
 
   for (const [x, z, height, size] of [
     [-0.32, 0.08, 0.92, 0.28],
@@ -2677,7 +2863,21 @@ function createLanternMushroom(
     cap.scale.y = 0.55;
     cap.position.set(x * scale, height * scale, z * scale);
 
+    const ember = new Mesh(
+      new SphereGeometry(0.06 * scale, 8, 8),
+      glowMaterial,
+    );
+    ember.position.set(x * scale, height * scale - 0.1 * scale, z * scale);
+
+    const spot = new Mesh(
+      new SphereGeometry(0.06 * scale, 8, 8),
+      glowMaterial.clone(),
+    );
+    spot.scale.set(1.22, 0.4, 1.1);
+    spot.position.set(x * scale + 0.05 * scale, height * scale + 0.08 * scale, z * scale);
+
     cluster.add(stem, cap);
+    cluster.add(ember, spot);
   }
 
   return cluster;
@@ -2785,6 +2985,113 @@ function createPortalSurface(color: string): Mesh {
   surface.scale.set(1.02, 1.34, 1);
   surface.renderOrder = 2;
   return surface;
+}
+
+function createTravelRoute(
+  scene: Scene,
+  points: number[][],
+  baseColor: string,
+  accentColor: string,
+): {
+  pathMaterials: MeshStandardMaterial[];
+  trimMaterials: MeshStandardMaterial[];
+  beaconMaterials: MeshStandardMaterial[];
+  beacons: Mesh[];
+} {
+  const pathMaterials: MeshStandardMaterial[] = [];
+  const trimMaterials: MeshStandardMaterial[] = [];
+  const beaconMaterials: MeshStandardMaterial[] = [];
+  const beacons: Mesh[] = [];
+
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const [startX, startZ] = points[index];
+    const [endX, endZ] = points[index + 1];
+    const deltaX = endX - startX;
+    const deltaZ = endZ - startZ;
+    const length = Math.hypot(deltaX, deltaZ);
+    const angle = Math.atan2(deltaX, deltaZ);
+    const midX = (startX + endX) / 2;
+    const midZ = (startZ + endZ) / 2;
+
+    const pathPieceMaterial = new MeshStandardMaterial({
+      color: baseColor,
+      roughness: 0.92,
+    });
+    const pathPiece = new Mesh(
+      new BoxGeometry(length + 0.52, 0.08, 2.36 - index * 0.12),
+      pathPieceMaterial,
+    );
+    pathPiece.position.set(midX, 0.03, midZ);
+    pathPiece.rotation.y = angle;
+    scene.add(pathPiece);
+    pathMaterials.push(pathPieceMaterial);
+
+    const trimMaterial = new MeshStandardMaterial({
+      color: '#efe2b8',
+      emissive: new Color(accentColor),
+      emissiveIntensity: 0.08,
+      roughness: 0.28,
+      transparent: true,
+      opacity: 0.58,
+    });
+    const trim = new Mesh(
+      new BoxGeometry(Math.max(length - 0.36, 0.8), 0.02, 0.28),
+      trimMaterial,
+    );
+    trim.position.set(midX, 0.08, midZ);
+    trim.rotation.y = angle;
+    scene.add(trim);
+    trimMaterials.push(trimMaterial);
+
+    for (let pebbleIndex = 1; pebbleIndex <= 2; pebbleIndex += 1) {
+      const t = pebbleIndex / 3;
+      const pointX = startX + deltaX * t;
+      const pointZ = startZ + deltaZ * t;
+      const side = pebbleIndex % 2 === 0 ? 1 : -1;
+      const offsetX = Math.cos(angle) * side * 1.34;
+      const offsetZ = -Math.sin(angle) * side * 1.34;
+      const shrub = createShrubCluster('#66784f', accentColor, 0.44 + pebbleIndex * 0.06);
+      shrub.position.set(pointX + offsetX, 0, pointZ + offsetZ);
+      scene.add(shrub);
+    }
+  }
+
+  for (let index = 1; index < points.length; index += 1) {
+    const [x, z] = points[index];
+    const postMaterial = new MeshStandardMaterial({
+      color: '#7f6a55',
+      roughness: 0.82,
+    });
+    const trimMaterial = new MeshStandardMaterial({
+      color: '#fff2d3',
+      emissive: new Color(accentColor),
+      emissiveIntensity: 0.32,
+      roughness: 0.22,
+    });
+    const post = new Mesh(
+      new CylinderGeometry(0.08, 0.1, 0.86, 8),
+      postMaterial,
+    );
+    post.position.set(x, 0.46, z);
+    scene.add(post);
+
+    const orb = new Mesh(
+      new SphereGeometry(0.12, 12, 12),
+      trimMaterial,
+    );
+    orb.position.set(x, 0.96, z);
+    orb.userData.baseY = orb.position.y;
+    scene.add(orb);
+    beacons.push(orb);
+    beaconMaterials.push(trimMaterial);
+  }
+
+  return {
+    pathMaterials,
+    trimMaterials,
+    beaconMaterials,
+    beacons,
+  };
 }
 
 function createLanternPedestal(accentColor: string): Group {
@@ -2895,18 +3202,36 @@ function createTaskAnchor(
 ): Group {
   const anchor = new Group();
   anchor.position.set(position[0], position[1], position[2]);
+  const trimMaterial = new MeshStandardMaterial({
+    color,
+    emissive: new Color(color),
+    emissiveIntensity: 0.26,
+    roughness: 0.28,
+  });
+  const stoneMaterial = new MeshStandardMaterial({
+    color: '#6a6058',
+    roughness: 0.92,
+  });
+
+  const dais = new Mesh(
+    new CylinderGeometry(0.72, 0.94, 0.18, 20),
+    stoneMaterial,
+  );
+  dais.position.y = 0.09;
 
   const ring = new Mesh(
     new TorusGeometry(0.82, 0.08, 10, 24),
-    new MeshStandardMaterial({
-      color,
-      emissive: new Color(color),
-      emissiveIntensity: 0.42,
-      roughness: 0.3,
-    }),
+    trimMaterial,
   );
   ring.rotation.x = Math.PI / 2;
-  ring.position.y = 0.1;
+  ring.position.y = 0.2;
+
+  const innerRing = new Mesh(
+    new TorusGeometry(0.48, 0.035, 8, 20),
+    trimMaterial.clone(),
+  );
+  innerRing.rotation.x = Math.PI / 2;
+  innerRing.position.y = 0.34;
 
   const core = new Mesh(
     new SphereGeometry(0.16, 12, 12),
@@ -2917,9 +3242,26 @@ function createTaskAnchor(
       roughness: 0.22,
     }),
   );
-  core.position.y = 0.45;
+  core.position.y = 0.56;
+  core.scale.y = 1.18;
 
-  anchor.add(ring, core);
+  for (const [x, z, rotation] of [
+    [-0.42, 0.12, -0.52],
+    [0.42, 0.12, 0.52],
+    [-0.24, -0.36, -2.4],
+    [0.22, -0.34, 2.4],
+  ]) {
+    const petal = new Mesh(
+      new SphereGeometry(0.1, 8, 8),
+      trimMaterial.clone(),
+    );
+    petal.scale.set(1.45, 0.34, 0.82);
+    petal.position.set(x, 0.18, z);
+    petal.rotation.y = rotation;
+    anchor.add(petal);
+  }
+
+  anchor.add(dais, ring, innerRing, core);
   return anchor;
 }
 
@@ -2947,7 +3289,23 @@ function createFlower(color: string, glow: string, scale = 1): Group {
   bloom.scale.y = 0.7;
   bloom.position.y = 0.74 * scale;
 
-  flower.add(stem, bloom);
+  const petalA = new Mesh(
+    new SphereGeometry(0.08 * scale, 8, 8),
+    new MeshStandardMaterial({
+      color: '#fff7d8',
+      emissive: new Color(glow),
+      emissiveIntensity: 0.2,
+      roughness: 0.22,
+    }),
+  );
+  petalA.scale.set(1.4, 0.42, 0.7);
+  petalA.position.set(-0.08 * scale, 0.72 * scale, 0.02 * scale);
+
+  const petalB = petalA.clone();
+  petalB.position.set(0.08 * scale, 0.72 * scale, -0.02 * scale);
+  petalB.rotation.y = 1.2;
+
+  flower.add(stem, petalA, petalB, bloom);
   return flower;
 }
 
@@ -2971,7 +3329,34 @@ function createCritter(color: string, accent: string, scale = 0.4): Group {
     }),
   );
   head.position.set(0.18 * scale, 0.04 * scale, 0.16 * scale);
-  critter.add(body, head);
+
+  const tail = new Mesh(
+    new SphereGeometry(0.11 * scale, 8, 8),
+    new MeshStandardMaterial({
+      color,
+      emissive: new Color(accent),
+      emissiveIntensity: 0.22,
+      roughness: 0.28,
+    }),
+  );
+  tail.scale.set(0.6, 0.4, 1.2);
+  tail.position.set(-0.22 * scale, 0.02 * scale, -0.1 * scale);
+
+  const earA = new Mesh(
+    new ConeGeometry(0.04 * scale, 0.12 * scale, 8),
+    new MeshStandardMaterial({
+      color: '#fff8e0',
+      roughness: 0.34,
+    }),
+  );
+  earA.position.set(0.22 * scale, 0.18 * scale, 0.22 * scale);
+  earA.rotation.z = -0.2;
+
+  const earB = earA.clone();
+  earB.position.z = 0.1 * scale;
+  earB.rotation.z = 0.18;
+
+  critter.add(body, head, tail, earA, earB);
   return critter;
 }
 

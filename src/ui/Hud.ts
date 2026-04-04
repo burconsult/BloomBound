@@ -2,16 +2,23 @@ import type { PortalContext } from '../utils/url';
 
 export interface HudPanelState {
   title: string;
+  stageLabel: string;
   copy: string;
   progressRatio: number;
-  lines: string[];
+  progressLabel: string;
+  lines: Array<{
+    text: string;
+    tone: 'done' | 'active' | 'idle';
+  }>;
 }
 
 export class Hud {
   private readonly layer = document.createElement('div');
   private readonly playerLine = document.createElement('div');
+  private readonly stageChip = document.createElement('div');
   private readonly regionName = document.createElement('div');
   private readonly regionCopy = document.createElement('div');
+  private readonly progressLabel = document.createElement('div');
   private readonly progressFill = document.createElement('span');
   private readonly taskList = document.createElement('ul');
   private readonly prompt = document.createElement('div');
@@ -27,13 +34,20 @@ export class Hud {
     const header = document.createElement('section');
     header.className = 'hud-card hud-header';
 
+    const eyebrowRow = document.createElement('div');
+    eyebrowRow.className = 'hud-eyebrow-row';
+
     const eyebrow = document.createElement('div');
     eyebrow.className = 'hud-title';
-    eyebrow.textContent = 'Bloombound';
+    eyebrow.textContent = 'Bloom Atlas';
+    this.stageChip.className = 'hud-stage';
+    eyebrowRow.append(eyebrow, this.stageChip);
+
     this.playerLine.className = 'hud-player';
 
     this.regionName.className = 'hud-region';
     this.regionCopy.className = 'hud-copy';
+    this.progressLabel.className = 'hud-progress-label';
 
     const progress = document.createElement('div');
     progress.className = 'hud-progress';
@@ -43,10 +57,11 @@ export class Hud {
     this.toastLine.className = 'toast-line';
 
     header.append(
-      eyebrow,
+      eyebrowRow,
       this.playerLine,
       this.regionName,
       this.regionCopy,
+      this.progressLabel,
       progress,
       this.taskList,
       this.toastLine,
@@ -55,9 +70,17 @@ export class Hud {
     const corner = document.createElement('section');
     corner.className = 'hud-card hud-corner';
     corner.innerHTML = `
-      <div class="hud-title">Controls</div>
-      <div class="hud-controls">
-        Click to steer the camera. Move with WASD, jump with Space, dash with Shift, interact with E, and pulse nearby needs with Q.
+      <div class="hud-title">Pathfinder Kit</div>
+      <div class="hud-corner-copy">
+        The valley responds to motion and color. Follow the routes, listen for glow cues, and use your pulse when the next task is unclear.
+      </div>
+      <div class="hud-controls-grid">
+        <span class="hud-control-chip">WASD Move</span>
+        <span class="hud-control-chip">Mouse Look</span>
+        <span class="hud-control-chip">Shift Dash</span>
+        <span class="hud-control-chip">Space Jump</span>
+        <span class="hud-control-chip">E Tend</span>
+        <span class="hud-control-chip">Q Pulse</span>
       </div>
     `;
 
@@ -93,17 +116,24 @@ export class Hud {
   }
 
   setPlayerInfo(name: string, color: string): void {
+    this.layer.style.setProperty('--hud-accent', color);
     this.playerLine.innerHTML = `<span class="hud-player-swatch" style="background:${color}"></span>${name}`;
   }
 
   updatePanel(state: HudPanelState): void {
     this.regionName.textContent = state.title;
+    this.stageChip.textContent = state.stageLabel;
     this.regionCopy.textContent = state.copy;
+    this.progressLabel.textContent = state.progressLabel;
     this.progressFill.style.width = `${state.progressRatio * 100}%`;
     this.taskList.replaceChildren(
       ...state.lines.map((line) => {
         const item = document.createElement('li');
-        item.textContent = line;
+        item.className = `hud-task-item is-${line.tone}`;
+        item.innerHTML = `
+          <span class="hud-task-dot"></span>
+          <span class="hud-task-text">${line.text}</span>
+        `;
         return item;
       }),
     );
