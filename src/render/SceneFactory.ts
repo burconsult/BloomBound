@@ -9,6 +9,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  OctahedronGeometry,
   PlaneGeometry,
   Scene,
   SphereGeometry,
@@ -371,14 +372,9 @@ function buildHeartGrove(
       lantern.position.y = 1.22 + Math.sin(elapsed * 1.45 + index) * 0.12;
     });
 
-    [arrivalPortal, exitPortal].forEach((arch) => {
+    [arrivalPortal, exitPortal].forEach((arch, index) => {
       arch.rotation.y += 0.005;
-      arch.children.forEach((child, index) => {
-        if (child instanceof Mesh && child.material instanceof MeshStandardMaterial) {
-          child.material.emissiveIntensity =
-            0.55 + Math.sin(elapsed * 2.4 + index) * 0.18;
-        }
-      });
+      animateGroupGlow(arch, elapsed * 2.4 + index * 0.6, 0.12);
     });
 
     pathMarkers.forEach((marker, index) => {
@@ -617,23 +613,9 @@ function buildSunkenGarden(
   }
 
   const gateAnchor = createTaskAnchor([16.5, 0, -13.2], '#8de3d0');
-  const gateStone = new Mesh(
-    new BoxGeometry(2.4, 2, 0.7),
-    new MeshStandardMaterial({
-      color: '#796c68',
-      roughness: 0.88,
-    }),
-  );
-  gateStone.position.y = 1;
-  const gateCoreMaterial = new MeshStandardMaterial({
-    color: '#5e9ba0',
-    emissive: new Color('#60c2c9'),
-    emissiveIntensity: 0.15,
-    roughness: 0.32,
-  });
-  const gateCore = new Mesh(new BoxGeometry(1.2, 1.1, 0.2), gateCoreMaterial);
-  gateCore.position.set(0, 1, 0.36);
-  gateAnchor.add(gateStone, gateCore);
+  const gate = createHeroIrrigationGate('#8de3d0');
+  gate.structure.position.y = 0.02;
+  gateAnchor.add(gate.structure);
   scene.add(gateAnchor);
 
   const soilAnchor = createTaskAnchor([24.8, 0, -13.8], '#ffbfd1');
@@ -696,6 +678,13 @@ function buildSunkenGarden(
   );
 
   tickers.push((elapsed) => {
+    gate.crystals.forEach((crystal, index) => {
+      crystal.position.y =
+        crystal.userData.baseY + Math.sin(elapsed * 1.7 + index * 0.7) * 0.08;
+      crystal.rotation.y += 0.018;
+    });
+    gate.ring.rotation.z = Math.sin(elapsed * 0.85) * 0.12;
+
     if (!bees.visible) {
       return;
     }
@@ -742,11 +731,30 @@ function buildSunkenGarden(
       setVisibleFraction(reedPatches, Math.round(reedPatches.length * Math.max(ratio, 0.2)));
       setVisibleFraction(lilyPads, Math.round(lilyPads.length * Math.max(ratio, 0.15)));
 
-      gateCore.scale.y = world.isTaskComplete('repair_irrigation') ? 0.25 : 1;
-      gateCore.position.y = world.isTaskComplete('repair_irrigation') ? 0.68 : 1;
-      gateCoreMaterial.emissiveIntensity = world.isTaskComplete('repair_irrigation')
-        ? 1.2
-        : 0.15;
+      gate.stoneMaterials.forEach((material, index) => {
+        material.color.copy(
+          new Color(index === 0 ? '#8e8377' : '#6f6359').lerp(
+            new Color(index === 0 ? '#b8b298' : '#8ca47e'),
+            ratio * 0.58,
+          ),
+        );
+      });
+      gate.leafMaterials.forEach((material) => {
+        material.emissiveIntensity = 0.06 + ratio * 0.34;
+      });
+      gate.waterMaterials.forEach((material, index) => {
+        material.emissiveIntensity = 0.08 + ratio * 0.78 + index * 0.04;
+        material.opacity = 0.34 + ratio * 0.46;
+      });
+      gate.crystalMaterials.forEach((material, index) => {
+        material.emissiveIntensity = 0.22 + ratio * 0.82 + index * 0.05;
+      });
+
+      gate.seal.scale.y = world.isTaskComplete('repair_irrigation') ? 0.24 : 1;
+      gate.seal.position.y = world.isTaskComplete('repair_irrigation') ? 0.78 : 1.14;
+      gate.sealMaterial.emissiveIntensity = world.isTaskComplete('repair_irrigation')
+        ? 1.28
+        : 0.18 + ratio * 0.24;
 
       cageBars.forEach((bar) => {
         bar.visible = !world.isTaskComplete('free_pollinators');
@@ -1099,25 +1107,8 @@ function buildMosslightHollow(
   scene.add(cageAnchor);
 
   const whisperAnchor = createTaskAnchor([-18.6, 0, 22.5], '#aef8cf');
-  const whisperTrunk = new Mesh(
-    new CylinderGeometry(0.7, 0.95, 3.9, 12),
-    new MeshStandardMaterial({
-      color: '#4b3a2f',
-      roughness: 0.9,
-    }),
-  );
-  whisperTrunk.position.y = 1.9;
-  const whisperCanopy = new Mesh(
-    new SphereGeometry(2.1, 20, 20),
-    new MeshStandardMaterial({
-      color: '#4e7e58',
-      emissive: new Color('#275d3f'),
-      emissiveIntensity: 0.22,
-      roughness: 0.74,
-    }),
-  );
-  whisperCanopy.position.y = 4.6;
-  whisperAnchor.add(whisperTrunk, whisperCanopy);
+  const whisperTree = createHeroWhisperTree('#aef8cf');
+  whisperAnchor.add(whisperTree.structure);
   scene.add(whisperAnchor);
 
   const spores = new Group();
@@ -1164,6 +1155,15 @@ function buildMosslightHollow(
 
     spiritOrb.position.y =
       1.05 + Math.sin(elapsed * 2.1) * (world.isTaskComplete('free_forest_spirit') ? 0.18 : 0.06);
+    whisperTree.runeRing.rotation.y += 0.008;
+    whisperTree.pods.forEach((pod, index) => {
+      pod.position.y =
+        pod.userData.baseY + Math.sin(elapsed * 1.6 + index * 0.8) * 0.1;
+    });
+    whisperTree.glimmers.forEach((glimmer, index) => {
+      glimmer.position.y =
+        glimmer.userData.baseY + Math.sin(elapsed * 1.9 + index * 0.55) * 0.07;
+    });
   });
 
   return {
@@ -1187,8 +1187,18 @@ function buildMosslightHollow(
       });
       (spiritOrb.material as MeshStandardMaterial).emissiveIntensity =
         world.isTaskComplete('free_forest_spirit') ? 1.35 : 0.2 + ratio * 0.35;
-      (whisperCanopy.material as MeshStandardMaterial).emissiveIntensity =
-        0.22 + ratio * 0.95;
+      whisperTree.barkMaterial.color.copy(
+        new Color('#4b3a2f').lerp(new Color('#6b4f3f'), ratio * 0.32),
+      );
+      whisperTree.canopyMaterials.forEach((material, index) => {
+        material.emissiveIntensity = 0.18 + ratio * 0.92 + index * 0.05;
+      });
+      whisperTree.podMaterials.forEach((material, index) => {
+        material.emissiveIntensity = 0.16 + ratio * 0.74 + index * 0.04;
+      });
+      whisperTree.runeMaterial.emissiveIntensity = 0.2 + ratio * 1.08;
+      whisperTree.coreMaterial.emissiveIntensity =
+        world.isTaskComplete('listen_to_whisper_tree') ? 1.45 : 0.24 + ratio * 0.55;
       spores.visible = world.isTaskComplete('free_forest_spirit');
     },
   };
@@ -1821,6 +1831,361 @@ function createHeroWindmill(accentColor: string): {
   };
 }
 
+function createHeroIrrigationGate(accentColor: string): {
+  structure: Group;
+  seal: Mesh;
+  ring: Mesh;
+  crystals: Mesh[];
+  stoneMaterials: MeshStandardMaterial[];
+  leafMaterials: MeshStandardMaterial[];
+  waterMaterials: MeshStandardMaterial[];
+  crystalMaterials: MeshStandardMaterial[];
+  sealMaterial: MeshStandardMaterial;
+} {
+  const structure = new Group();
+  const crystals: Mesh[] = [];
+
+  const stoneMaterial = new MeshStandardMaterial({
+    color: '#8e8377',
+    roughness: 0.88,
+  });
+  const trimMaterial = new MeshStandardMaterial({
+    color: '#6f6359',
+    roughness: 0.74,
+  });
+  const leafMaterial = new MeshStandardMaterial({
+    color: '#76936e',
+    emissive: new Color('#83c5a5'),
+    emissiveIntensity: 0.06,
+    roughness: 0.66,
+  });
+  const waterMaterial = new MeshStandardMaterial({
+    color: '#78c3c0',
+    emissive: new Color('#8be4e0'),
+    emissiveIntensity: 0.08,
+    roughness: 0.18,
+    transparent: true,
+    opacity: 0.34,
+  });
+  const sealMaterial = new MeshStandardMaterial({
+    color: '#5e9ba0',
+    emissive: new Color('#60c2c9'),
+    emissiveIntensity: 0.18,
+    roughness: 0.28,
+  });
+  const crystalMaterial = new MeshStandardMaterial({
+    color: accentColor,
+    emissive: new Color(accentColor),
+    emissiveIntensity: 0.22,
+    roughness: 0.2,
+    transparent: true,
+    opacity: 0.9,
+  });
+
+  const plinth = new Mesh(
+    new BoxGeometry(3.2, 0.42, 1.15),
+    stoneMaterial,
+  );
+  plinth.position.y = 0.22;
+  structure.add(plinth);
+
+  for (const x of [-1.05, 1.05]) {
+    const pillar = new Mesh(
+      new BoxGeometry(0.64, 2.42, 0.72),
+      stoneMaterial,
+    );
+    pillar.position.set(x, 1.42, 0);
+    structure.add(pillar);
+
+    const cap = new Mesh(
+      new BoxGeometry(0.86, 0.2, 0.86),
+      trimMaterial,
+    );
+    cap.position.set(x, 2.56, 0);
+    structure.add(cap);
+
+    const basin = new Mesh(
+      new CylinderGeometry(0.24, 0.3, 0.22, 8),
+      trimMaterial,
+    );
+    basin.position.set(x, 0.46, 0.42);
+    structure.add(basin);
+
+    const flow = new Mesh(
+      new BoxGeometry(0.08, 1.58, 0.08),
+      waterMaterial,
+    );
+    flow.position.set(x, 1.08, 0.44);
+    structure.add(flow);
+  }
+
+  const arch = new Mesh(
+    new TorusGeometry(1.22, 0.16, 10, 28, Math.PI),
+    trimMaterial,
+  );
+  arch.position.set(0, 2.48, 0);
+  arch.rotation.z = Math.PI;
+  structure.add(arch);
+
+  const capstone = new Mesh(
+    new BoxGeometry(0.74, 0.28, 0.56),
+    trimMaterial,
+  );
+  capstone.position.set(0, 3.38, 0);
+  structure.add(capstone);
+
+  const seal = new Mesh(
+    new BoxGeometry(1.18, 1.22, 0.16),
+    sealMaterial,
+  );
+  seal.position.set(0, 1.14, 0.34);
+  structure.add(seal);
+
+  const ring = new Mesh(
+    new TorusGeometry(0.84, 0.08, 8, 24),
+    new MeshStandardMaterial({
+      color: accentColor,
+      emissive: new Color(accentColor),
+      emissiveIntensity: 0.28,
+      roughness: 0.26,
+    }),
+  );
+  ring.rotation.x = Math.PI / 2;
+  ring.position.set(0, 1.18, 0.28);
+  structure.add(ring);
+
+  for (const x of [-0.52, 0, 0.52]) {
+    const cord = new Mesh(
+      new CylinderGeometry(0.015, 0.015, 0.38, 6),
+      trimMaterial,
+    );
+    cord.position.set(x, 2.56, 0.24);
+    structure.add(cord);
+
+    const crystal = new Mesh(
+      new OctahedronGeometry(0.13, 0),
+      crystalMaterial.clone(),
+    );
+    crystal.position.set(x, 2.28, 0.24);
+    crystal.userData.baseY = crystal.position.y;
+    crystals.push(crystal);
+    structure.add(crystal);
+  }
+
+  for (const [x, y, z, scale, rotation] of [
+    [-1.32, 1.12, 0.18, 0.82, -0.36],
+    [1.36, 1.26, -0.12, 0.88, 0.42],
+    [-0.78, 2.42, 0.12, 0.68, 0.28],
+    [0.84, 2.18, -0.18, 0.74, -0.32],
+  ]) {
+    const leaf = new Mesh(
+      new SphereGeometry(0.22 * scale, 10, 10),
+      leafMaterial,
+    );
+    leaf.scale.set(1.35, 0.46, 0.84);
+    leaf.position.set(x, y, z);
+    leaf.rotation.z = rotation;
+    structure.add(leaf);
+  }
+
+  return {
+    structure,
+    seal,
+    ring,
+    crystals,
+    stoneMaterials: [stoneMaterial, trimMaterial],
+    leafMaterials: [leafMaterial],
+    waterMaterials: [waterMaterial],
+    crystalMaterials: crystals.map((crystal) => crystal.material as MeshStandardMaterial),
+    sealMaterial,
+  };
+}
+
+function createHeroWhisperTree(accentColor: string): {
+  structure: Group;
+  runeRing: Mesh;
+  pods: Mesh[];
+  glimmers: Mesh[];
+  barkMaterial: MeshStandardMaterial;
+  canopyMaterials: MeshStandardMaterial[];
+  podMaterials: MeshStandardMaterial[];
+  runeMaterial: MeshStandardMaterial;
+  coreMaterial: MeshStandardMaterial;
+} {
+  const structure = new Group();
+  const pods: Mesh[] = [];
+  const glimmers: Mesh[] = [];
+
+  const barkMaterial = new MeshStandardMaterial({
+    color: '#4b3a2f',
+    roughness: 0.9,
+  });
+  const canopyA = new MeshStandardMaterial({
+    color: '#4e7e58',
+    emissive: new Color('#275d3f'),
+    emissiveIntensity: 0.18,
+    roughness: 0.74,
+  });
+  const canopyB = new MeshStandardMaterial({
+    color: '#5b9363',
+    emissive: new Color('#3f8a67'),
+    emissiveIntensity: 0.22,
+    roughness: 0.7,
+  });
+  const runeMaterial = new MeshStandardMaterial({
+    color: accentColor,
+    emissive: new Color(accentColor),
+    emissiveIntensity: 0.2,
+    roughness: 0.26,
+  });
+  const coreMaterial = new MeshStandardMaterial({
+    color: '#d2fff0',
+    emissive: new Color('#8ff6d1'),
+    emissiveIntensity: 0.24,
+    roughness: 0.18,
+  });
+  const podMaterial = new MeshStandardMaterial({
+    color: '#bfffe3',
+    emissive: new Color('#78e8bb'),
+    emissiveIntensity: 0.16,
+    roughness: 0.22,
+    transparent: true,
+    opacity: 0.92,
+  });
+
+  const trunk = new Mesh(
+    new CylinderGeometry(0.82, 1.08, 4.5, 12),
+    barkMaterial,
+  );
+  trunk.position.y = 2.16;
+  structure.add(trunk);
+
+  const upperTrunk = new Mesh(
+    new CylinderGeometry(0.54, 0.72, 1.8, 10),
+    barkMaterial,
+  );
+  upperTrunk.position.y = 4.72;
+  structure.add(upperTrunk);
+
+  for (const [x, z, rotation] of [
+    [-0.76, 0.52, -0.62],
+    [0.84, 0.42, 0.54],
+    [-0.48, -0.7, -0.28],
+    [0.54, -0.78, 0.34],
+  ]) {
+    const root = new Mesh(
+      new CylinderGeometry(0.12, 0.24, 1.8, 8),
+      barkMaterial,
+    );
+    root.position.set(x, 0.72, z);
+    root.rotation.z = rotation;
+    structure.add(root);
+  }
+
+  for (const [x, y, z, rotationZ, rotationX] of [
+    [-1.1, 4.36, 0.22, -0.86, -0.28],
+    [1.18, 4.18, -0.12, 0.82, 0.24],
+    [-0.24, 4.92, -0.92, -0.18, -0.68],
+    [0.34, 4.98, 0.88, 0.22, 0.62],
+  ]) {
+    const branch = new Mesh(
+      new CylinderGeometry(0.08, 0.18, 2.08, 8),
+      barkMaterial,
+    );
+    branch.position.set(x, y, z);
+    branch.rotation.z = rotationZ;
+    branch.rotation.x = rotationX;
+    structure.add(branch);
+  }
+
+  for (const [x, y, z, size, material] of [
+    [0, 5.68, 0, 1.82, canopyA],
+    [-1.18, 5.22, 0.38, 1.18, canopyB],
+    [1.2, 5.1, -0.24, 1.12, canopyB],
+    [0.12, 6.36, -0.22, 1.08, canopyA],
+  ] as const) {
+    const canopy = new Mesh(
+      new SphereGeometry(size, 18, 18),
+      material,
+    );
+    canopy.position.set(x, y, z);
+    canopy.scale.y = 0.88;
+    structure.add(canopy);
+  }
+
+  const core = new Mesh(
+    new SphereGeometry(0.22, 14, 14),
+    coreMaterial,
+  );
+  core.position.set(0, 2.86, 0.72);
+  structure.add(core);
+
+  const runeRing = new Mesh(
+    new TorusGeometry(1.32, 0.06, 8, 42),
+    runeMaterial,
+  );
+  runeRing.rotation.x = Math.PI / 2;
+  runeRing.position.set(0, 3.24, 0);
+  structure.add(runeRing);
+
+  for (const [x, y, z] of [
+    [-1.24, 4.84, 0.36],
+    [1.28, 4.74, -0.14],
+    [-0.22, 5.18, -1.1],
+    [0.44, 5.06, 1.04],
+  ]) {
+    const cord = new Mesh(
+      new CylinderGeometry(0.014, 0.014, 0.48, 6),
+      barkMaterial,
+    );
+    cord.position.set(x, y, z);
+    structure.add(cord);
+
+    const pod = new Mesh(
+      new SphereGeometry(0.15, 12, 12),
+      podMaterial.clone(),
+    );
+    pod.scale.y = 1.35;
+    pod.position.set(x, y - 0.34, z);
+    pod.userData.baseY = pod.position.y;
+    pods.push(pod);
+    structure.add(pod);
+  }
+
+  for (const [x, y, z, size] of [
+    [-0.42, 5.92, 0.86, 0.08],
+    [0.56, 6.18, -0.34, 0.06],
+    [0.18, 4.76, -0.92, 0.05],
+    [-0.16, 3.68, 0.94, 0.07],
+  ]) {
+    const glimmer = new Mesh(
+      new SphereGeometry(size, 10, 10),
+      new MeshStandardMaterial({
+        color: accentColor,
+        emissive: new Color(accentColor),
+        emissiveIntensity: 0.28,
+        roughness: 0.22,
+      }),
+    );
+    glimmer.position.set(x, y, z);
+    glimmer.userData.baseY = y;
+    glimmers.push(glimmer);
+    structure.add(glimmer);
+  }
+
+  return {
+    structure,
+    runeRing,
+    pods,
+    glimmers,
+    barkMaterial,
+    canopyMaterials: [canopyA, canopyB],
+    podMaterials: pods.map((pod) => pod.material as MeshStandardMaterial),
+    runeMaterial,
+    coreMaterial,
+  };
+}
+
 function createStylizedTree(
   trunkColor: string,
   leafColor: string,
@@ -2314,52 +2679,190 @@ function setVisibleFraction(groups: Group[], count: number): void {
   });
 }
 
+function setMeshGlowBase(mesh: Mesh, intensity: number): void {
+  if (!(mesh.material instanceof MeshStandardMaterial)) {
+    return;
+  }
+
+  mesh.userData.emissiveBase = intensity;
+  mesh.material.emissiveIntensity = intensity;
+}
+
+function animateGroupGlow(group: Group, elapsed: number, amplitude = 0.16): void {
+  let glowIndex = 0;
+  const boost = (group.userData.glowBoost as number | undefined) ?? 1;
+
+  group.traverse((child) => {
+    if (!(child instanceof Mesh) || !(child.material instanceof MeshStandardMaterial)) {
+      return;
+    }
+
+    const base = child.userData.emissiveBase as number | undefined;
+    if (typeof base !== 'number') {
+      return;
+    }
+
+    child.material.emissiveIntensity = Math.max(
+      0,
+      base * boost + Math.sin(elapsed + glowIndex * 0.55) * amplitude * boost,
+    );
+    glowIndex += 1;
+  });
+}
+
 function setGroupGlow(group: Group, intensity: number): void {
-  group.children.forEach((child) => {
-    if (child instanceof Mesh && child.material instanceof MeshStandardMaterial) {
-      child.material.emissiveIntensity = intensity;
+  group.userData.glowBoost = intensity;
+  group.traverse((child) => {
+    if (!(child instanceof Mesh) || !(child.material instanceof MeshStandardMaterial)) {
+      return;
+    }
+
+    const base = child.userData.emissiveBase as number | undefined;
+    if (typeof base === 'number') {
+      child.material.emissiveIntensity = base * intensity;
     }
   });
 }
 
 function buildBloomArch(color: string): Group {
   const group = new Group();
+  group.userData.glowBoost = 1;
 
-  const arch = new Mesh(
-    new TorusGeometry(1.6, 0.18, 12, 42, Math.PI),
-    new MeshStandardMaterial({
-      color,
-      emissive: new Color(color),
-      emissiveIntensity: 0.65,
-      roughness: 0.42,
-    }),
+  const vineMaterial = new MeshStandardMaterial({
+    color: '#7f9451',
+    roughness: 0.76,
+  });
+  const archMaterial = new MeshStandardMaterial({
+    color,
+    emissive: new Color(color),
+    emissiveIntensity: 0.62,
+    roughness: 0.38,
+  });
+  const petalMaterial = new MeshStandardMaterial({
+    color: '#ffecc8',
+    emissive: new Color(color),
+    emissiveIntensity: 0.22,
+    roughness: 0.28,
+  });
+  const seedMaterial = new MeshStandardMaterial({
+    color: '#fff2c8',
+    emissive: new Color(color),
+    emissiveIntensity: 0.34,
+    roughness: 0.18,
+  });
+
+  const rootLeft = new Mesh(
+    new SphereGeometry(0.28, 10, 10),
+    vineMaterial,
   );
-  arch.rotation.z = Math.PI;
-  arch.position.y = 1.8;
+  rootLeft.scale.set(1.1, 0.8, 1.2);
+  rootLeft.position.set(-1.48, 0.16, 0);
+  const rootRight = rootLeft.clone();
+  rootRight.position.x = 1.48;
+  group.add(rootLeft, rootRight);
 
-  const stemLeft = new Mesh(
-    new CylinderGeometry(0.12, 0.18, 2.1, 10),
-    new MeshStandardMaterial({
-      color: '#7f9451',
-      roughness: 0.78,
-    }),
+  for (const x of [-1.45, 1.45]) {
+    const stem = new Mesh(
+      new CylinderGeometry(0.12, 0.18, 2.18, 10),
+      vineMaterial,
+    );
+    stem.position.set(x, 1.06, 0);
+    group.add(stem);
+
+    const innerStem = new Mesh(
+      new CylinderGeometry(0.05, 0.08, 1.88, 8),
+      vineMaterial,
+    );
+    innerStem.position.set(x * 0.94, 1.18, 0.12);
+    innerStem.rotation.z = x < 0 ? 0.12 : -0.12;
+    group.add(innerStem);
+  }
+
+  const archOuter = new Mesh(
+    new TorusGeometry(1.62, 0.16, 12, 42, Math.PI),
+    archMaterial,
   );
-  stemLeft.position.set(-1.45, 1.02, 0);
+  archOuter.rotation.z = Math.PI;
+  archOuter.position.y = 1.86;
+  setMeshGlowBase(archOuter, 0.62);
 
-  const stemRight = stemLeft.clone();
-  stemRight.position.x = 1.45;
+  const archInner = new Mesh(
+    new TorusGeometry(1.32, 0.08, 10, 36, Math.PI),
+    archMaterial.clone(),
+  );
+  archInner.rotation.z = Math.PI;
+  archInner.position.y = 1.82;
+  setMeshGlowBase(archInner, 0.46);
+
+  const halo = new Mesh(
+    new TorusGeometry(0.54, 0.05, 8, 24),
+    archMaterial.clone(),
+  );
+  halo.rotation.x = Math.PI / 2;
+  halo.position.set(0, 1.72, 0);
+  setMeshGlowBase(halo, 0.28);
 
   const bloomCore = new Mesh(
-    new SphereGeometry(0.35, 18, 18),
-    new MeshBasicMaterial({
-      color,
+    new SphereGeometry(0.34, 18, 18),
+    new MeshStandardMaterial({
+      color: '#fff5dd',
+      emissive: new Color(color),
+      emissiveIntensity: 0.56,
+      roughness: 0.18,
       transparent: true,
-      opacity: 0.8,
-      side: DoubleSide,
+      opacity: 0.9,
     }),
   );
-  bloomCore.position.set(0, 1.7, 0);
+  bloomCore.position.set(0, 1.72, 0);
+  setMeshGlowBase(bloomCore, 0.56);
 
-  group.add(arch, stemLeft, stemRight, bloomCore);
+  group.add(archOuter, archInner, halo, bloomCore);
+
+  for (let index = 0; index < 10; index += 1) {
+    const angle = (index / 9) * Math.PI;
+    const blossom = new Mesh(
+      new SphereGeometry(0.11 + (index % 2) * 0.015, 10, 10),
+      petalMaterial.clone(),
+    );
+    blossom.scale.y = 0.72;
+    blossom.position.set(Math.cos(angle - Math.PI) * 1.62, 1.86 + Math.sin(angle) * 1.58, 0.1);
+    setMeshGlowBase(blossom, 0.22 + (index % 3) * 0.04);
+    group.add(blossom);
+  }
+
+  for (const [x, y, z] of [
+    [-1.08, 1.2, 0.16],
+    [-0.92, 2.32, -0.12],
+    [0.92, 2.28, 0.14],
+    [1.12, 1.18, -0.1],
+  ]) {
+    const leaf = new Mesh(
+      new SphereGeometry(0.2, 10, 10),
+      vineMaterial,
+    );
+    leaf.scale.set(1.45, 0.44, 0.88);
+    leaf.position.set(x, y, z);
+    leaf.rotation.z = x < 0 ? -0.52 : 0.52;
+    group.add(leaf);
+  }
+
+  for (const x of [-0.62, 0, 0.62]) {
+    const cord = new Mesh(
+      new CylinderGeometry(0.012, 0.012, 0.42, 6),
+      vineMaterial,
+    );
+    cord.position.set(x, 2.06, 0.02);
+    group.add(cord);
+
+    const seed = new Mesh(
+      new SphereGeometry(0.09, 10, 10),
+      seedMaterial.clone(),
+    );
+    seed.scale.y = 1.28;
+    seed.position.set(x, 1.76, 0.02);
+    setMeshGlowBase(seed, 0.34 + Math.abs(x) * 0.12);
+    group.add(seed);
+  }
+
   return group;
 }
