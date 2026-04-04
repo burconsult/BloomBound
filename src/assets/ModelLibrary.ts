@@ -1,5 +1,6 @@
 import { MeshStandardMaterial, type Group, type Material, type Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 
 const MODEL_MANIFEST = {
@@ -12,9 +13,15 @@ export class ModelLibrary {
   private readonly loader = new GLTFLoader();
   private readonly cache = new Map<ModelId, Promise<Group>>();
 
+  constructor() {
+    this.loader.setMeshoptDecoder(MeshoptDecoder);
+  }
+
   preloadAll(): void {
     for (const modelId of Object.keys(MODEL_MANIFEST) as ModelId[]) {
-      void this.load(modelId);
+      void this.load(modelId).catch((error) => {
+        console.error(`Failed to preload model "${modelId}"`, error);
+      });
     }
   }
 
@@ -35,6 +42,9 @@ export class ModelLibrary {
           reject(error);
         },
       );
+    }).catch((error) => {
+      this.cache.delete(modelId);
+      throw error;
     });
 
     this.cache.set(modelId, request);
