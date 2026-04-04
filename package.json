@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "models:export": "node scripts/export-models.mjs",
+    "models:optimize": "mkdir -p public/models && gltf-transform optimize .generated/models/bloom-lantern.raw.glb public/models/bloom-lantern.glb --compress meshopt --flatten false --join false --instance false --palette false --simplify false --texture-compress false",
+    "models:build": "npm run models:export && npm run models:optimize",
     "preview": "vite preview",
     "review": "vite preview --host 0.0.0.0 --port 4174"
   },
@@ -14,6 +17,7 @@
     "three": "^0.181.1"
   },
   "devDependencies": {
+    "@gltf-transform/cli": "^4.3.0",
     "@types/three": "^0.183.1",
     "typescript": "~5.9.3",
     "vite": "^8.0.1"

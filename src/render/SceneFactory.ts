@@ -23,6 +23,10 @@ import { Palette } from './Materials';
 import type { RegionSnapshot, TaskKind } from '../world/types';
 import type { PortalSystem } from '../world/PortalSystem';
 import type { WorldState } from '../world/WorldState';
+import {
+  collectEmissiveMaterials,
+  type ModelLibrary,
+} from '../assets/ModelLibrary';
 
 interface RegionBundle {
   center: Vector3;
@@ -62,6 +66,7 @@ const REGION_GUIDES: Record<string, string> = {
 export function createSceneRuntime(
   world: WorldState,
   portal: PortalSystem,
+  models: ModelLibrary,
 ): SceneRuntime {
   const scene = new Scene();
   const lighting = createLighting(scene);
@@ -83,7 +88,7 @@ export function createSceneRuntime(
   terrain.rotation.x = -Math.PI / 2;
   scene.add(terrain);
 
-  const heart = buildHeartGrove(scene, world, portal, interactables, tickers, {
+  const heart = buildHeartGrove(scene, world, portal, models, interactables, tickers, {
     lighting,
     terrainMaterial,
     cloudMaterials: backdrop.cloudMaterials,
@@ -153,6 +158,7 @@ function buildHeartGrove(
   scene: Scene,
   world: WorldState,
   portal: PortalSystem,
+  models: ModelLibrary,
   interactables: Interactable[],
   tickers: Array<(elapsed: number) => void>,
   atmosphere: AtmosphereRig,
@@ -332,6 +338,45 @@ function buildHeartGrove(
   exitPortal.position.set(5.2, 0, 4.8);
   scene.add(exitPortal);
 
+  const heroLanternBodies: Group[] = [];
+  const heroLanternGlowMaterials = new Set<MeshStandardMaterial>();
+  for (const lantern of [
+    { position: [-6.2, 0, 7.8], rotation: -0.32, scale: 0.94, color: '#9fe6ff' },
+    { position: [-1.8, 0, 8.9], rotation: 0.18, scale: 0.88, color: '#ffcf96' },
+    { position: [3.4, 0, 8.3], rotation: -0.22, scale: 0.92, color: '#ffd98e' },
+    { position: [7.4, 0, 6.6], rotation: 0.34, scale: 0.9, color: '#f6c1b4' },
+  ]) {
+    const placement = new Group();
+    placement.position.set(lantern.position[0], lantern.position[1], lantern.position[2]);
+    placement.rotation.y = lantern.rotation;
+    placement.scale.setScalar(lantern.scale);
+
+    const pedestal = createLanternPedestal(lantern.color);
+    placement.add(pedestal);
+
+    const holder = new Group();
+    holder.position.y = 0.3;
+    const preview = new Mesh(
+      new SphereGeometry(0.16, 12, 12),
+      new MeshStandardMaterial({
+        color: '#fff6df',
+        emissive: new Color(lantern.color),
+        emissiveIntensity: 0.45,
+        roughness: 0.2,
+      }),
+    );
+    holder.add(preview);
+    placement.add(holder);
+    heroLanternBodies.push(holder);
+    scene.add(placement);
+
+    models.swapIn('bloomLantern', holder, (instance) => {
+      collectEmissiveMaterials(instance).forEach((material) => {
+        heroLanternGlowMaterials.add(material);
+      });
+    });
+  }
+
   interactables.push({
     id: 'return_portal',
     object: arrivalPortal,
@@ -375,6 +420,11 @@ function buildHeartGrove(
     [arrivalPortal, exitPortal].forEach((arch, index) => {
       arch.rotation.y += 0.005;
       animateGroupGlow(arch, elapsed * 2.4 + index * 0.6, 0.12);
+    });
+
+    heroLanternBodies.forEach((body, index) => {
+      body.position.y = 0.3 + Math.sin(elapsed * 1.35 + index * 0.9) * 0.05;
+      body.rotation.y += 0.004;
     });
 
     pathMarkers.forEach((marker, index) => {
@@ -472,6 +522,11 @@ function buildHeartGrove(
           );
           material.emissiveIntensity = 0.05 + ratio * 0.2;
           material.opacity = Math.max(0.16, 0.82 - ratio * 0.6 - (index % 3) * 0.03);
+        });
+        let glowIndex = 0;
+        heroLanternGlowMaterials.forEach((material) => {
+          material.emissiveIntensity = 0.16 + ratio * 0.82 + (glowIndex % 4) * 0.05;
+          glowIndex += 1;
         });
         setGroupGlow(
           exitPortal,
@@ -2516,6 +2571,43 @@ function createCloudCluster(
   }
 
   return { group, material };
+}
+
+function createLanternPedestal(accentColor: string): Group {
+  const pedestal = new Group();
+  const stoneMaterial = new MeshStandardMaterial({
+    color: '#6d655d',
+    roughness: 0.92,
+  });
+  const trimMaterial = new MeshStandardMaterial({
+    color: '#d4c39d',
+    emissive: new Color(accentColor),
+    emissiveIntensity: 0.18,
+    roughness: 0.34,
+    metalness: 0.08,
+  });
+
+  const base = new Mesh(
+    new CylinderGeometry(0.46, 0.58, 0.24, 10),
+    stoneMaterial,
+  );
+  base.position.y = 0.12;
+
+  const collar = new Mesh(
+    new TorusGeometry(0.38, 0.05, 8, 20),
+    trimMaterial,
+  );
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = 0.28;
+
+  const seed = new Mesh(
+    new SphereGeometry(0.08, 10, 10),
+    trimMaterial.clone(),
+  );
+  seed.position.set(0, 0.3, 0);
+
+  pedestal.add(base, collar, seed);
+  return pedestal;
 }
 
 function createTaskInteractable(

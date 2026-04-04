@@ -19,6 +19,7 @@ import { PortalSystem } from '../world/PortalSystem';
 import { RegionController } from '../world/RegionController';
 import { WorldState } from '../world/WorldState';
 import type { Interactable } from '../entities/Interactable';
+import { ModelLibrary } from '../assets/ModelLibrary';
 
 export class Game {
   private readonly time = new Time();
@@ -31,7 +32,8 @@ export class Game {
   private readonly audio = new AudioManager(this.settingsStore);
   private readonly portal = new PortalSystem(this.savedProfile);
   private readonly world = new WorldState(this.events);
-  private readonly sceneRuntime = createSceneRuntime(this.world, this.portal);
+  private readonly models = new ModelLibrary();
+  private readonly sceneRuntime = createSceneRuntime(this.world, this.portal, this.models);
   private readonly bloom = new BloomReactionSystem(this.sceneRuntime.scene);
   private readonly cameraRig: CameraRig;
   private readonly player: PlayerController;
@@ -48,6 +50,7 @@ export class Game {
   constructor(root: HTMLDivElement) {
     this.renderer = new Renderer(root);
     this.renderer.attachScene(this.sceneRuntime.scene);
+    this.models.preloadAll();
     this.input = new Input(this.renderer.canvas);
     this.cameraRig = new CameraRig(this.renderer.camera);
     this.player = new PlayerController(
