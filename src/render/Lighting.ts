@@ -16,7 +16,7 @@ export interface LightingRig {
 
 export function createLighting(scene: Scene): LightingRig {
   scene.background = new Color(Palette.skyBottom);
-  scene.fog = new Fog(Palette.fog, 14, 68);
+  scene.fog = new Fog(Palette.fog, 18, 108);
 
   const sky = new HemisphereLight(
     makeColor('#6d83a8'),
@@ -26,8 +26,17 @@ export function createLighting(scene: Scene): LightingRig {
   sky.position.set(0, 30, 0);
 
   const sun = new DirectionalLight(makeColor('#d8e0ef'), 0.95);
-  sun.position.set(10, 14, 6);
-  sun.castShadow = false;
+  sun.position.set(18, 22, 10);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.near = 4;
+  sun.shadow.camera.far = 92;
+  sun.shadow.camera.left = -42;
+  sun.shadow.camera.right = 42;
+  sun.shadow.camera.top = 42;
+  sun.shadow.camera.bottom = -42;
+  sun.shadow.bias = -0.0002;
+  sun.shadow.normalBias = 0.02;
 
   const heartGlow = new PointLight(makeColor(Palette.heartGlow), 1.25, 24, 2);
   heartGlow.position.set(0, 6, 0);

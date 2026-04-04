@@ -1,0 +1,423 @@
+import {
+  BoxGeometry,
+  Color,
+  ConeGeometry,
+  CylinderGeometry,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  SphereGeometry,
+  TorusGeometry,
+} from 'three';
+import type { TraversalCollider } from '../../player/TraversalCollisionSystem';
+import { applyShadowPolicy } from '../../assets/PrefabFactory';
+
+export function createTaskAnchor(
+  position: [number, number, number],
+  color: string,
+): Group {
+  const anchor = new Group();
+  anchor.position.set(position[0], position[1], position[2]);
+  const trimMaterial = new MeshStandardMaterial({
+    color,
+    emissive: new Color(color),
+    emissiveIntensity: 0.26,
+    roughness: 0.28,
+  });
+  const stoneMaterial = new MeshStandardMaterial({
+    color: '#6a6058',
+    roughness: 0.92,
+  });
+
+  const dais = new Mesh(
+    new CylinderGeometry(0.72, 0.94, 0.18, 20),
+    stoneMaterial,
+  );
+  dais.position.y = 0.09;
+
+  const ring = new Mesh(
+    new TorusGeometry(0.82, 0.08, 10, 24),
+    trimMaterial,
+  );
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 0.2;
+
+  const innerRing = new Mesh(
+    new TorusGeometry(0.48, 0.035, 8, 20),
+    trimMaterial.clone(),
+  );
+  innerRing.rotation.x = Math.PI / 2;
+  innerRing.position.y = 0.34;
+
+  const core = new Mesh(
+    new SphereGeometry(0.16, 12, 12),
+    new MeshStandardMaterial({
+      color,
+      emissive: new Color(color),
+      emissiveIntensity: 0.82,
+      roughness: 0.22,
+    }),
+  );
+  core.position.y = 0.56;
+  core.scale.y = 1.18;
+
+  for (const [x, z, rotation] of [
+    [-0.42, 0.12, -0.52],
+    [0.42, 0.12, 0.52],
+    [-0.24, -0.36, -2.4],
+    [0.22, -0.34, 2.4],
+  ]) {
+    const petal = new Mesh(
+      new SphereGeometry(0.1, 8, 8),
+      trimMaterial.clone(),
+    );
+    petal.scale.set(1.45, 0.34, 0.82);
+    petal.position.set(x, 0.18, z);
+    petal.rotation.y = rotation;
+    anchor.add(petal);
+  }
+
+  anchor.add(dais, ring, innerRing, core);
+  applyShadowPolicy(anchor);
+  return anchor;
+}
+
+export function createFlower(color: string, glow: string, scale = 1): Group {
+  const flower = new Group();
+
+  const stem = new Mesh(
+    new CylinderGeometry(0.05, 0.06, 0.75 * scale, 8),
+    new MeshStandardMaterial({
+      color: '#87b56a',
+      roughness: 0.78,
+    }),
+  );
+  stem.position.y = 0.38 * scale;
+
+  const bloom = new Mesh(
+    new SphereGeometry(0.16 * scale, 10, 10),
+    new MeshStandardMaterial({
+      color,
+      emissive: new Color(glow),
+      emissiveIntensity: 0.45,
+      roughness: 0.32,
+    }),
+  );
+  bloom.scale.y = 0.7;
+  bloom.position.y = 0.74 * scale;
+
+  const petalA = new Mesh(
+    new SphereGeometry(0.08 * scale, 8, 8),
+    new MeshStandardMaterial({
+      color: '#fff7d8',
+      emissive: new Color(glow),
+      emissiveIntensity: 0.2,
+      roughness: 0.22,
+    }),
+  );
+  petalA.scale.set(1.4, 0.42, 0.7);
+  petalA.position.set(-0.08 * scale, 0.72 * scale, 0.02 * scale);
+
+  const petalB = petalA.clone();
+  petalB.position.set(0.08 * scale, 0.72 * scale, -0.02 * scale);
+  petalB.rotation.y = 1.2;
+
+  flower.add(stem, petalA, petalB, bloom);
+  applyShadowPolicy(flower);
+  return flower;
+}
+
+export function createShrubCluster(color: string, bloomColor: string, scale = 1): Group {
+  const group = new Group();
+  const baseMaterial = new MeshStandardMaterial({
+    color,
+    roughness: 0.78,
+  });
+  const bloomMaterial = new MeshStandardMaterial({
+    color: '#fff3da',
+    emissive: new Color(bloomColor),
+    emissiveIntensity: 0.24,
+    roughness: 0.34,
+  });
+
+  for (const [x, y, z, size] of [
+    [-0.34, 0, -0.12, 0.34],
+    [0.14, 0.08, -0.16, 0.44],
+    [0.3, 0.02, 0.14, 0.38],
+    [-0.04, 0.14, 0.2, 0.42],
+  ]) {
+    const puff = new Mesh(
+      new SphereGeometry(size * scale, 10, 10),
+      baseMaterial,
+    );
+    puff.position.set(x * scale, y * scale + size * scale * 0.5, z * scale);
+    puff.scale.y = 0.7;
+    group.add(puff);
+  }
+
+  for (const [x, y, z] of [
+    [-0.18, 0.3, -0.06],
+    [0.18, 0.34, 0.04],
+    [0.02, 0.42, 0.14],
+  ]) {
+    const bloom = new Mesh(new SphereGeometry(0.08 * scale, 8, 8), bloomMaterial);
+    bloom.position.set(x * scale, y * scale, z * scale);
+    bloom.scale.set(1.2, 0.55, 1);
+    group.add(bloom);
+  }
+
+  applyShadowPolicy(group);
+  return group;
+}
+
+export function createRockCluster(color: string, mossColor: string, scale = 1): Group {
+  const group = new Group();
+  const stoneMaterial = new MeshStandardMaterial({
+    color,
+    roughness: 0.94,
+  });
+  const mossMaterial = new MeshStandardMaterial({
+    color: mossColor,
+    roughness: 0.84,
+  });
+
+  for (const [x, y, z, size] of [
+    [-0.38, 0, 0, 0.42],
+    [0.06, 0.08, -0.16, 0.34],
+    [0.42, 0.03, 0.12, 0.29],
+  ]) {
+    const rock = new Mesh(
+      new SphereGeometry(size * scale, 8, 8),
+      stoneMaterial,
+    );
+    rock.position.set(x * scale, y * scale + size * scale * 0.52, z * scale);
+    rock.scale.set(1.2, 0.88, 1.04);
+    group.add(rock);
+  }
+
+  const moss = new Mesh(
+    new SphereGeometry(0.14 * scale, 8, 8),
+    mossMaterial,
+  );
+  moss.position.set(0.04 * scale, 0.3 * scale, -0.02 * scale);
+  moss.scale.set(1.6, 0.34, 1.2);
+  group.add(moss);
+
+  applyShadowPolicy(group);
+  return group;
+}
+
+export function createCharredStump(scale = 1): Group {
+  const stump = new Group();
+  const woodMaterial = new MeshStandardMaterial({
+    color: '#473734',
+    roughness: 0.92,
+  });
+  const emberMaterial = new MeshStandardMaterial({
+    color: '#ffae73',
+    emissive: new Color('#ff9868'),
+    emissiveIntensity: 0.24,
+    roughness: 0.34,
+  });
+
+  const trunk = new Mesh(
+    new CylinderGeometry(0.2 * scale, 0.28 * scale, 0.62 * scale, 10),
+    woodMaterial,
+  );
+  trunk.position.y = 0.3 * scale;
+  stump.add(trunk);
+
+  const ember = new Mesh(
+    new SphereGeometry(0.08 * scale, 8, 8),
+    emberMaterial,
+  );
+  ember.position.set(0, 0.62 * scale, 0.04 * scale);
+  ember.scale.set(1.2, 0.6, 1.2);
+  stump.add(ember);
+
+  applyShadowPolicy(stump);
+  return stump;
+}
+
+export function createTerrainRise(
+  scale: [number, number, number],
+  color: string,
+): Mesh {
+  const rise = new Mesh(
+    new SphereGeometry(1, 18, 18),
+    new MeshStandardMaterial({
+      color,
+      roughness: 0.96,
+    }),
+  );
+  rise.scale.set(scale[0], scale[1], scale[2]);
+  rise.position.y += scale[1] * 0.35;
+  applyShadowPolicy(rise);
+  return rise;
+}
+
+export function createHeroChimeShrine(accentColor: string): {
+  structure: Group;
+  bells: Mesh[];
+  bellMaterials: MeshStandardMaterial[];
+  trimMaterials: MeshStandardMaterial[];
+  emberMaterials: MeshStandardMaterial[];
+  streamers: Mesh[];
+  embers: Mesh[];
+} {
+  const structure = new Group();
+  const postMaterial = new MeshStandardMaterial({
+    color: '#6b5043',
+    roughness: 0.84,
+  });
+  const trimMaterial = new MeshStandardMaterial({
+    color: '#fff1d4',
+    emissive: new Color(accentColor),
+    emissiveIntensity: 0.2,
+    roughness: 0.28,
+  });
+  const bellMaterial = new MeshStandardMaterial({
+    color: '#d7b37c',
+    emissive: new Color(accentColor),
+    emissiveIntensity: 0.26,
+    roughness: 0.24,
+    metalness: 0.22,
+  });
+  const stoneMaterial = new MeshStandardMaterial({
+    color: '#6a5a52',
+    roughness: 0.92,
+  });
+
+  const bellMaterials = [bellMaterial];
+  const trimMaterials = [trimMaterial];
+  const emberMaterials: MeshStandardMaterial[] = [];
+  const bells: Mesh[] = [];
+  const streamers: Mesh[] = [];
+  const embers: Mesh[] = [];
+
+  const beam = new Mesh(
+    new BoxGeometry(2.2, 0.16, 0.18),
+    postMaterial,
+  );
+  beam.position.set(0, 1.72, 0);
+  structure.add(beam);
+
+  for (const x of [-0.92, 0.92]) {
+    const post = new Mesh(
+      new CylinderGeometry(0.12, 0.16, 1.64, 10),
+      postMaterial,
+    );
+    post.position.set(x, 0.86, 0);
+    structure.add(post);
+  }
+
+  for (const x of [-0.68, 0, 0.68]) {
+    const cord = new Mesh(
+      new CylinderGeometry(0.014, 0.014, 0.44, 6),
+      trimMaterial,
+    );
+    cord.position.set(x, 1.42, 0);
+    structure.add(cord);
+
+    const bell = new Mesh(
+      new ConeGeometry(0.18, 0.28, 10, 1, true),
+      bellMaterial,
+    );
+    bell.position.set(x, 1.1, 0);
+    bells.push(bell);
+    structure.add(bell);
+  }
+
+  for (const [x, z, rotation] of [
+    [-0.86, 0.12, -0.4],
+    [0.86, -0.08, 0.36],
+  ]) {
+    const streamer = new Mesh(
+      new BoxGeometry(0.08, 0.74, 0.02),
+      trimMaterial.clone(),
+    );
+    streamer.position.set(x, 1.44, z);
+    streamer.rotation.z = rotation;
+    streamers.push(streamer);
+    trimMaterials.push(streamer.material as MeshStandardMaterial);
+    structure.add(streamer);
+  }
+
+  const emberBowl = new Mesh(
+    new CylinderGeometry(0.2, 0.26, 0.14, 14),
+    stoneMaterial,
+  );
+  emberBowl.position.set(0, 0.42, 0);
+  structure.add(emberBowl);
+
+  const makeEmberMaterial = (): MeshStandardMaterial =>
+    new MeshStandardMaterial({
+      color: '#ffd0a0',
+      emissive: new Color(accentColor),
+      emissiveIntensity: 0.8,
+      roughness: 0.16,
+    });
+
+  for (let index = 0; index < 4; index += 1) {
+    const material = makeEmberMaterial();
+    const ember = new Mesh(new SphereGeometry(0.05, 10, 10), material);
+    ember.position.set(
+      Math.cos(index * 1.57) * 0.12,
+      0.5 + index * 0.03,
+      Math.sin(index * 1.57) * 0.1,
+    );
+    ember.userData.baseY = ember.position.y;
+    embers.push(ember);
+    emberMaterials.push(material);
+    structure.add(ember);
+  }
+
+  applyShadowPolicy(structure);
+  return {
+    structure,
+    bells,
+    bellMaterials,
+    trimMaterials,
+    emberMaterials,
+    streamers,
+    embers,
+  };
+}
+
+export function setVisibleFraction(groups: Group[], count: number): void {
+  groups.forEach((group, index) => {
+    group.visible = index < count;
+  });
+}
+
+export function pushCircleCollider(
+  colliders: TraversalCollider[],
+  x: number,
+  z: number,
+  radius: number,
+): void {
+  colliders.push({
+    kind: 'circle',
+    x,
+    z,
+    radius,
+  });
+}
+
+export function pushBoxCollider(
+  colliders: TraversalCollider[],
+  x: number,
+  z: number,
+  halfX: number,
+  halfZ: number,
+  rotation?: number,
+): void {
+  colliders.push({
+    kind: 'box',
+    x,
+    z,
+    halfX,
+    halfZ,
+    rotation,
+  });
+}

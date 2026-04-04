@@ -185,6 +185,35 @@ canvas {
     0 0 18px color-mix(in srgb, var(--hud-accent) 48%, transparent);
 }
 
+.hud-charm-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+  padding: 7px 12px;
+  width: fit-content;
+  border-radius: 16px 22px 18px 20px;
+  background: linear-gradient(135deg, rgba(255, 214, 143, 0.16), rgba(141, 227, 208, 0.08));
+  border: 1px solid rgba(255, 237, 192, 0.12);
+  font-size: 0.77rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 238, 206, 0.92);
+}
+
+.hud-charm-line::before {
+  content: '';
+  width: 0.72rem;
+  height: 0.72rem;
+  border-radius: 46% 54% 52% 48%;
+  background:
+    radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.86), transparent 42%),
+    linear-gradient(135deg, #fff7de, #ffd38b 48%, #8de3d0 100%);
+  box-shadow:
+    0 0 0 1px rgba(255, 250, 234, 0.14),
+    0 0 16px rgba(255, 220, 157, 0.34);
+}
+
 .hud-region {
   margin-top: 14px;
   font-family: var(--font-display);

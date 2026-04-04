@@ -42,30 +42,57 @@ class NodeFileReader {
 
 globalThis.FileReader = NodeFileReader;
 
-function makeStandardMaterial(options) {
+const exporter = new GLTFExporter();
+
+const MODEL_BUILDERS = {
+  'bloom-lantern': buildBloomLantern,
+  'gardener-base': buildGardenerBase,
+  'meadow-fox': buildMeadowFox,
+  'meadow-cage': buildMeadowCage,
+  'path-beacon': buildPathBeacon,
+  'bloom-charm': buildBloomCharm,
+};
+
+function makeStandardMaterial(name, options) {
   return new THREE.MeshStandardMaterial({
+    name,
     roughness: 0.52,
     metalness: 0.08,
     ...options,
   });
 }
 
+function makeSlotMaterial(slot, options) {
+  return makeStandardMaterial(`slot:${slot}`, options);
+}
+
+function makeMesh(geometry, material, position, rotation) {
+  const mesh = new THREE.Mesh(geometry, material);
+  if (position) {
+    mesh.position.set(...position);
+  }
+  if (rotation) {
+    mesh.rotation.set(...rotation);
+  }
+  return mesh;
+}
+
 function buildBloomLantern() {
   const lantern = new THREE.Group();
   lantern.name = 'BloomLantern';
 
-  const stemMaterial = makeStandardMaterial({
+  const stemMaterial = makeStandardMaterial('stem', {
     color: '#7d6556',
     roughness: 0.82,
   });
-  const metalMaterial = makeStandardMaterial({
+  const metalMaterial = makeStandardMaterial('metal', {
     color: '#d1bf95',
     emissive: new THREE.Color('#f5dba2'),
     emissiveIntensity: 0.08,
     roughness: 0.28,
     metalness: 0.45,
   });
-  const glassMaterial = makeStandardMaterial({
+  const glassMaterial = makeSlotMaterial('glow', {
     color: '#f0fbff',
     emissive: new THREE.Color('#9de8ff'),
     emissiveIntensity: 0.75,
@@ -73,38 +100,38 @@ function buildBloomLantern() {
     opacity: 0.78,
     roughness: 0.12,
   });
-  const petalMaterial = makeStandardMaterial({
+  const petalMaterial = makeStandardMaterial('petal', {
     color: '#fff2d3',
     emissive: new THREE.Color('#ffd89e'),
     emissiveIntensity: 0.24,
     roughness: 0.22,
   });
-  const crystalMaterial = makeStandardMaterial({
+  const crystalMaterial = makeSlotMaterial('glow', {
     color: '#fff8df',
     emissive: new THREE.Color('#ffd684'),
     emissiveIntensity: 1.2,
     roughness: 0.12,
   });
-  const leafMaterial = makeStandardMaterial({
+  const leafMaterial = makeStandardMaterial('leaf', {
     color: '#7e9460',
     emissive: new THREE.Color('#d8f1a8'),
     emissiveIntensity: 0.1,
     roughness: 0.7,
   });
 
-  const base = new THREE.Mesh(
+  const base = makeMesh(
     new THREE.CylinderGeometry(0.46, 0.6, 0.26, 10),
     stemMaterial,
+    [0, 0.14, 0],
   );
-  base.position.y = 0.14;
   lantern.add(base);
 
-  const rootRing = new THREE.Mesh(
+  const rootRing = makeMesh(
     new THREE.TorusGeometry(0.44, 0.06, 10, 24),
     metalMaterial,
+    [0, 0.28, 0],
+    [Math.PI / 2, 0, 0],
   );
-  rootRing.rotation.x = Math.PI / 2;
-  rootRing.position.y = 0.28;
   lantern.add(rootRing);
 
   for (const [x, z, rotation] of [
@@ -113,12 +140,8 @@ function buildBloomLantern() {
     [-0.18, 0.2, -2.2],
     [0.18, 0.2, 2.2],
   ]) {
-    const leaf = new THREE.Mesh(
-      new THREE.SphereGeometry(0.2, 14, 14),
-      leafMaterial,
-    );
+    const leaf = makeMesh(new THREE.SphereGeometry(0.2, 14, 14), leafMaterial, [x, 0.22, z]);
     leaf.scale.set(1.6, 0.36, 0.82);
-    leaf.position.set(x, 0.22, z);
     leaf.rotation.y = rotation;
     leaf.rotation.z = x < 0 ? -0.48 : 0.48;
     lantern.add(leaf);
@@ -130,109 +153,484 @@ function buildBloomLantern() {
     (Math.PI * 5) / 4,
     (Math.PI * 7) / 4,
   ]) {
-    const rail = new THREE.Mesh(
+    const rail = makeMesh(
       new THREE.CylinderGeometry(0.045, 0.055, 1.78, 10),
       metalMaterial,
+      [Math.cos(angle) * 0.26, 1.1, Math.sin(angle) * 0.26],
     );
-    rail.position.set(Math.cos(angle) * 0.26, 1.1, Math.sin(angle) * 0.26);
     rail.rotation.z = Math.sin(angle) * 0.18;
     rail.rotation.x = Math.cos(angle) * 0.18;
     lantern.add(rail);
   }
 
-  const waistRing = new THREE.Mesh(
+  const waistRing = makeMesh(
     new THREE.TorusGeometry(0.38, 0.05, 10, 24),
     metalMaterial,
+    [0, 0.98, 0],
+    [Math.PI / 2, 0, 0],
   );
-  waistRing.rotation.x = Math.PI / 2;
-  waistRing.position.y = 0.98;
   lantern.add(waistRing);
 
-  const lanternBody = new THREE.Mesh(
+  const lanternBody = makeMesh(
     new THREE.OctahedronGeometry(0.36, 1),
     glassMaterial,
+    [0, 1.08, 0],
   );
-  lanternBody.position.y = 1.08;
   lanternBody.scale.set(1.08, 1.32, 1.08);
   lantern.add(lanternBody);
 
-  const bloomCore = new THREE.Mesh(
+  const bloomCore = makeMesh(
     new THREE.OctahedronGeometry(0.18, 1),
     crystalMaterial,
+    [0, 1.1, 0],
   );
-  bloomCore.position.y = 1.1;
   bloomCore.scale.set(0.9, 1.45, 0.9);
   lantern.add(bloomCore);
 
   for (let index = 0; index < 6; index += 1) {
     const angle = (index / 6) * Math.PI * 2;
-    const petal = new THREE.Mesh(
+    const petal = makeMesh(
       new THREE.SphereGeometry(0.14, 12, 12),
       petalMaterial,
+      [Math.cos(angle) * 0.28, 1.55, Math.sin(angle) * 0.28],
     );
     petal.scale.set(1.4, 0.42, 0.82);
-    petal.position.set(
-      Math.cos(angle) * 0.28,
-      1.55,
-      Math.sin(angle) * 0.28,
-    );
     petal.rotation.y = angle;
     petal.rotation.z = 0.3;
     lantern.add(petal);
   }
 
-  const crown = new THREE.Mesh(
-    new THREE.ConeGeometry(0.3, 0.38, 6),
-    metalMaterial,
-  );
-  crown.position.y = 1.78;
+  const crown = makeMesh(new THREE.ConeGeometry(0.3, 0.38, 6), metalMaterial, [0, 1.78, 0]);
   lantern.add(crown);
 
-  const halo = new THREE.Mesh(
+  const halo = makeMesh(
     new THREE.TorusGeometry(0.22, 0.035, 8, 20),
     metalMaterial,
+    [0, 1.98, 0],
+    [Math.PI / 2, 0, 0],
   );
-  halo.rotation.x = Math.PI / 2;
-  halo.position.y = 1.98;
   lantern.add(halo);
 
-  const loop = new THREE.Mesh(
+  const loop = makeMesh(
     new THREE.TorusGeometry(0.08, 0.02, 8, 16),
     metalMaterial,
+    [0, 2.18, 0],
+    [Math.PI / 2, 0, 0],
   );
-  loop.rotation.x = Math.PI / 2;
-  loop.position.y = 2.18;
   lantern.add(loop);
 
   for (const x of [-0.18, 0, 0.18]) {
-    const cord = new THREE.Mesh(
+    const cord = makeMesh(
       new THREE.CylinderGeometry(0.01, 0.01, 0.38, 6),
       metalMaterial,
+      [x, 0.46, 0],
     );
-    cord.position.set(x, 0.46, 0);
     lantern.add(cord);
 
-    const seed = new THREE.Mesh(
-      new THREE.SphereGeometry(0.05, 10, 10),
-      crystalMaterial,
-    );
+    const seed = makeMesh(new THREE.SphereGeometry(0.05, 10, 10), crystalMaterial, [x, 0.22, 0]);
     seed.scale.y = 1.4;
-    seed.position.set(x, 0.22, 0);
     lantern.add(seed);
   }
 
   return lantern;
 }
 
-async function main() {
+function buildGardenerBase() {
+  const group = new THREE.Group();
+  group.name = 'GardenerBase';
+
+  const coatMaterial = makeStandardMaterial('coat', {
+    color: '#f0dec0',
+    roughness: 0.72,
+  });
+  const trimMaterial = makeStandardMaterial('trim', {
+    color: '#f8eccc',
+    roughness: 0.42,
+  });
+  const skinMaterial = makeStandardMaterial('skin', {
+    color: '#f4d7b2',
+    roughness: 0.62,
+  });
+  const bootMaterial = makeStandardMaterial('boots', {
+    color: '#655249',
+    roughness: 0.82,
+  });
+  const hairMaterial = makeStandardMaterial('hair', {
+    color: '#7e6653',
+    roughness: 0.88,
+  });
+  const accentMaterial = makeSlotMaterial('accent', {
+    color: '#8de3d0',
+    emissive: new THREE.Color('#8de3d0'),
+    emissiveIntensity: 0.3,
+    roughness: 0.26,
+  });
+
+  const torso = makeMesh(new THREE.CylinderGeometry(0.34, 0.46, 1.02, 12), coatMaterial, [0, 0.96, 0]);
+  torso.scale.z = 0.82;
+  group.add(torso);
+
+  const hem = makeMesh(new THREE.CylinderGeometry(0.47, 0.58, 0.52, 12), trimMaterial, [0, 0.42, 0]);
+  hem.scale.z = 0.8;
+  group.add(hem);
+
+  const neckScarf = makeMesh(
+    new THREE.TorusGeometry(0.27, 0.055, 10, 22),
+    accentMaterial,
+    [0, 1.22, 0.02],
+    [Math.PI / 2, 0, 0],
+  );
+  group.add(neckScarf);
+
+  const head = makeMesh(new THREE.SphereGeometry(0.28, 18, 18), skinMaterial, [0, 1.62, 0.02]);
+  head.scale.y = 1.06;
+  group.add(head);
+
+  const fringe = makeMesh(new THREE.SphereGeometry(0.24, 14, 14), hairMaterial, [0, 1.77, -0.03]);
+  fringe.scale.set(1.04, 0.58, 1.08);
+  group.add(fringe);
+
+  const bun = makeMesh(new THREE.SphereGeometry(0.11, 10, 10), hairMaterial, [0, 1.84, -0.2]);
+  group.add(bun);
+
+  for (const x of [-0.38, 0.38]) {
+    const shoulder = makeMesh(new THREE.SphereGeometry(0.1, 12, 12), coatMaterial, [x, 1.22, 0]);
+    shoulder.scale.set(1.2, 0.8, 1);
+    group.add(shoulder);
+
+    const arm = makeMesh(
+      new THREE.CylinderGeometry(0.08, 0.09, 0.74, 10),
+      coatMaterial.clone(),
+      [x, 0.95, 0.02],
+    );
+    arm.rotation.z = x < 0 ? 0.2 : -0.2;
+    group.add(arm);
+
+    const hand = makeMesh(new THREE.SphereGeometry(0.075, 10, 10), skinMaterial, [x + (x < 0 ? -0.12 : 0.12), 0.62, 0.06]);
+    hand.scale.set(0.9, 1.15, 0.8);
+    group.add(hand);
+  }
+
+  for (const x of [-0.14, 0.14]) {
+    const leg = makeMesh(
+      new THREE.CylinderGeometry(0.11, 0.12, 0.7, 10),
+      bootMaterial,
+      [x, 0.18, 0.04],
+    );
+    group.add(leg);
+
+    const boot = makeMesh(new THREE.BoxGeometry(0.18, 0.14, 0.32), bootMaterial, [x, 0.02, 0.12]);
+    boot.rotation.x = -0.08;
+    group.add(boot);
+  }
+
+  const satchel = makeMesh(new THREE.BoxGeometry(0.22, 0.24, 0.14), accentMaterial.clone(), [-0.3, 0.86, -0.18]);
+  satchel.rotation.z = 0.14;
+  group.add(satchel);
+
+  const pendant = makeMesh(new THREE.OctahedronGeometry(0.08, 0), accentMaterial.clone(), [0, 0.92, 0.34]);
+  pendant.scale.y = 1.25;
+  group.add(pendant);
+
+  return group;
+}
+
+function buildMeadowFox() {
+  const group = new THREE.Group();
+  group.name = 'MeadowFox';
+
+  const furMaterial = makeStandardMaterial('fur', {
+    color: '#f19a55',
+    roughness: 0.42,
+  });
+  const creamMaterial = makeStandardMaterial('cream', {
+    color: '#fff2d8',
+    roughness: 0.58,
+  });
+  const accentMaterial = makeSlotMaterial('accent', {
+    color: '#ffc57b',
+    emissive: new THREE.Color('#ffc57b'),
+    emissiveIntensity: 0.18,
+    roughness: 0.3,
+  });
+  const noseMaterial = makeStandardMaterial('nose', {
+    color: '#57453e',
+    roughness: 0.72,
+  });
+
+  const body = makeMesh(new THREE.SphereGeometry(0.22, 18, 18), furMaterial, [0, 0.24, 0]);
+  body.scale.set(1.9, 1.02, 1.08);
+  group.add(body);
+
+  const chest = makeMesh(new THREE.SphereGeometry(0.12, 14, 14), creamMaterial, [0.12, 0.18, 0]);
+  chest.scale.set(1.2, 1.1, 0.9);
+  group.add(chest);
+
+  const head = makeMesh(new THREE.SphereGeometry(0.14, 14, 14), furMaterial, [0.28, 0.28, 0]);
+  head.scale.set(1.06, 0.96, 0.86);
+  group.add(head);
+
+  const muzzle = makeMesh(new THREE.SphereGeometry(0.08, 12, 12), creamMaterial, [0.37, 0.22, 0]);
+  muzzle.scale.set(1.26, 0.8, 0.72);
+  group.add(muzzle);
+
+  for (const z of [-0.08, 0.08]) {
+    const ear = makeMesh(new THREE.ConeGeometry(0.05, 0.16, 8), furMaterial, [0.25, 0.45, z]);
+    ear.rotation.z = z < 0 ? -0.12 : 0.12;
+    ear.rotation.x = 0.18;
+    group.add(ear);
+  }
+
+  for (const [x, z] of [
+    [-0.06, -0.1],
+    [-0.06, 0.1],
+    [0.14, -0.1],
+    [0.14, 0.1],
+  ]) {
+    const leg = makeMesh(new THREE.CylinderGeometry(0.03, 0.035, 0.22, 8), furMaterial.clone(), [x, 0.08, z]);
+    leg.rotation.z = x > 0 ? 0.08 : -0.04;
+    group.add(leg);
+  }
+
+  const tailRoot = new THREE.Group();
+  tailRoot.position.set(-0.27, 0.26, 0);
+  tailRoot.rotation.z = 0.42;
+  const tail = makeMesh(new THREE.CapsuleGeometry(0.06, 0.34, 4, 8), furMaterial, [0, 0.16, 0]);
+  tail.rotation.z = -0.86;
+  tail.scale.set(1, 1, 1.34);
+  const tailTip = makeMesh(new THREE.SphereGeometry(0.06, 10, 10), creamMaterial, [-0.14, 0.27, 0]);
+  const tailWrap = makeMesh(new THREE.TorusGeometry(0.09, 0.025, 6, 18), accentMaterial, [-0.02, 0.1, 0], [Math.PI / 2, 0, 0]);
+  tailRoot.add(tail, tailTip, tailWrap);
+  group.add(tailRoot);
+
+  const nose = makeMesh(new THREE.SphereGeometry(0.02, 8, 8), noseMaterial, [0.45, 0.22, 0]);
+  nose.scale.set(1.2, 0.8, 0.9);
+  group.add(nose);
+
+  return group;
+}
+
+function buildMeadowCage() {
+  const group = new THREE.Group();
+  group.name = 'MeadowCage';
+
+  const frameMaterial = makeStandardMaterial('frame', {
+    color: '#876950',
+    roughness: 0.82,
+  });
+  const metalMaterial = makeStandardMaterial('metal', {
+    color: '#cdb184',
+    emissive: new THREE.Color('#ffc57b'),
+    emissiveIntensity: 0.12,
+    roughness: 0.28,
+    metalness: 0.3,
+  });
+  const accentMaterial = makeSlotMaterial('accent', {
+    color: '#ffc57b',
+    emissive: new THREE.Color('#ffc57b'),
+    emissiveIntensity: 0.34,
+    roughness: 0.24,
+  });
+  const roofMaterial = makeStandardMaterial('roof', {
+    color: '#5c433d',
+    roughness: 0.92,
+  });
+
+  const floor = makeMesh(new THREE.BoxGeometry(2.32, 0.14, 1.76), frameMaterial, [0, 0.07, 0]);
+  group.add(floor);
+
+  const skidLeft = makeMesh(new THREE.BoxGeometry(2.38, 0.12, 0.16), roofMaterial, [0, 0.02, -0.72]);
+  const skidRight = skidLeft.clone();
+  skidRight.position.z = 0.72;
+  group.add(skidLeft, skidRight);
+
+  for (const [x, z] of [
+    [-1.08, -0.78],
+    [1.08, -0.78],
+    [-1.08, 0.78],
+    [1.08, 0.78],
+  ]) {
+    const post = makeMesh(new THREE.CylinderGeometry(0.06, 0.075, 1.46, 8), frameMaterial, [x, 0.8, z]);
+    group.add(post);
+  }
+
+  const roof = makeMesh(new THREE.BoxGeometry(2.34, 0.14, 1.82), roofMaterial, [0, 1.52, 0]);
+  group.add(roof);
+
+  for (const [x, rotationZ] of [
+    [-0.94, -0.16],
+    [0.94, 0.16],
+  ]) {
+    const brace = makeMesh(new THREE.BoxGeometry(0.12, 1.34, 0.12), frameMaterial, [x, 0.8, 0]);
+    brace.rotation.z = rotationZ;
+    group.add(brace);
+  }
+
+  for (const x of [-0.56, 0, 0.56]) {
+    const rib = makeMesh(new THREE.CylinderGeometry(0.03, 0.03, 1.34, 6), metalMaterial, [x, 0.78, 0.86]);
+    rib.rotation.x = Math.PI / 2;
+    group.add(rib);
+
+    const backRib = rib.clone();
+    backRib.position.z = -0.86;
+    group.add(backRib);
+  }
+
+  for (const z of [-0.54, -0.18, 0.18, 0.54]) {
+    const sideBarLeft = makeMesh(new THREE.CylinderGeometry(0.028, 0.028, 1.24, 6), metalMaterial, [-1.02, 0.78, z]);
+    sideBarLeft.rotation.z = Math.PI / 2;
+    const sideBarRight = sideBarLeft.clone();
+    sideBarRight.position.x = 1.02;
+    group.add(sideBarLeft, sideBarRight);
+  }
+
+  const doorHinge = new THREE.Group();
+  doorHinge.name = 'cage-door-hinge';
+  doorHinge.position.set(1.08, 0.12, 0);
+
+  const doorFrame = makeMesh(new THREE.BoxGeometry(0.08, 1.34, 1.52), metalMaterial, [0, 0.67, 0]);
+  const doorSeal = makeMesh(new THREE.TorusGeometry(0.22, 0.035, 8, 18), accentMaterial, [-0.06, 0.82, 0], [Math.PI / 2, Math.PI / 2, 0]);
+  const latch = makeMesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), accentMaterial.clone(), [-0.08, 0.55, 0]);
+  doorHinge.add(doorFrame, doorSeal, latch);
+  group.add(doorHinge);
+
+  const crest = makeMesh(new THREE.TorusGeometry(0.28, 0.05, 8, 24), accentMaterial, [0, 1.28, 0], [Math.PI / 2, 0, 0]);
+  const crestCore = makeMesh(new THREE.OctahedronGeometry(0.12, 0), accentMaterial.clone(), [0, 1.28, 0]);
+  crestCore.scale.y = 1.4;
+  group.add(crest, crestCore);
+
+  for (const [x, z] of [
+    [-0.68, 0.88],
+    [-0.14, 0.92],
+    [0.42, 0.88],
+  ]) {
+    const sprout = makeMesh(new THREE.SphereGeometry(0.08, 10, 10), accentMaterial.clone(), [x, 1.54, z]);
+    sprout.scale.set(1.6, 0.36, 1);
+    sprout.rotation.z = 0.48;
+    group.add(sprout);
+  }
+
+  return group;
+}
+
+function buildPathBeacon() {
+  const group = new THREE.Group();
+  group.name = 'PathBeacon';
+
+  const stoneMaterial = makeStandardMaterial('stone', {
+    color: '#7e6b73',
+    roughness: 0.88,
+  });
+  const woodMaterial = makeStandardMaterial('wood', {
+    color: '#7d6557',
+    roughness: 0.78,
+  });
+  const accentMaterial = makeSlotMaterial('accent', {
+    color: '#8de3d0',
+    emissive: new THREE.Color('#8de3d0'),
+    emissiveIntensity: 0.18,
+    roughness: 0.28,
+  });
+  const glowMaterial = makeSlotMaterial('glow', {
+    color: '#e6fcff',
+    emissive: new THREE.Color('#8de3d0'),
+    emissiveIntensity: 0.82,
+    transparent: true,
+    opacity: 0.86,
+    roughness: 0.12,
+  });
+
+  const base = makeMesh(new THREE.CylinderGeometry(0.34, 0.44, 0.24, 8), stoneMaterial, [0, 0.12, 0]);
+  const plinth = makeMesh(new THREE.CylinderGeometry(0.22, 0.28, 0.2, 8), stoneMaterial.clone(), [0, 0.34, 0]);
+  group.add(base, plinth);
+
+  const post = makeMesh(new THREE.CylinderGeometry(0.08, 0.09, 1.22, 10), woodMaterial, [0, 0.92, 0]);
+  group.add(post);
+
+  const arm = makeMesh(new THREE.BoxGeometry(0.14, 0.08, 0.72), woodMaterial.clone(), [0.22, 1.38, 0]);
+  arm.rotation.z = -0.18;
+  group.add(arm);
+
+  const crystal = makeMesh(new THREE.OctahedronGeometry(0.18, 0), glowMaterial, [0.4, 1.2, 0]);
+  crystal.scale.y = 1.42;
+  group.add(crystal);
+
+  const halo = makeMesh(new THREE.TorusGeometry(0.22, 0.028, 8, 20), accentMaterial, [0.4, 1.2, 0], [Math.PI / 2, 0, 0]);
+  group.add(halo);
+
+  const banner = makeMesh(new THREE.BoxGeometry(0.04, 0.3, 0.38), accentMaterial.clone(), [-0.04, 1.08, 0.18]);
+  banner.rotation.z = 0.12;
+  group.add(banner);
+
+  for (const z of [-0.12, 0.12]) {
+    const leaf = makeMesh(new THREE.SphereGeometry(0.08, 10, 10), accentMaterial.clone(), [0, 0.42, z]);
+    leaf.scale.set(1.8, 0.38, 0.92);
+    leaf.rotation.x = z < 0 ? -0.4 : 0.4;
+    group.add(leaf);
+  }
+
+  return group;
+}
+
+function buildBloomCharm() {
+  const group = new THREE.Group();
+  group.name = 'BloomCharm';
+
+  const ringMaterial = makeSlotMaterial('accent', {
+    color: '#ffd89d',
+    emissive: new THREE.Color('#ffd89d'),
+    emissiveIntensity: 0.32,
+    roughness: 0.22,
+    metalness: 0.36,
+  });
+  const glowMaterial = makeSlotMaterial('glow', {
+    color: '#f7fffe',
+    emissive: new THREE.Color('#8de3d0'),
+    emissiveIntensity: 1.1,
+    transparent: true,
+    opacity: 0.88,
+    roughness: 0.1,
+  });
+  const petalMaterial = makeStandardMaterial('petal', {
+    color: '#fff3db',
+    emissive: new THREE.Color('#ffd9a8'),
+    emissiveIntensity: 0.2,
+    roughness: 0.3,
+  });
+
+  const outerRing = makeMesh(new THREE.TorusGeometry(0.22, 0.04, 10, 28), ringMaterial, [0, 0.34, 0], [Math.PI / 2, 0, 0]);
+  const innerRing = makeMesh(new THREE.TorusGeometry(0.12, 0.024, 8, 18), ringMaterial.clone(), [0, 0.34, 0], [Math.PI / 2, Math.PI / 2, 0]);
+  const crystal = makeMesh(new THREE.OctahedronGeometry(0.16, 1), glowMaterial, [0, 0.34, 0]);
+  crystal.scale.y = 1.5;
+  group.add(outerRing, innerRing, crystal);
+
+  for (let index = 0; index < 5; index += 1) {
+    const angle = (index / 5) * Math.PI * 2;
+    const petal = makeMesh(
+      new THREE.SphereGeometry(0.09, 10, 10),
+      petalMaterial,
+      [Math.cos(angle) * 0.22, 0.18, Math.sin(angle) * 0.22],
+    );
+    petal.scale.set(1.55, 0.35, 0.82);
+    petal.rotation.y = angle;
+    petal.rotation.z = 0.26;
+    group.add(petal);
+  }
+
+  const stem = makeMesh(new THREE.CylinderGeometry(0.02, 0.03, 0.18, 6), ringMaterial.clone(), [0, 0.1, 0]);
+  group.add(stem);
+
+  return group;
+}
+
+async function exportModel(modelName, buildModel) {
   const sourcePath = resolve(
     process.cwd(),
-    '.generated/models/bloom-lantern.raw.glb',
+    `.generated/models/${modelName}.raw.glb`,
   );
   const scene = new THREE.Scene();
-  scene.add(buildBloomLantern());
+  scene.add(buildModel());
 
-  const exporter = new GLTFExporter();
   const result = await exporter.parseAsync(scene, {
     binary: true,
     onlyVisible: true,
@@ -241,12 +639,18 @@ async function main() {
   });
 
   if (!(result instanceof ArrayBuffer)) {
-    throw new Error('Expected GLB binary output from GLTFExporter.');
+    throw new Error(`Expected GLB binary output from GLTFExporter for ${modelName}.`);
   }
 
   await mkdir(dirname(sourcePath), { recursive: true });
   await writeFile(sourcePath, Buffer.from(result));
   console.log(`Exported ${sourcePath}`);
+}
+
+async function main() {
+  for (const [modelName, buildModel] of Object.entries(MODEL_BUILDERS)) {
+    await exportModel(modelName, buildModel);
+  }
 }
 
 main().catch((error) => {

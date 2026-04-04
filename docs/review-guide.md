@@ -19,18 +19,26 @@ Open the preview URL in Chrome, Safari, or Firefox on a desktop machine with Web
    - Move with `WASD`, dash with `Shift`, jump with `Space`, and look around with the mouse.
 2. Region flow
    - Visit all four outer regions from Heart Grove.
+   - Check that the widened routes and path beacons make each destination readable from the hub.
    - Check that the HUD switches to the nearest region and lists its tasks.
 3. Restoration feedback
-   - Complete at least one full region and confirm the environment, glow, and wildlife change immediately.
+   - Complete at least one full region and confirm the environment, glow, and staged props change immediately.
    - As more regions heal, confirm the valley mood shifts from darker/cloudier toward brighter and sunnier.
    - Use `Q` and confirm it points you toward the next unfinished task through the toast text.
-4. NPC texture
+4. Cinder Meadow slice
+   - Before completing `guide_foxes_home`, confirm the fox cage is visible and the two foxes are present.
+   - After the interaction, confirm the cage opens and the foxes run to the burrow without clipping.
+5. Bloom Charms
+   - Collect at least one Bloom Charm off the main path and confirm the HUD counter updates.
+   - Reload the page and confirm collected charms stay gone.
+6. NPC texture
    - Speak with the local NPC in each region before and after progress.
    - Return to Heart Grove and check that the hub NPCs react as the valley improves.
-5. Finale
+7. Finale
    - Finish all twelve tasks.
+   - Confirm the final Heart Grove Bloom Charm only appears after all four outer regions thrive.
    - Return to Heart Grove and confirm the Night Bloom Festival state and bloom arch unlock.
-6. Persistence
+8. Persistence
    - Reload the page and confirm the save restores your progress.
    - Use the HUD reset button and confirm the world returns to the initial state.
 

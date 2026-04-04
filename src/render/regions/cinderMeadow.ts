@@ -1,0 +1,457 @@
+import {
+  BoxGeometry,
+  Color,
+  CylinderGeometry,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  PerspectiveCamera,
+  Scene,
+  SphereGeometry,
+  Vector3,
+} from 'three';
+import type { ModelLibrary } from '../../assets/ModelLibrary';
+import { createFoxVisual } from '../../assets/AnimalFactory';
+import { applyShadowPolicy } from '../../assets/PrefabFactory';
+import { AnimalActor } from '../../entities/AnimalActor';
+import type { Interactable } from '../../entities/Interactable';
+import type { TraversalCollider } from '../../player/TraversalCollisionSystem';
+import { REGION_LAYOUTS } from '../../content/layout/worldLayout';
+import type { WorldState } from '../../world/WorldState';
+import type { RegionSnapshot } from '../../world/types';
+import type { RegionBundle } from './types';
+import {
+  createCharredStump,
+  createFlower,
+  createHeroChimeShrine,
+  createRockCluster,
+  createShrubCluster,
+  createTaskAnchor,
+  createTerrainRise,
+  pushBoxCollider,
+  pushCircleCollider,
+  setVisibleFraction,
+} from './regionPrimitives';
+
+const FOX_IDLE_OFFSETS = [
+  new Vector3(-0.24, 0.28, -0.1),
+  new Vector3(0.18, 0.24, 0.1),
+] as const;
+
+export function buildCinderMeadowRegion(
+  scene: Scene,
+  world: WorldState,
+  models: ModelLibrary,
+  interactables: Interactable[],
+  tickers: Array<(delta: number, elapsed: number, camera: PerspectiveCamera) => void>,
+  colliders: TraversalCollider[],
+): RegionBundle {
+  const layout = REGION_LAYOUTS.cinder_meadow;
+  const center = new Vector3(...layout.center);
+  const regionGuide = 'ember';
+
+  const baseMaterial = new MeshStandardMaterial({
+    color: '#5d4741',
+    roughness: 0.96,
+  });
+  const base = new Mesh(new CylinderGeometry(8.8, 10.6, 1.3, 32), baseMaterial);
+  base.position.set(center.x, -0.58, center.z);
+  base.receiveShadow = true;
+  scene.add(base);
+
+  const reliefMounds: Mesh[] = [];
+  for (const mound of layout.reliefMounds) {
+    const rise = createTerrainRise(mound.scale, mound.color);
+    rise.position.set(mound.position[0], mound.position[1], mound.position[2]);
+    reliefMounds.push(rise);
+    scene.add(rise);
+  }
+
+  const ashChunks: Mesh[] = [];
+  for (const [x, z, radius] of [
+    [-33.6, -18.8, 0.92],
+    [-31.8, -18.1, 0.72],
+    [-30.3, -17.2, 0.62],
+    [-29.6, -16.4, 0.56],
+    [-28.4, -17.9, 0.48],
+    [-27.2, -18.3, 0.58],
+  ]) {
+    const rock = new Mesh(
+      new SphereGeometry(radius, 12, 12),
+      new MeshStandardMaterial({
+        color: '#474040',
+        roughness: 0.96,
+      }),
+    );
+    rock.position.set(x, radius * 0.36, z);
+    rock.scale.set(1.4, 0.55, 1.1);
+    ashChunks.push(rock);
+    scene.add(rock);
+  }
+
+  const stumps: Group[] = [];
+  for (const [x, z, scale] of [
+    [-35.4, -20.4, 1.2],
+    [-33.8, -12.9, 0.96],
+    [-26.1, -22.1, 1.1],
+    [-23.3, -17.8, 0.88],
+    [-24.6, -11.6, 1.06],
+  ]) {
+    const stump = createCharredStump(scale);
+    stump.position.set(x, 0, z);
+    stumps.push(stump);
+    scene.add(stump);
+    pushCircleCollider(colliders, x, z, 0.4 * scale + 0.2);
+  }
+
+  const meadowFlowers: Group[] = [];
+  for (let index = 0; index < 38; index += 1) {
+    const tuft = createFlower('#f6c570', '#ffc57b', 0.72 + (index % 5) * 0.08);
+    const angle = (index / 38) * Math.PI * 2;
+    const radius = 2.4 + (index % 7) * 0.82;
+    tuft.position.set(
+      center.x + Math.cos(angle) * radius,
+      0.18,
+      center.z + Math.sin(angle) * (2.4 + (index % 5) * 0.88),
+    );
+    meadowFlowers.push(tuft);
+    scene.add(tuft);
+  }
+
+  const shrubs: Group[] = [];
+  for (const [x, z, scale] of [
+    [-34.6, -12.8, 0.96],
+    [-32.4, -10.9, 0.88],
+    [-30.8, -12.4, 0.82],
+    [-26.2, -11.2, 0.92],
+    [-24.1, -13.3, 0.88],
+    [-27.1, -22.4, 0.94],
+    [-23.8, -20.8, 0.78],
+  ]) {
+    const shrub = createShrubCluster('#8d7742', '#ffcf7f', scale);
+    shrub.position.set(x, 0, z);
+    shrubs.push(shrub);
+    scene.add(shrub);
+  }
+
+  const stones: Group[] = [];
+  for (const [x, z, scale] of [
+    [-36.2, -15.6, 0.96],
+    [-32.8, -21.8, 0.82],
+    [-25.2, -20.4, 0.9],
+    [-23.8, -15.2, 0.74],
+  ]) {
+    const rocks = createRockCluster('#5d4f49', '#84624d', scale);
+    rocks.position.set(x, 0, z);
+    stones.push(rocks);
+    scene.add(rocks);
+  }
+
+  const pathLanterns: Mesh[] = [];
+  for (const [index, [x, z]] of layout.landmarks.foxPath.entries()) {
+    const lantern = new Mesh(
+      new SphereGeometry(0.1 + (index % 2) * 0.02, 12, 12),
+      new MeshStandardMaterial({
+        color: '#fff0ce',
+        emissive: new Color('#f3aa63'),
+        emissiveIntensity: 0.12,
+        roughness: 0.24,
+      }),
+    );
+    lantern.position.set(x, 0.42 + (index % 2) * 0.03, z);
+    lantern.userData.baseY = lantern.position.y;
+    pathLanterns.push(lantern);
+    scene.add(lantern);
+  }
+
+  const chimeAnchor = createTaskAnchor(layout.landmarks.chimeAnchor, '#f6c570');
+  const chimeShrine = createHeroChimeShrine('#f6c570');
+  chimeAnchor.add(chimeShrine.structure);
+  scene.add(chimeAnchor);
+  pushBoxCollider(
+    colliders,
+    layout.landmarks.chimeAnchor[0],
+    layout.landmarks.chimeAnchor[2],
+    1.6,
+    0.82,
+  );
+
+  const ashAnchor = createTaskAnchor(layout.landmarks.ashAnchor, '#ffb56c');
+  scene.add(ashAnchor);
+
+  const burrowAnchor = createTaskAnchor(layout.landmarks.burrow, '#ffc57b');
+  const burrowRing = new Mesh(
+    new SphereGeometry(0.92, 16, 16),
+    new MeshStandardMaterial({
+      color: '#6b543f',
+      roughness: 0.94,
+    }),
+  );
+  burrowRing.scale.set(1.32, 0.38, 1.05);
+  burrowRing.position.y = 0.18;
+  const burrowMouth = new Mesh(
+    new SphereGeometry(0.46, 12, 12),
+    new MeshStandardMaterial({
+      color: '#2a231f',
+      roughness: 1,
+    }),
+  );
+  burrowMouth.position.set(0.2, 0.22, 0.32);
+  burrowMouth.scale.set(1.22, 0.6, 0.72);
+  burrowAnchor.add(burrowRing, burrowMouth);
+  scene.add(burrowAnchor);
+  pushCircleCollider(colliders, layout.landmarks.burrow[0], layout.landmarks.burrow[2], 1.06);
+
+  const foxCageAnchor = createTaskAnchor(layout.landmarks.foxCage, '#ffc57b');
+  scene.add(foxCageAnchor);
+  pushBoxCollider(colliders, layout.landmarks.foxCage[0], layout.landmarks.foxCage[2], 1.28, 0.92);
+
+  const fallbackCage = createFallbackFoxCage();
+  const cageHolder = new Group();
+  cageHolder.add(fallbackCage.group);
+  foxCageAnchor.add(cageHolder);
+  let cageDoorHinge: Group | null = fallbackCage.doorHinge;
+  models.swapIn('meadowCage', cageHolder, (instance) => {
+    const hinge = instance.getObjectByName('cage-door-hinge');
+    cageDoorHinge = hinge instanceof Group ? hinge : fallbackCage.doorHinge;
+  }, { accent: '#ffc57b' });
+
+  const foxActors = FOX_IDLE_OFFSETS.map((offset, index) => {
+    const actor = new AnimalActor(createFoxVisual(models), 1.95, 0.04 + index * 0.01);
+    actor.object.position
+      .set(layout.landmarks.foxCage[0], 0.32, layout.landmarks.foxCage[2])
+      .add(offset);
+    actor.object.visible = true;
+    scene.add(actor.object);
+    return actor;
+  });
+
+  const foxPathWorld = layout.landmarks.foxPath.map(
+    ([x, z]) => new Vector3(x, 0.28, z),
+  );
+  let foxesReleased = world.isTaskComplete('guide_foxes_home');
+  let foxReleaseStarted = false;
+  let doorOpen = foxesReleased ? 1 : 0;
+  if (foxesReleased) {
+    foxActors.forEach((fox, index) => {
+      fox.setPosition(foxPathWorld[Math.max(foxPathWorld.length - 1 - index, 0)].clone());
+    });
+  }
+
+  interactables.push(
+    createStandardTaskInteractable('clear_ash_beds', ashAnchor, '#ffb56c', regionGuide, world, {
+      toast: 'The ash beds loosened and warm color returned to the field.',
+    }),
+    createStandardTaskInteractable('ring_wind_chimes', chimeAnchor, '#f6c570', regionGuide, world, {
+      toast: 'The meadow chimes caught the wind again.',
+    }),
+    createFoxReleaseInteractable(),
+  );
+
+  tickers.push((delta, elapsed) => {
+    chimeShrine.bells.forEach((bell, index) => {
+      bell.rotation.z =
+        world.isTaskComplete('ring_wind_chimes')
+          ? Math.sin(elapsed * 2.6 + index) * 0.18
+          : 0;
+    });
+    chimeShrine.streamers.forEach((streamer, index) => {
+      streamer.rotation.z = Math.sin(elapsed * 1.7 + index * 0.8) * 0.12;
+    });
+    chimeShrine.embers.forEach((ember, index) => {
+      ember.position.y =
+        (ember.userData.baseY as number) + Math.sin(elapsed * 2.2 + index * 0.7) * 0.08;
+    });
+
+    if (cageDoorHinge) {
+      const target = foxesReleased ? Math.PI * 0.68 : 0;
+      doorOpen += (target - doorOpen) * 0.1;
+      cageDoorHinge.rotation.y = -doorOpen;
+    }
+
+    if (foxesReleased && !foxReleaseStarted) {
+      foxActors.forEach((fox, index) => {
+        fox.startPath(foxPathWorld.slice(index), index * 0.28);
+      });
+      foxReleaseStarted = true;
+    }
+
+    foxActors.forEach((fox) => fox.update(delta, elapsed));
+
+    pathLanterns.forEach((lantern, index) => {
+      lantern.position.y =
+        (lantern.userData.baseY as number) + Math.sin(elapsed * 1.8 + index * 0.6) * 0.06;
+      const material = lantern.material as MeshStandardMaterial;
+      material.emissiveIntensity =
+        0.12 +
+        (world.isTaskComplete('guide_foxes_home') ? 0.72 : 0) +
+        Math.sin(elapsed * 2 + index) * 0.05;
+    });
+  });
+
+  return {
+    center,
+    apply(snapshot: RegionSnapshot) {
+      const ratio = snapshot.completionRatio;
+      baseMaterial.color.copy(new Color('#5b4541').lerp(new Color('#8a7547'), ratio));
+
+      ashChunks.forEach((rock, index) => {
+        const scale = Math.max(0.001, 1 - ratio * 1.18 - (index % 3) * 0.04);
+        rock.scale.set(1.4 * scale, 0.55 * scale, 1.1 * scale);
+        rock.visible = scale > 0.03;
+      });
+
+      setVisibleFraction(meadowFlowers, Math.round(meadowFlowers.length * Math.max(ratio, 0.12)));
+      setVisibleFraction(shrubs, Math.round(shrubs.length * Math.max(ratio, 0.28)));
+
+      chimeShrine.bellMaterials.forEach((material, index) => {
+        material.emissiveIntensity = 0.24 + ratio * 0.84 + (index % 2) * 0.04;
+      });
+      chimeShrine.trimMaterials.forEach((material, index) => {
+        material.emissiveIntensity = 0.08 + ratio * 0.42 + (index % 2) * 0.04;
+      });
+      chimeShrine.emberMaterials.forEach((material) => {
+        material.emissiveIntensity = 0.28 + ratio * 0.92;
+      });
+
+      const burrowAccent = (burrowAnchor.children[0] as Mesh).material as MeshStandardMaterial;
+      burrowAccent.emissiveIntensity = 0.08 + ratio * 0.24;
+      foxesReleased = world.isTaskComplete('guide_foxes_home');
+    },
+  };
+
+  function createFoxReleaseInteractable(): Interactable {
+    return {
+      id: 'guide_foxes_home',
+      object: foxCageAnchor,
+      isActive(currentWorld) {
+        return (
+          !currentWorld.isTaskComplete('guide_foxes_home') &&
+          currentWorld.areTaskPrerequisitesMet('guide_foxes_home')
+        );
+      },
+      getPrompt(currentWorld) {
+        if (
+          currentWorld.isTaskComplete('guide_foxes_home') ||
+          !currentWorld.areTaskPrerequisitesMet('guide_foxes_home')
+        ) {
+          return null;
+        }
+        return 'E Release the foxes from the meadow cage';
+      },
+      interact(context) {
+        const result = context.world.completeTask('guide_foxes_home');
+        if (!result) {
+          return;
+        }
+
+        foxesReleased = true;
+        foxReleaseStarted = false;
+        context.audio.playTaskCue(result.kind);
+        context.bloom.spawnBurst(foxCageAnchor.position.clone(), '#ffc57b', 1.8);
+
+        const npc = context.world.getNpcDefinition(regionGuide);
+        const line = context.world.pickNpcDialogue(regionGuide, context.world.getRegionStage(result.regionId));
+        context.dialogue.show(npc.displayName, line);
+        context.audio.playDialogueLine(regionGuide, line);
+        context.hud.setToast('The meadow cage opened and two foxes raced home.');
+      },
+    };
+  }
+}
+
+function createStandardTaskInteractable(
+  taskId: string,
+  object: Group,
+  color: string,
+  guideNpcId: string,
+  world: WorldState,
+  options: { toast: string },
+): Interactable {
+  return {
+    id: taskId,
+    object,
+    isActive(currentWorld) {
+      return !currentWorld.isTaskComplete(taskId) && currentWorld.areTaskPrerequisitesMet(taskId);
+    },
+    getPrompt(currentWorld) {
+      if (
+        currentWorld.isTaskComplete(taskId) ||
+        !currentWorld.areTaskPrerequisitesMet(taskId)
+      ) {
+        return null;
+      }
+      return `E ${currentWorld.getTaskDefinition(taskId).displayName}`;
+    },
+    interact(context) {
+      const result = context.world.completeTask(taskId);
+      if (!result) {
+        return;
+      }
+
+      context.audio.playTaskCue(result.kind);
+      context.bloom.spawnBurst(object.position.clone(), color, 1.5);
+
+      const stage = world.getRegionStage(result.regionId);
+      const npc = world.getNpcDefinition(guideNpcId);
+      const line = world.pickNpcDialogue(guideNpcId, stage);
+      context.dialogue.show(npc.displayName, line);
+      context.audio.playDialogueLine(guideNpcId, line);
+      context.hud.setToast(options.toast);
+    },
+  };
+}
+
+function createFallbackFoxCage(): { group: Group; doorHinge: Group } {
+  const group = new Group();
+  const frameMaterial = new MeshStandardMaterial({
+    color: '#876950',
+    roughness: 0.78,
+  });
+  const barMaterial = new MeshStandardMaterial({
+    color: '#d8c59d',
+    emissive: new Color('#ffc57b'),
+    emissiveIntensity: 0.12,
+    roughness: 0.26,
+  });
+
+  const floor = new Mesh(new BoxGeometry(2.2, 0.12, 1.6), frameMaterial);
+  floor.position.y = 0.06;
+  group.add(floor);
+
+  for (const [x, z] of [
+    [-1.02, -0.72],
+    [1.02, -0.72],
+    [-1.02, 0.72],
+    [1.02, 0.72],
+  ]) {
+    const post = new Mesh(new CylinderGeometry(0.05, 0.06, 1.34, 8), frameMaterial);
+    post.position.set(x, 0.7, z);
+    group.add(post);
+  }
+
+  const roof = new Mesh(new BoxGeometry(2.2, 0.12, 1.6), frameMaterial);
+  roof.position.y = 1.35;
+  group.add(roof);
+
+  for (const z of [-0.54, -0.18, 0.18, 0.54]) {
+    const bar = new Mesh(new CylinderGeometry(0.025, 0.025, 1.18, 6), barMaterial);
+    bar.position.set(0, 0.68, z);
+    bar.rotation.z = Math.PI / 2;
+    group.add(bar);
+  }
+
+  const doorHinge = new Group();
+  doorHinge.name = 'cage-door-hinge';
+  doorHinge.position.set(1.02, 0.08, 0);
+  const door = new Mesh(new BoxGeometry(0.06, 1.22, 1.46), barMaterial);
+  door.position.set(0, 0.61, 0);
+  doorHinge.add(door);
+  group.add(doorHinge);
+
+  applyShadowPolicy(group);
+  return {
+    group,
+    doorHinge,
+  };
+}

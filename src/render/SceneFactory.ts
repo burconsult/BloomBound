@@ -20,24 +20,24 @@ import {
 } from 'three';
 import { Cloud, Clouds } from '@pmndrs/vanilla/core/Cloud.js';
 import { Sparkles } from '@pmndrs/vanilla/core/Sparkles.js';
+import { BloomCharm } from '../entities/BloomCharm';
 import { NPC } from '../entities/NPC';
 import type { Interactable } from '../entities/Interactable';
 import { createLighting, type LightingRig } from './Lighting';
 import { Palette } from './Materials';
-import type { RegionSnapshot } from '../world/types';
 import type { PortalSystem } from '../world/PortalSystem';
 import type { WorldState } from '../world/WorldState';
 import {
   collectEmissiveMaterials,
   type ModelLibrary,
 } from '../assets/ModelLibrary';
+import { applyShadowPolicy } from '../assets/PrefabFactory';
 import type { TraversalCollider } from '../player/TraversalCollisionSystem';
-
-interface RegionBundle {
-  center: Vector3;
-  apply(snapshot: RegionSnapshot): void;
-  tick?(elapsed: number): void;
-}
+import { BLOOM_CHARMS, REGION_LAYOUTS, WORLD_HALF_EXTENT } from '../content/layout/worldLayout';
+import { buildCinderMeadowRegion } from './regions/cinderMeadow';
+import { buildShiftedLegacyRegion } from './regions/legacyShift';
+import { createTerrainRise } from './regions/regionPrimitives';
+import type { RegionBundle, SceneRuntime } from './regions/types';
 
 interface BuiltHeartGrove {
   bundle: RegionBundle;
@@ -50,19 +50,6 @@ interface AtmosphereRig {
   terrainMaterial: MeshStandardMaterial;
   cloudMaterials: MeshStandardMaterial[];
   driftingClouds: Cloud[];
-}
-
-export interface SceneRuntime {
-  scene: Scene;
-  interactables: Interactable[];
-  npcs: NPC[];
-  defaultSpawn: Vector3;
-  portalSpawn: Vector3;
-  portalSurfaces: Mesh[];
-  colliders: TraversalCollider[];
-  applyRegion(regionId: string, snapshot: RegionSnapshot): void;
-  getActiveRegionId(position: Vector3): string;
-  tick(delta: number, elapsed: number, camera: PerspectiveCamera): void;
 }
 
 const REGION_GUIDES: Record<string, string> = {
@@ -94,10 +81,11 @@ export function createSceneRuntime(
   const backdrop = createValleyBackdrop(scene, tickers);
 
   const terrain = new Mesh(
-    new PlaneGeometry(92, 92),
+    new PlaneGeometry(WORLD_HALF_EXTENT * 2.2, WORLD_HALF_EXTENT * 2.2),
     terrainMaterial,
   );
   terrain.rotation.x = -Math.PI / 2;
+  terrain.receiveShadow = true;
   scene.add(terrain);
 
   const heart = buildHeartGrove(
@@ -119,26 +107,59 @@ export function createSceneRuntime(
 
   bundles.set(
     'sunken_garden',
-    buildSunkenGarden(scene, world, interactables, tickers, colliders),
+    buildShiftedLegacyRegion(
+      scene,
+      colliders,
+      getRegionOffset('sunken_garden'),
+      () => buildSunkenGarden(scene, world, interactables, tickers, colliders),
+    ),
   );
   bundles.set(
     'cinder_meadow',
-    buildCinderMeadow(scene, world, interactables, tickers, colliders),
+    buildCinderMeadowRegion(scene, world, models, interactables, tickers, colliders),
   );
   bundles.set(
     'mosslight_hollow',
-    buildMosslightHollow(scene, world, interactables, tickers, colliders),
+    buildShiftedLegacyRegion(
+      scene,
+      colliders,
+      getRegionOffset('mosslight_hollow'),
+      () => buildMosslightHollow(scene, world, interactables, tickers, colliders),
+    ),
   );
   bundles.set(
     'cloudmill_ridge',
-    buildCloudmillRidge(scene, world, interactables, tickers, colliders),
+    buildShiftedLegacyRegion(
+      scene,
+      colliders,
+      getRegionOffset('cloudmill_ridge'),
+      () => buildCloudmillRidge(scene, world, interactables, tickers, colliders),
+    ),
   );
 
   for (const npcDefinition of world.getNpcDefinitions()) {
-    const npc = new NPC(npcDefinition);
+    const npc = new NPC(offsetNpcDefinition(npcDefinition), models);
     npcs.push(npc);
     interactables.push(npc);
     scene.add(npc.object);
+  }
+
+  for (const charm of BLOOM_CHARMS) {
+    const collectible = new BloomCharm(
+      charm.id,
+      charm.position,
+      charm.accent,
+      world,
+      models,
+      charm.unlock === 'all_regions_thriving'
+        ? (currentWorld) => {
+            const summary = currentWorld.getValleySummary();
+            return summary.thrivingRegions === summary.totalRegions;
+          }
+        : undefined,
+    );
+    interactables.push(collectible);
+    scene.add(collectible.object);
   }
 
   const defaultSpawn = portal.createPortalVector(
@@ -178,6 +199,35 @@ export function createSceneRuntime(
   };
 }
 
+function getRegionOffset(regionId: keyof typeof REGION_LAYOUTS): Vector3 {
+  const layout = REGION_LAYOUTS[regionId];
+  return new Vector3(
+    layout.center[0] - layout.legacyCenter[0],
+    0,
+    layout.center[2] - layout.legacyCenter[2],
+  );
+}
+
+function offsetNpcDefinition<T extends { regionId: string; position: [number, number, number] }>(
+  definition: T,
+): T {
+  const layout = REGION_LAYOUTS[definition.regionId as keyof typeof REGION_LAYOUTS];
+  if (!layout) {
+    return definition;
+  }
+
+  const offsetX = layout.center[0] - layout.legacyCenter[0];
+  const offsetZ = layout.center[2] - layout.legacyCenter[2];
+  return {
+    ...definition,
+    position: [
+      definition.position[0] + offsetX,
+      definition.position[1],
+      definition.position[2] + offsetZ,
+    ] as [number, number, number],
+  };
+}
+
 function buildHeartGrove(
   scene: Scene,
   world: WorldState,
@@ -203,7 +253,14 @@ function buildHeartGrove(
     moundMaterial,
   );
   mound.position.set(0, -0.45, 0);
+  mound.receiveShadow = true;
   scene.add(mound);
+
+  for (const rise of REGION_LAYOUTS.heart_grove.reliefMounds) {
+    const moundRise = createTerrainRise(rise.scale, rise.color);
+    moundRise.position.set(rise.position[0], rise.position[1], rise.position[2]);
+    scene.add(moundRise);
+  }
 
   const trunk = new Mesh(
     new CylinderGeometry(0.9, 1.25, 5.8, 16),
@@ -225,6 +282,7 @@ function buildHeartGrove(
 
   const heartTree = new Group();
   heartTree.add(trunk, canopy);
+  applyShadowPolicy(heartTree);
   scene.add(heartTree);
   pushCircleCollider(colliders, center.x, center.z, 2.1);
 
@@ -245,6 +303,7 @@ function buildHeartGrove(
     lanterns.push(lantern);
     lanternGroup.add(lantern);
   }
+  applyShadowPolicy(lanternGroup);
   scene.add(lanternGroup);
 
   const ribbons: Mesh[] = [];
@@ -265,6 +324,7 @@ function buildHeartGrove(
     ribbonGroup.add(ribbon);
     ribbons.push(ribbon);
   }
+  applyShadowPolicy(ribbonGroup);
   scene.add(ribbonGroup);
 
   const pathMaterial = new MeshStandardMaterial({
@@ -276,12 +336,43 @@ function buildHeartGrove(
   const routeBeaconMaterials: MeshStandardMaterial[] = [];
   const routeBeacons: Mesh[] = [];
   const pathMarkers: Mesh[] = [];
-  const paths = [
-    { position: [11, 0.01, -7], rotation: -0.48, color: '#8dd5c2' },
-    { position: [-12, 0.01, -6], rotation: 0.42, color: '#f3aa63' },
-    { position: [-8, 0.01, 13], rotation: -0.6, color: '#8ff0b2' },
-    { position: [13, 0.01, 12], rotation: 0.64, color: '#b0d6ff' },
+  const routeBlueprints = [
+    {
+      points: REGION_LAYOUTS.sunken_garden.travelRoute,
+      baseColor: '#76624b',
+      accentColor: '#8de3d0',
+    },
+    {
+      points: REGION_LAYOUTS.cinder_meadow.travelRoute,
+      baseColor: '#74594b',
+      accentColor: '#f3aa63',
+    },
+    {
+      points: REGION_LAYOUTS.mosslight_hollow.travelRoute,
+      baseColor: '#6b5d48',
+      accentColor: '#8ff0b2',
+    },
+    {
+      points: REGION_LAYOUTS.cloudmill_ridge.travelRoute,
+      baseColor: '#6a5b47',
+      accentColor: '#b0d6ff',
+    },
   ] as const;
+  const paths = routeBlueprints.map((route) => {
+    const [start, next] = route.points;
+    const angle = Math.atan2(next[0] - start[0], next[1] - start[1]);
+    const mid: [number, number, number] = [
+      (start[0] + next[0]) / 2,
+      0.01,
+      (start[1] + next[1]) / 2,
+    ];
+    return {
+      position: mid,
+      rotation: angle,
+      color: route.accentColor,
+      endpoint: route.points[route.points.length - 1],
+    };
+  });
   for (const path of paths) {
     const ribbon = new Mesh(new BoxGeometry(16, 0.1, 4.2), pathMaterial.clone());
     ribbon.position.set(path.position[0], path.position[1], path.position[2]);
@@ -298,54 +389,19 @@ function buildHeartGrove(
       }),
     );
     marker.rotation.x = Math.PI / 2;
-    marker.position.set(path.position[0] * 1.55, 1.15, path.position[2] * 1.55);
+    marker.position.set(path.endpoint[0], 1.15, path.endpoint[1]);
     scene.add(marker);
     pathMarkers.push(marker);
   }
 
-  for (const route of [
-    {
-      points: [
-        [5.4, -1.8],
-        [8.8, -4.8],
-        [12.6, -8.1],
-        [17.1, -11.2],
-      ],
-      baseColor: '#76624b',
-      accentColor: '#8de3d0',
-    },
-    {
-      points: [
-        [-4.8, -1.6],
-        [-8.7, -4.6],
-        [-12.6, -7.1],
-        [-16.6, -10.2],
-      ],
-      baseColor: '#74594b',
-      accentColor: '#f3aa63',
-    },
-    {
-      points: [
-        [-3.4, 4.2],
-        [-6.8, 8.1],
-        [-10.9, 11.8],
-        [-15, 15.7],
-      ],
-      baseColor: '#6b5d48',
-      accentColor: '#8ff0b2',
-    },
-    {
-      points: [
-        [4.1, 4.6],
-        [8.1, 8],
-        [12.2, 11.1],
-        [16.8, 14.5],
-      ],
-      baseColor: '#6a5b47',
-      accentColor: '#b0d6ff',
-    },
-  ]) {
-    const travelRoute = createTravelRoute(scene, route.points, route.baseColor, route.accentColor);
+  for (const route of routeBlueprints) {
+    const travelRoute = createTravelRoute(
+      scene,
+      models,
+      route.points,
+      route.baseColor,
+      route.accentColor,
+    );
     routeMaterials.push(...travelRoute.pathMaterials);
     routeTrimMaterials.push(...travelRoute.trimMaterials);
     routeBeaconMaterials.push(...travelRoute.beaconMaterials);
@@ -394,6 +450,19 @@ function buildHeartGrove(
     pushCircleCollider(colliders, x, z, 0.92);
   }
 
+  const futureGate = buildBloomArch('#a8f1d1');
+  futureGate.position.fromArray(REGION_LAYOUTS.heart_grove.futureGate);
+  futureGate.scale.set(0.86, 0.94, 0.86);
+  futureGate.userData.glowBoost = 0.68;
+  futureGate.visible = true;
+  scene.add(futureGate);
+  pushCircleCollider(
+    colliders,
+    REGION_LAYOUTS.heart_grove.futureGate[0],
+    REGION_LAYOUTS.heart_grove.futureGate[2],
+    1.48,
+  );
+
   const finaleOrbs: Mesh[] = [];
   const finaleGroup = new Group();
   for (let index = 0; index < 18; index += 1) {
@@ -430,6 +499,7 @@ function buildHeartGrove(
   arrivalSparkles.position.set(0, 1.72, 0);
   arrivalPortal.add(arrivalSparkles);
   portalSurfaces.push(arrivalWindow);
+  applyShadowPolicy(arrivalPortal);
   scene.add(arrivalPortal);
 
   const exitPortal = buildBloomArch('#ffd98e');
@@ -448,6 +518,7 @@ function buildHeartGrove(
   exitSparkles.position.set(0, 1.72, 0);
   exitPortal.add(exitSparkles);
   portalSurfaces.push(exitWindow);
+  applyShadowPolicy(exitPortal);
   scene.add(exitPortal);
 
   const regionLanternDisplays: Array<{
@@ -514,6 +585,7 @@ function buildHeartGrove(
     );
     holder.add(preview);
     placement.add(holder);
+    applyShadowPolicy(placement);
     scene.add(placement);
     pushCircleCollider(
       colliders,
@@ -527,7 +599,7 @@ function buildHeartGrove(
       collectEmissiveMaterials(instance).forEach((material) => {
         glowMaterials.add(material);
       });
-    });
+    }, { glow: lantern.color });
 
     regionLanternDisplays.push({
       regionId: lantern.regionId,
@@ -575,12 +647,26 @@ function buildHeartGrove(
     },
   });
 
+  interactables.push({
+    id: 'future_gate_hook',
+    object: futureGate,
+    isActive: () => true,
+    getPrompt: () => 'E Inspect the sealed bloom route',
+    interact(context) {
+      const charms = context.world.getBloomCharmSummary();
+      context.hud.setToast(
+        `The sealed route hums softly. Bloom Charms ${charms.collected}/${charms.total} are ready for a future path.`,
+      );
+      context.audio.playPulseTone();
+    },
+  });
+
   tickers.push((_delta, elapsed) => {
     lanterns.forEach((lantern, index) => {
       lantern.position.y = 1.22 + Math.sin(elapsed * 1.45 + index) * 0.12;
     });
 
-    [arrivalPortal, exitPortal].forEach((arch, index) => {
+    [arrivalPortal, exitPortal, futureGate].forEach((arch, index) => {
       arch.rotation.y += 0.005;
       animateGroupGlow(arch, elapsed * 2.4 + index * 0.6, 0.12);
     });
@@ -1071,7 +1157,7 @@ function buildSunkenGarden(
   };
 }
 
-function buildCinderMeadow(
+export function buildCinderMeadowLegacy(
   scene: Scene,
   world: WorldState,
   interactables: Interactable[],
@@ -3058,6 +3144,7 @@ function createPortalSurface(color: string): Mesh {
 
 function createTravelRoute(
   scene: Scene,
+  models: ModelLibrary,
   points: number[][],
   baseColor: string,
   accentColor: string,
@@ -3087,11 +3174,12 @@ function createTravelRoute(
       roughness: 0.92,
     });
     const pathPiece = new Mesh(
-      new BoxGeometry(length + 0.52, 0.08, 2.36 - index * 0.12),
+      new BoxGeometry(length + 0.72, 0.1, 3.1 - index * 0.14),
       pathPieceMaterial,
     );
     pathPiece.position.set(midX, 0.03, midZ);
     pathPiece.rotation.y = angle;
+    pathPiece.receiveShadow = true;
     scene.add(pathPiece);
     pathMaterials.push(pathPieceMaterial);
 
@@ -3104,7 +3192,7 @@ function createTravelRoute(
       opacity: 0.58,
     });
     const trim = new Mesh(
-      new BoxGeometry(Math.max(length - 0.36, 0.8), 0.02, 0.28),
+      new BoxGeometry(Math.max(length - 0.22, 1.1), 0.03, 0.38),
       trimMaterial,
     );
     trim.position.set(midX, 0.08, midZ);
@@ -3117,11 +3205,15 @@ function createTravelRoute(
       const pointX = startX + deltaX * t;
       const pointZ = startZ + deltaZ * t;
       const side = pebbleIndex % 2 === 0 ? 1 : -1;
-      const offsetX = Math.cos(angle) * side * 1.34;
-      const offsetZ = -Math.sin(angle) * side * 1.34;
+      const offsetX = Math.cos(angle) * side * 1.74;
+      const offsetZ = -Math.sin(angle) * side * 1.74;
       const shrub = createShrubCluster('#66784f', accentColor, 0.44 + pebbleIndex * 0.06);
       shrub.position.set(pointX + offsetX, 0, pointZ + offsetZ);
       scene.add(shrub);
+
+      const flower = createFlower('#fff1cf', accentColor, 0.46 + pebbleIndex * 0.06);
+      flower.position.set(pointX - offsetX * 0.68, 0, pointZ - offsetZ * 0.68);
+      scene.add(flower);
     }
   }
 
@@ -3151,6 +3243,15 @@ function createTravelRoute(
     orb.position.set(x, 0.96, z);
     orb.userData.baseY = orb.position.y;
     scene.add(orb);
+
+    const beaconHolder = new Group();
+    beaconHolder.position.set(x, 0.02, z);
+    scene.add(beaconHolder);
+    models.swapIn('pathBeacon', beaconHolder, (instance) => {
+      collectEmissiveMaterials(instance).forEach((material) => {
+        material.emissiveIntensity = 0.44;
+      });
+    }, { accent: accentColor, glow: accentColor });
     beacons.push(orb);
     beaconMaterials.push(trimMaterial);
   }

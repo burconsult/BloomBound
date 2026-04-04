@@ -1,7 +1,9 @@
-import { Color, Group, MathUtils, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { Group, MathUtils, Vector3 } from 'three';
 import { buildPlayerAvatar } from './PlayerAvatar';
 import type { Input } from '../core/Input';
 import { TraversalCollisionSystem } from './TraversalCollisionSystem';
+import type { ModelLibrary } from '../assets/ModelLibrary';
+import type { GardenerCharacterVisual } from '../assets/CharacterFactory';
 
 const FORWARD = new Vector3();
 const RIGHT = new Vector3();
@@ -11,6 +13,7 @@ const DESIRED_OFFSET = new Vector3();
 export class PlayerController {
   readonly group: Group;
   private readonly avatar: Group;
+  private readonly avatarVisual: GardenerCharacterVisual;
   private verticalVelocity = 0;
   private bobPhase = 0;
   private moveSpeed = 0;
@@ -24,10 +27,13 @@ export class PlayerController {
     spawnPoint: Vector3,
     accent: string,
     private readonly collisionSystem: TraversalCollisionSystem,
+    models: ModelLibrary,
+    private readonly boundsHalfExtent = 52,
   ) {
     this.group = new Group();
     this.group.position.copy(spawnPoint);
-    this.avatar = buildPlayerAvatar(accent);
+    this.avatarVisual = buildPlayerAvatar(accent, models);
+    this.avatar = this.avatarVisual.group;
     this.group.add(this.avatar);
   }
 
@@ -66,15 +72,7 @@ export class PlayerController {
   }
 
   setAccent(accent: string): void {
-    this.avatar.traverse((child) => {
-      if (child.name !== 'player-accent' || !(child instanceof Mesh)) {
-        return;
-      }
-
-      const material = child.material as MeshStandardMaterial;
-      material.color.set(accent);
-      material.emissive = new Color(accent);
-    });
+    this.avatarVisual.setAccent(accent);
   }
 
   update(delta: number, input: Input, cameraYaw: number): void {
@@ -140,8 +138,16 @@ export class PlayerController {
       this.landedThisFrame = true;
       this.grounded = true;
     }
-    this.group.position.x = MathUtils.clamp(this.group.position.x, -31, 31);
-    this.group.position.z = MathUtils.clamp(this.group.position.z, -31, 31);
+    this.group.position.x = MathUtils.clamp(
+      this.group.position.x,
+      -this.boundsHalfExtent,
+      this.boundsHalfExtent,
+    );
+    this.group.position.z = MathUtils.clamp(
+      this.group.position.z,
+      -this.boundsHalfExtent,
+      this.boundsHalfExtent,
+    );
 
     const bodyBob = hasMoveInput ? Math.sin(this.bobPhase) * 0.04 : 0;
     this.avatar.position.y = bodyBob;

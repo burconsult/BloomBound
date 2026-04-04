@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "models:export": "node scripts/export-models.mjs",
-    "models:optimize": "mkdir -p public/models && gltf-transform optimize .generated/models/bloom-lantern.raw.glb public/models/bloom-lantern.glb --compress meshopt --flatten false --join false --instance false --palette false --simplify false --texture-compress false",
+    "models:optimize": "node scripts/optimize-models.mjs",
     "models:build": "npm run models:export && npm run models:optimize",
     "preview": "vite preview",
     "review": "vite preview --host 0.0.0.0 --port 4174"

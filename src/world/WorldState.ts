@@ -1,8 +1,10 @@
 import { npcDefinitions, regionDefinitions, taskDefinitions } from '../content';
+import { BLOOM_CHARMS, TOTAL_BLOOM_CHARMS } from '../content/layout/worldLayout';
 import type { EventBus } from '../core/EventBus';
 import type { GameEvents } from '../core/GameEvents';
 import { SaveStore } from '../core/SaveStore';
 import {
+  type BloomCharmResult,
   type NpcDefinition,
   type RegionDefinition,
   type RegionSnapshot,
@@ -29,6 +31,10 @@ export class WorldState {
   private readonly progress = new Map<string, RegionProgress>();
   private readonly npcStages = new Map<string, RegionStage>();
   private readonly dialogueCursor = new Map<string, number>();
+  private readonly collectedCharmIds = new Set<string>();
+  private readonly unlockFlags = new Set<string>();
+  private unspentBloomCharms = 0;
+  private lifetimeBloomCharms = 0;
 
   constructor(events: EventBus<GameEvents>) {
     this.events = events;
@@ -224,6 +230,44 @@ export class WorldState {
     };
   }
 
+  getBloomCharmSummary(): { collected: number; total: number; unspent: number } {
+    return {
+      collected: this.collectedCharmIds.size,
+      total: TOTAL_BLOOM_CHARMS,
+      unspent: this.unspentBloomCharms,
+    };
+  }
+
+  isBloomCharmCollected(charmId: string): boolean {
+    return this.collectedCharmIds.has(charmId);
+  }
+
+  collectBloomCharm(charmId: string): BloomCharmResult | null {
+    if (this.collectedCharmIds.has(charmId)) {
+      return null;
+    }
+
+    const definition = BLOOM_CHARMS.find((charm) => charm.id === charmId);
+    if (!definition) {
+      throw new Error(`Unknown bloom charm: ${charmId}`);
+    }
+
+    this.collectedCharmIds.add(charmId);
+    this.lifetimeBloomCharms += 1;
+    this.unspentBloomCharms += 1;
+    this.persist();
+
+    const result: BloomCharmResult = {
+      id: charmId,
+      accent: definition.accent,
+      collected: this.collectedCharmIds.size,
+      total: TOTAL_BLOOM_CHARMS,
+      unspent: this.unspentBloomCharms,
+    };
+    this.events.emit('collectibleCollected', result);
+    return result;
+  }
+
   pickNpcDialogue(npcId: string, stage: RegionStage): string {
     const definition = this.getNpcDefinition(npcId);
     const pool = definition.dialoguePools[stage];
@@ -250,6 +294,17 @@ export class WorldState {
         completedTasks: new Set(snapshot?.completedTasks ?? []),
       });
     }
+
+    this.collectedCharmIds.clear();
+    for (const charmId of saved?.collectibles?.collectedCharmIds ?? []) {
+      this.collectedCharmIds.add(charmId);
+    }
+    this.unspentBloomCharms = saved?.collectibles?.unspentBloomCharms ?? 0;
+    this.lifetimeBloomCharms = saved?.collectibles?.lifetimeBloomCharms ?? 0;
+    this.unlockFlags.clear();
+    for (const flag of saved?.collectibles?.unlockFlags ?? []) {
+      this.unlockFlags.add(flag);
+    }
   }
 
   private syncNpcStages(): void {
@@ -273,9 +328,15 @@ export class WorldState {
     const npcState = Object.fromEntries(this.npcStages.entries());
 
     this.saveStore.save({
-      version: 1,
+      version: 2,
       regions,
       npcState,
+      collectibles: {
+        collectedCharmIds: [...this.collectedCharmIds],
+        unspentBloomCharms: this.unspentBloomCharms,
+        lifetimeBloomCharms: this.lifetimeBloomCharms,
+        unlockFlags: [...this.unlockFlags],
+      },
     });
   }
 

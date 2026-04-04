@@ -1,38 +1,42 @@
 # Bloombound
 
-Bloombound is an instant-play browser 3D restoration game prototype for the Vibe Coding Game Jam. The current build is a human-reviewable valley prototype: Heart Grove as the hub, four compact surrounding regions, twelve restorative interactions, state-based NPC dialogue, a finale bloom arch, save/load, and portal-aware start and exit behavior.
+Bloombound is an instant-play browser 3D restoration game prototype for the Vibe Coding Game Jam. The current build is a human-reviewable valley prototype with a scalable world-building pass in place: Heart Grove as the hub, four surrounding regions, twelve restorative interactions, a Cinder Meadow vertical slice, persistent Bloom Charms, state-based NPC dialogue, a finale bloom arch, save/load, and portal-aware start and exit behavior.
 
 ## Current Build
 
 - Vite + TypeScript + Three.js runtime with no React in the game loop
 - Third-person movement, dash, jump, mouse-look, and contextual interaction
 - Collision-aware traversal around major landmark props and blockers
+- Shared asset catalog, authored region layout specs, and per-region builder modules for future level growth
 - Color-rich HUD and intro presentation pass with stronger portal/profile theming
 - Optional intro screen for player name and accent color on normal launches
 - Heart Grove hub with a reactive central tree, returning portal support, and finale bloom arch
 - Four Heart Grove region lanterns that visually represent the outer biomes and fully ignite when those regions thrive
 - Healing-driven atmosphere pass that shifts the valley from dim and cloudy toward brighter sky and sun
-- Winding valley routes and guide beacons linking Heart Grove to the four outer regions
+- Wider valley routes, terrain relief, and guide beacons linking Heart Grove to the four outer regions
 - Renderer-level postprocessing for bloom, contrast, saturation, and vignette tuning
 - `@pmndrs/vanilla` atmosphere helpers for volumetric cloud layers, portal sparkles, and portal-surface vistas
+- Hybrid `.glb` + procedural prop pipeline for characters, animals, landmarks, path markers, and collectibles
 - Four compact playable regions:
   - Sunken Garden
   - Cinder Meadow
   - Mosslight Hollow
   - Cloudmill Ridge
 - Twelve restorative tasks total, three in each outer region
+- Cinder Meadow vertical slice with a visible fox cage and a staged two-fox release sequence for `guide_foxes_home`
 - Region vitality and stage transitions: `blighted`, `awakening`, `thriving`
 - Eight NPCs with local dialogue that updates by region state
 - Valley-wide finale unlock when all four outer regions thrive
+- Persistent Bloom Charms: 13 total, saved across reloads, reserved for future unlock gates
 - Portal support:
   - spawn from `?portal=true`
   - optional return portal from `?ref=...`
   - exit portal forwarding params to the jam portal target
   - profile-aware `username`, `color`, `speed`, and `ref` handling with other non-portal params preserved
-- Save data in `localStorage`
+- Save data in `localStorage` with non-destructive version 2 migration for collectibles
 - Procedural Web Audio fallback for ambience and SFX
 - Optional ElevenLabs dialogue and task-FX pass with HUD toggles for direct synth-vs-sample review
-- Reusable `.glb` model pipeline with a generated and optimized hero lantern asset
+- Reusable `.glb` model pipeline with generated and optimized character, fox, cage, path beacon, charm, and lantern assets
 - Jam badge integrated in the HTML shell
 
 ## Repo Layout
@@ -46,25 +50,28 @@ prompts/
   phase-01-bootstrap.md
 src/
   assets/
-  core/
-  render/
-  player/
-  world/
-  entities/
-  content/
   audio/
+  content/
+    layout/
+  core/
+  entities/
+  player/
+  render/
+    regions/
   ui/
   utils/
+  world/
 ```
 
 ## Architecture
 
 - `src/core`: boot, loop timing, input, settings, and event wiring
-- `src/assets`: runtime model loading and reusable imported-asset helpers
-- `src/render`: WebGL renderer, scene assembly, lighting, and bloom reaction VFX
+- `src/assets`: runtime model loading, asset catalog metadata, palette bindings, and reusable imported-asset helpers
+- `src/content/layout`: authored world layout specs, travel routes, relief mounds, landmarks, and Bloom Charm placement
+- `src/render`: WebGL renderer, scene assembly, lighting, bloom reaction VFX, and per-region builders under `src/render/regions`
 - `src/player`: avatar, movement controller, follow camera, and interaction sensor
 - `src/world`: saved progression, vitality thresholds, portal URL logic, and region controllers
-- `src/entities`: NPCs and shared interactable contracts
+- `src/entities`: NPCs, animals, collectibles, and shared interactable contracts
 - `src/content`: local JSON for regions, tasks, and dialogue so gameplay does not depend on external AI
 - `src/audio`: lightweight Web Audio ambience and SFX fallback
 - `src/ui`: HUD, prompts, and dialogue overlay
@@ -118,11 +125,13 @@ Suggested review path:
 1. Start in Heart Grove and confirm movement, mouse-look, and HUD updates.
 2. On a normal launch, confirm the optional intro can set the player name and color.
 3. Restore one full region and verify it visibly changes from blighted to thriving.
-4. Watch the valley atmosphere brighten as more outer regions recover.
-5. Toggle `Voices` and `FX` in the HUD corner to compare ElevenLabs samples against the synth fallback.
-6. Use `Q` to pulse toward the next unfinished task.
-7. Complete all four regions and return to Heart Grove.
-8. Confirm the bloom arch unlocks only after the whole valley is thriving.
+4. In Cinder Meadow, verify the fox cage is visible before completion and that two foxes actually run to the burrow when released.
+5. Gather a Bloom Charm and confirm the HUD counter updates and the collectible stays gone after reload.
+6. Watch the valley atmosphere brighten as more outer regions recover.
+7. Toggle `Voices` and `FX` in the HUD corner to compare ElevenLabs samples against the synth fallback.
+8. Use `Q` to pulse toward the next unfinished task.
+9. Complete all four regions and return to Heart Grove.
+10. Confirm the bloom arch unlocks only after the whole valley is thriving.
 
 There is also a short checklist in [docs/review-guide.md](/Users/john/Developer/Bloombound/docs/review-guide.md).
 

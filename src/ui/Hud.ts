@@ -15,6 +15,7 @@ export interface HudPanelState {
 export class Hud {
   private readonly layer = document.createElement('div');
   private readonly playerLine = document.createElement('div');
+  private readonly charmLine = document.createElement('div');
   private readonly stageChip = document.createElement('div');
   private readonly regionName = document.createElement('div');
   private readonly regionCopy = document.createElement('div');
@@ -47,6 +48,8 @@ export class Hud {
     eyebrowRow.append(eyebrow, this.stageChip);
 
     this.playerLine.className = 'hud-player';
+    this.charmLine.className = 'hud-charm-line';
+    this.charmLine.textContent = 'Bloom Charms 0 / 13';
 
     this.regionName.className = 'hud-region';
     this.regionCopy.className = 'hud-copy';
@@ -62,6 +65,7 @@ export class Hud {
     header.append(
       eyebrowRow,
       this.playerLine,
+      this.charmLine,
       this.regionName,
       this.regionCopy,
       this.progressLabel,
@@ -191,6 +195,10 @@ export class Hud {
   setPlayerInfo(name: string, color: string): void {
     this.layer.style.setProperty('--hud-accent', color);
     this.playerLine.innerHTML = `<span class="hud-player-swatch" style="background:${color}"></span>${name}`;
+  }
+
+  setCharmCount(collected: number, total: number): void {
+    this.charmLine.textContent = `Bloom Charms ${collected} / ${total}`;
   }
 
   updatePanel(state: HudPanelState): void {

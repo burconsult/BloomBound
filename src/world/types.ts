@@ -45,6 +45,12 @@ export interface SaveData {
   version: number;
   regions: Record<string, RegionSaveState>;
   npcState: Record<string, RegionStage>;
+  collectibles?: {
+    collectedCharmIds: string[];
+    unspentBloomCharms: number;
+    lifetimeBloomCharms: number;
+    unlockFlags: string[];
+  };
 }
 
 export interface SettingsData {
@@ -85,4 +91,12 @@ export interface ValleySummary {
   thrivingRegions: number;
   totalRegions: number;
   heartStage: RegionStage;
+}
+
+export interface BloomCharmResult {
+  id: string;
+  accent: string;
+  collected: number;
+  total: number;
+  unspent: number;
 }

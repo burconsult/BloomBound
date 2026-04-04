@@ -22,6 +22,7 @@ import { WorldState } from '../world/WorldState';
 import type { Interactable } from '../entities/Interactable';
 import { ModelLibrary } from '../assets/ModelLibrary';
 import type { RegionStage } from '../world/types';
+import { WORLD_HALF_EXTENT } from '../content/layout/worldLayout';
 
 export class Game {
   private readonly time = new Time();
@@ -36,7 +37,10 @@ export class Game {
   private readonly world = new WorldState(this.events);
   private readonly models = new ModelLibrary();
   private readonly sceneRuntime = createSceneRuntime(this.world, this.portal, this.models);
-  private readonly traversal = new TraversalCollisionSystem(this.sceneRuntime.colliders);
+  private readonly traversal = new TraversalCollisionSystem(
+    this.sceneRuntime.colliders,
+    WORLD_HALF_EXTENT,
+  );
   private readonly bloom = new BloomReactionSystem(this.sceneRuntime.scene);
   private readonly cameraRig: CameraRig;
   private readonly player: PlayerController;
@@ -55,7 +59,8 @@ export class Game {
     this.renderer = new Renderer(root);
     this.renderer.attachScene(this.sceneRuntime.scene);
     this.renderer.setPortalSurfaces(this.sceneRuntime.portalSurfaces);
-    this.models.preloadAll();
+    this.models.preloadShared();
+    this.models.primeRegion('heart_grove');
     this.input = new Input(this.renderer.canvas);
     this.cameraRig = new CameraRig(this.renderer.camera);
     this.player = new PlayerController(
@@ -65,6 +70,8 @@ export class Game {
       ),
       this.portal.getPlayerAccent(),
       this.traversal,
+      this.models,
+      WORLD_HALF_EXTENT,
     );
     this.sceneRuntime.scene.add(this.player.group);
 
@@ -147,6 +154,10 @@ export class Game {
       this.syncNpcStates();
       this.syncRendererMood();
       this.syncAudioWorldState();
+    });
+
+    this.events.on('collectibleCollected', () => {
+      this.syncHud();
     });
 
     this.hud.onToggleMute(() => {
@@ -293,6 +304,8 @@ export class Game {
 
   private syncHud(): void {
     this.hud.updatePanel(this.buildHudPanel());
+    const charmSummary = this.world.getBloomCharmSummary();
+    this.hud.setCharmCount(charmSummary.collected, charmSummary.total);
   }
 
   private syncNpcStates(): void {
@@ -334,12 +347,14 @@ export class Game {
     }
 
     this.activeRegionId = nextRegionId;
+    this.models.primeRegion(nextRegionId);
     this.audio.applyStage(this.world.getRegionStage(nextRegionId));
     this.syncAudioWorldState();
     this.syncHud();
   }
 
   private buildHudPanel(): HudPanelState {
+    const charmSummary = this.world.getBloomCharmSummary();
     if (this.activeRegionId === 'heart_grove') {
       const heart = this.world.getRegionSnapshot('heart_grove');
       const summary = this.world.getValleySummary();
@@ -361,8 +376,8 @@ export class Game {
         stageLabel: heart.stage,
         copy:
           summary.thrivingRegions === summary.totalRegions
-            ? 'The valley is restored. Follow the bloom arch for the review pass or keep wandering through the celebration.'
-            : `Heart Grove brightens as the outer regions recover. ${summary.completedTasks}/${summary.totalTasks} restorative tasks are complete.`,
+            ? `The valley is restored. ${charmSummary.collected}/${charmSummary.total} Bloom Charms are gathered. Follow the bloom arch or inspect the dormant route seal.`
+            : `Heart Grove brightens as the outer regions recover. ${summary.completedTasks}/${summary.totalTasks} restorative tasks are complete, and ${charmSummary.collected}/${charmSummary.total} Bloom Charms have been found.`,
         progressRatio:
           summary.totalTasks === 0 ? 0 : summary.completedTasks / summary.totalTasks,
         progressLabel: `${summary.thrivingRegions}/${summary.totalRegions} regions thriving`,
@@ -417,6 +432,8 @@ export class Game {
     this.portal.setProfile(profile);
     this.player.setAccent(profile.color);
     this.hud.setPlayerInfo(profile.username, profile.color);
+    const charmSummary = this.world.getBloomCharmSummary();
+    this.hud.setCharmCount(charmSummary.collected, charmSummary.total);
   }
 
   private captureRegionStages(): void {
