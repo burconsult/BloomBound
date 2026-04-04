@@ -6,6 +6,7 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 
 - Vite + TypeScript + Three.js runtime with no React in the game loop
 - Third-person movement, dash, jump, mouse-look, and contextual interaction
+- Collision-aware traversal around major landmark props and blockers
 - Optional intro screen for player name and accent color on normal launches
 - Heart Grove hub with a reactive central tree, returning portal support, and finale bloom arch
 - Healing-driven atmosphere pass that shifts the valley from dim and cloudy toward brighter sky and sun

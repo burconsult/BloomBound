@@ -9,6 +9,7 @@ import { createSceneRuntime } from '../render/SceneFactory';
 import { CameraRig } from '../player/CameraRig';
 import { InteractionSensor } from '../player/InteractionSensor';
 import { PlayerController } from '../player/PlayerController';
+import { TraversalCollisionSystem } from '../player/TraversalCollisionSystem';
 import { SettingsStore } from './SettingsStore';
 import { AudioManager } from '../audio/AudioManager';
 import { DialoguePanel } from '../ui/DialoguePanel';
@@ -34,6 +35,7 @@ export class Game {
   private readonly world = new WorldState(this.events);
   private readonly models = new ModelLibrary();
   private readonly sceneRuntime = createSceneRuntime(this.world, this.portal, this.models);
+  private readonly traversal = new TraversalCollisionSystem(this.sceneRuntime.colliders);
   private readonly bloom = new BloomReactionSystem(this.sceneRuntime.scene);
   private readonly cameraRig: CameraRig;
   private readonly player: PlayerController;
@@ -60,6 +62,7 @@ export class Game {
         this.sceneRuntime.portalSpawn,
       ),
       this.portal.getPlayerAccent(),
+      this.traversal,
     );
     this.sceneRuntime.scene.add(this.player.group);
 

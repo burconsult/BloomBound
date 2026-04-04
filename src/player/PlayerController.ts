@@ -1,11 +1,12 @@
-import { Group, MathUtils, Vector3 } from 'three';
+import { Color, Group, MathUtils, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { buildPlayerAvatar } from './PlayerAvatar';
 import type { Input } from '../core/Input';
-import { Color, Mesh, MeshStandardMaterial } from 'three';
+import { TraversalCollisionSystem } from './TraversalCollisionSystem';
 
 const FORWARD = new Vector3();
 const RIGHT = new Vector3();
 const MOVE = new Vector3();
+const DESIRED_OFFSET = new Vector3();
 
 export class PlayerController {
   readonly group: Group;
@@ -14,7 +15,11 @@ export class PlayerController {
   private bobPhase = 0;
   private moveSpeed = 0;
 
-  constructor(spawnPoint: Vector3, accent: string) {
+  constructor(
+    spawnPoint: Vector3,
+    accent: string,
+    private readonly collisionSystem: TraversalCollisionSystem,
+  ) {
     this.group = new Group();
     this.group.position.copy(spawnPoint);
     this.avatar = buildPlayerAvatar(accent);
@@ -63,7 +68,10 @@ export class PlayerController {
     if (hasMoveInput) {
       MOVE.normalize();
       const walkSpeed = input.isDown('ShiftLeft') || input.isDown('ShiftRight') ? 8 : 5.2;
-      this.group.position.addScaledVector(MOVE, walkSpeed * delta);
+      DESIRED_OFFSET.copy(MOVE).multiplyScalar(walkSpeed * delta);
+      this.group.position.copy(
+        this.collisionSystem.move(this.group.position, DESIRED_OFFSET),
+      );
       this.moveSpeed = walkSpeed;
       const facing = Math.atan2(MOVE.x, MOVE.z);
       this.group.rotation.y = MathUtils.lerp(this.group.rotation.y, facing, 0.2);

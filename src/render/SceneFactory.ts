@@ -31,6 +31,7 @@ import {
   collectEmissiveMaterials,
   type ModelLibrary,
 } from '../assets/ModelLibrary';
+import type { TraversalCollider } from '../player/TraversalCollisionSystem';
 
 interface RegionBundle {
   center: Vector3;
@@ -58,6 +59,7 @@ export interface SceneRuntime {
   defaultSpawn: Vector3;
   portalSpawn: Vector3;
   portalSurfaces: Mesh[];
+  colliders: TraversalCollider[];
   applyRegion(regionId: string, snapshot: RegionSnapshot): void;
   getActiveRegionId(position: Vector3): string;
   tick(delta: number, elapsed: number, camera: PerspectiveCamera): void;
@@ -79,6 +81,7 @@ export function createSceneRuntime(
   const lighting = createLighting(scene);
   const interactables: Interactable[] = [];
   const npcs: NPC[] = [];
+  const colliders: TraversalCollider[] = [];
   const bundles = new Map<string, RegionBundle>();
   const tickers: Array<
     (delta: number, elapsed: number, camera: PerspectiveCamera) => void
@@ -97,29 +100,38 @@ export function createSceneRuntime(
   terrain.rotation.x = -Math.PI / 2;
   scene.add(terrain);
 
-  const heart = buildHeartGrove(scene, world, portal, models, interactables, tickers, {
+  const heart = buildHeartGrove(
+    scene,
+    world,
+    portal,
+    models,
+    interactables,
+    tickers,
+    colliders,
+    {
     lighting,
     terrainMaterial,
     cloudMaterials: backdrop.cloudMaterials,
     driftingClouds: backdrop.driftingClouds,
-  });
+    },
+  );
   bundles.set('heart_grove', heart.bundle);
 
   bundles.set(
     'sunken_garden',
-    buildSunkenGarden(scene, world, interactables, tickers),
+    buildSunkenGarden(scene, world, interactables, tickers, colliders),
   );
   bundles.set(
     'cinder_meadow',
-    buildCinderMeadow(scene, world, interactables, tickers),
+    buildCinderMeadow(scene, world, interactables, tickers, colliders),
   );
   bundles.set(
     'mosslight_hollow',
-    buildMosslightHollow(scene, world, interactables, tickers),
+    buildMosslightHollow(scene, world, interactables, tickers, colliders),
   );
   bundles.set(
     'cloudmill_ridge',
-    buildCloudmillRidge(scene, world, interactables, tickers),
+    buildCloudmillRidge(scene, world, interactables, tickers, colliders),
   );
 
   for (const npcDefinition of world.getNpcDefinitions()) {
@@ -140,6 +152,7 @@ export function createSceneRuntime(
     defaultSpawn,
     portalSpawn: heart.portalSpawn,
     portalSurfaces: heart.portalSurfaces,
+    colliders,
     applyRegion(regionId, snapshot) {
       bundles.get(regionId)?.apply(snapshot);
     },
@@ -174,6 +187,7 @@ function buildHeartGrove(
   tickers: Array<
     (delta: number, elapsed: number, camera: PerspectiveCamera) => void
   >,
+  colliders: TraversalCollider[],
   atmosphere: AtmosphereRig,
 ): BuiltHeartGrove {
   const center = new Vector3(0, 0, 0);
@@ -212,6 +226,7 @@ function buildHeartGrove(
   const heartTree = new Group();
   heartTree.add(trunk, canopy);
   scene.add(heartTree);
+  pushCircleCollider(colliders, center.x, center.z, 2.1);
 
   const lanterns: Mesh[] = [];
   const lanternGroup = new Group();
@@ -296,6 +311,7 @@ function buildHeartGrove(
     const prop = createStylizedTree('#6a4a35', tree.leaf, tree.glow, tree.scale);
     prop.position.set(tree.position[0], tree.position[1], tree.position[2]);
     scene.add(prop);
+    pushCircleCollider(colliders, tree.position[0], tree.position[2], 0.72 * tree.scale);
   }
 
   const groveShrubs = [
@@ -322,6 +338,7 @@ function buildHeartGrove(
     const stones = createRockCluster('#72685d', '#56744f', 1.15);
     stones.position.set(x, y, z);
     scene.add(stones);
+    pushCircleCollider(colliders, x, z, 0.92);
   }
 
   const finaleOrbs: Mesh[] = [];
@@ -411,6 +428,12 @@ function buildHeartGrove(
     placement.add(holder);
     heroLanternBodies.push(holder);
     scene.add(placement);
+    pushCircleCollider(
+      colliders,
+      lantern.position[0],
+      lantern.position[2],
+      0.52 * lantern.scale,
+    );
 
     models.swapIn('bloomLantern', holder, (instance) => {
       collectEmissiveMaterials(instance).forEach((material) => {
@@ -603,6 +626,7 @@ function buildSunkenGarden(
   tickers: Array<
     (delta: number, elapsed: number, camera: PerspectiveCamera) => void
   >,
+  colliders: TraversalCollider[],
 ): RegionBundle {
   const center = new Vector3(23, 0, -14);
   const regionGuide = REGION_GUIDES.sunken_garden;
@@ -640,6 +664,7 @@ function buildSunkenGarden(
     column.position.set(23 + offset, 1.4, -18);
     greenhousePieces.push(column);
     scene.add(column);
+    pushCircleCollider(colliders, 23 + offset, -18, 0.54);
   }
   const arch = new Mesh(
     new TorusGeometry(3.5, 0.2, 10, 24, Math.PI),
@@ -663,6 +688,12 @@ function buildSunkenGarden(
     ruin.position.set(fragment.position[0], fragment.position[1], fragment.position[2]);
     ruin.rotation.y = fragment.rotation;
     scene.add(ruin);
+    pushCircleCollider(
+      colliders,
+      fragment.position[0],
+      fragment.position[2],
+      0.7 * fragment.scale,
+    );
   }
 
   const flowerMeshes: Group[] = [];
@@ -732,6 +763,7 @@ function buildSunkenGarden(
   gate.structure.position.y = 0.02;
   gateAnchor.add(gate.structure);
   scene.add(gateAnchor);
+  pushCircleCollider(colliders, 16.5, -13.2, 1.18);
 
   const soilAnchor = createTaskAnchor([24.8, 0, -13.8], '#ffbfd1');
   const soilPatch = new Mesh(
@@ -770,6 +802,7 @@ function buildSunkenGarden(
     cageAnchor.add(bar);
   }
   scene.add(cageAnchor);
+  pushCircleCollider(colliders, 29.3, -13.2, 1.08);
 
   const bees = new Group();
   for (let index = 0; index < 12; index += 1) {
@@ -886,6 +919,7 @@ function buildCinderMeadow(
   tickers: Array<
     (delta: number, elapsed: number, camera: PerspectiveCamera) => void
   >,
+  colliders: TraversalCollider[],
 ): RegionBundle {
   const center = new Vector3(-22, 0, -12);
   const regionGuide = REGION_GUIDES.cinder_meadow;
@@ -929,6 +963,7 @@ function buildCinderMeadow(
     stump.position.set(x, 0, z);
     scene.add(stump);
     charredStumps.push(stump);
+    pushCircleCollider(colliders, x, z, 0.42 * scale + 0.18);
   }
 
   const meadowFlowers: Group[] = [];
@@ -1007,6 +1042,7 @@ function buildCinderMeadow(
     chimeAnchor.add(bell);
   }
   scene.add(chimeAnchor);
+  pushBoxCollider(colliders, -19.8, -12.8, 1.5, 0.72);
 
   const ashAnchor = createTaskAnchor([-24.7, 0, -13.4], '#ffb56c');
   scene.add(ashAnchor);
@@ -1023,6 +1059,7 @@ function buildCinderMeadow(
   burrow.position.y = 0.7;
   foxAnchor.add(burrow);
   scene.add(foxAnchor);
+  pushCircleCollider(colliders, -25.7, -9.5, 1.02);
 
   const foxes = new Group();
   for (let index = 0; index < 3; index += 1) {
@@ -1106,6 +1143,7 @@ function buildMosslightHollow(
   tickers: Array<
     (delta: number, elapsed: number, camera: PerspectiveCamera) => void
   >,
+  colliders: TraversalCollider[],
 ): RegionBundle {
   const center = new Vector3(-18, 0, 18);
   const regionGuide = REGION_GUIDES.mosslight_hollow;
@@ -1163,6 +1201,7 @@ function buildMosslightHollow(
     cluster.position.set(x, 0, z);
     scene.add(cluster);
     lanternMushrooms.push(cluster);
+    pushCircleCollider(colliders, x, z, 0.48 * scale + 0.2);
   }
 
   const hollowTrees = [
@@ -1174,6 +1213,7 @@ function buildMosslightHollow(
     const prop = createStylizedTree('#433328', '#48684d', '#7be8b1', tree.scale);
     prop.position.set(tree.position[0], tree.position[1], tree.position[2]);
     scene.add(prop);
+    pushCircleCollider(colliders, tree.position[0], tree.position[2], 0.72 * tree.scale);
   }
 
   for (const [x, z] of [
@@ -1224,11 +1264,13 @@ function buildMosslightHollow(
   spiritOrb.position.set(0, 1.06, 0);
   cageAnchor.add(spiritOrb);
   scene.add(cageAnchor);
+  pushCircleCollider(colliders, -14.9, 17.1, 1.02);
 
   const whisperAnchor = createTaskAnchor([-18.6, 0, 22.5], '#aef8cf');
   const whisperTree = createHeroWhisperTree('#aef8cf');
   whisperAnchor.add(whisperTree.structure);
   scene.add(whisperAnchor);
+  pushCircleCollider(colliders, -18.6, 22.5, 1.42);
 
   const spores = new Group();
   for (let index = 0; index < 12; index += 1) {
@@ -1330,6 +1372,7 @@ function buildCloudmillRidge(
   tickers: Array<
     (delta: number, elapsed: number, camera: PerspectiveCamera) => void
   >,
+  colliders: TraversalCollider[],
 ): RegionBundle {
   const center = new Vector3(20, 0, 18);
   const regionGuide = REGION_GUIDES.cloudmill_ridge;
@@ -1386,6 +1429,7 @@ function buildCloudmillRidge(
     const prop = createStylizedTree('#5d4c3c', '#7ea3b7', '#dce9ff', tree.scale);
     prop.position.set(tree.position[0], tree.position[1], tree.position[2]);
     scene.add(prop);
+    pushCircleCollider(colliders, tree.position[0], tree.position[2], 0.72 * tree.scale);
   }
 
   for (const [x, z] of [
@@ -1403,6 +1447,7 @@ function buildCloudmillRidge(
   windmill.structure.position.y = 0.02;
   windmillAnchor.add(windmill.structure);
   scene.add(windmillAnchor);
+  pushCircleCollider(colliders, 20.8, 16.2, 1.72);
 
   const ropeAnchor = createTaskAnchor([18, 0, 20.2], '#cce4ff');
   const ropePosts: Mesh[] = [];
@@ -1432,6 +1477,7 @@ function buildCloudmillRidge(
     ropeAnchor.add(plank);
   }
   scene.add(ropeAnchor);
+  pushBoxCollider(colliders, 20.3, 20.2, 2.72, 0.72);
 
   const birdsAnchor = createTaskAnchor([24.6, 0, 18.8], '#d7f1ff');
   scene.add(birdsAnchor);
@@ -2635,6 +2681,38 @@ function createLanternMushroom(
   }
 
   return cluster;
+}
+
+function pushCircleCollider(
+  colliders: TraversalCollider[],
+  x: number,
+  z: number,
+  radius: number,
+): void {
+  colliders.push({
+    kind: 'circle',
+    x,
+    z,
+    radius,
+  });
+}
+
+function pushBoxCollider(
+  colliders: TraversalCollider[],
+  x: number,
+  z: number,
+  halfX: number,
+  halfZ: number,
+  rotation = 0,
+): void {
+  colliders.push({
+    kind: 'box',
+    x,
+    z,
+    halfX,
+    halfZ,
+    rotation,
+  });
 }
 
 function createCloudCluster(
