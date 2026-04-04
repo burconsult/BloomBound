@@ -34,10 +34,12 @@ import {
 import { applyShadowPolicy } from '../assets/PrefabFactory';
 import type { TraversalCollider } from '../player/TraversalCollisionSystem';
 import { BLOOM_CHARMS, REGION_LAYOUTS, WORLD_HALF_EXTENT } from '../content/layout/worldLayout';
+import { createAmbientScenery } from './regions/ambientScenery';
 import { buildCinderMeadowRegion } from './regions/cinderMeadow';
 import { buildShiftedLegacyRegion } from './regions/legacyShift';
 import { plantForestZones } from './regions/forest';
 import { createTerrainRise } from './regions/regionPrimitives';
+import { createTerrainBreakup, createTerrainBreakupPatch } from './regions/terrainBreakup';
 import type { RegionBundle, SceneRuntime } from './regions/types';
 
 interface BuiltHeartGrove {
@@ -80,6 +82,8 @@ export function createSceneRuntime(
     metalness: 0.02,
   });
   const backdrop = createValleyBackdrop(scene, tickers);
+  const terrainBreakup = createTerrainBreakup(scene);
+  const ambientScenery = createAmbientScenery(scene);
 
   const terrain = new Mesh(
     new PlaneGeometry(WORLD_HALF_EXTENT * 2.2, WORLD_HALF_EXTENT * 2.2),
@@ -195,6 +199,8 @@ export function createSceneRuntime(
       return closestId;
     },
     tick(delta, elapsed, camera) {
+      terrainBreakup.tick(elapsed);
+      ambientScenery.tick(delta, elapsed, camera);
       for (const tick of tickers) {
         tick(delta, elapsed, camera);
       }
@@ -343,6 +349,8 @@ function buildHeartGrove(
   const festivalFabricMaterials: MeshStandardMaterial[] = [];
   const festivalLanterns: Mesh[] = [];
   const festivalFlowerBeds: Group[] = [];
+  const groundPatchBaseMaterials: MeshStandardMaterial[] = [];
+  const groundPatchAccentMaterials: MeshStandardMaterial[] = [];
   const routeBlueprints = [
     {
       points: REGION_LAYOUTS.sunken_garden.travelRoute,
@@ -442,6 +450,21 @@ function buildHeartGrove(
     const shrub = createShrubCluster('#6f9158', '#ffcc9e', 0.95);
     shrub.position.set(x, y, z);
     scene.add(shrub);
+  }
+
+  for (const patch of [
+    { position: [-10.8, 0, -4.2], scale: 1.12, rotation: 0.3, baseColor: '#56744f', accentColor: '#ffbfcf', kind: 'petal' as const },
+    { position: [10.9, 0, -4.5], scale: 1.08, rotation: -0.24, baseColor: '#597b53', accentColor: '#8de3d0', kind: 'garden' as const },
+    { position: [-9.8, 0, 4.8], scale: 1.02, rotation: 0.82, baseColor: '#5e7f56', accentColor: '#8ff0b2', kind: 'moss' as const },
+    { position: [10.4, 0, 5.1], scale: 1.06, rotation: -0.72, baseColor: '#5d7d53', accentColor: '#b0d6ff', kind: 'petal' as const },
+  ]) {
+    const terrainPatch = createTerrainBreakupPatch({
+      ...patch,
+      blossomColor: '#fff4df',
+    });
+    scene.add(terrainPatch.group);
+    groundPatchBaseMaterials.push(...terrainPatch.baseMaterials);
+    groundPatchAccentMaterials.push(...terrainPatch.accentMaterials);
   }
 
   const standingStones = [
@@ -848,6 +871,12 @@ function buildHeartGrove(
           const material = lantern.material as MeshStandardMaterial;
           material.emissiveIntensity = 0.28 + ratio * 0.88 + (index % 2) * 0.05;
         });
+        groundPatchBaseMaterials.forEach((material) => {
+          material.color.lerp(new Color('#75915c'), ratio * 0.18);
+        });
+        groundPatchAccentMaterials.forEach((material, index) => {
+          material.emissiveIntensity = 0.08 + ratio * 0.42 + (index % 3) * 0.03;
+        });
         setVisibleFraction(
           festivalFlowerBeds,
           Math.round(festivalFlowerBeds.length * Math.max(0.5, ratio)),
@@ -965,6 +994,8 @@ function buildSunkenGarden(
   const pondTrimMaterials: MeshStandardMaterial[] = [];
   const trellisGlowMaterials: MeshStandardMaterial[] = [];
   const poolFlowerBeds: Group[] = [];
+  const groundPatchBaseMaterials: MeshStandardMaterial[] = [];
+  const groundPatchAccentMaterials: MeshStandardMaterial[] = [];
 
   const greenhousePieces: Mesh[] = [];
   for (const offset of [-3.2, 3.2]) {
@@ -1202,6 +1233,22 @@ function buildSunkenGarden(
     scene.add(rocks);
   }
 
+  for (const patch of [
+    { position: [19.1, 0, -12.2], scale: 1, rotation: 0.34, baseColor: '#62705d', accentColor: '#9ee8da', kind: 'garden' as const },
+    { position: [21.8, 0, -16.8], scale: 0.94, rotation: -0.5, baseColor: '#5f6d5c', accentColor: '#ffbfd1', kind: 'garden' as const },
+    { position: [26.8, 0, -14.3], scale: 1.06, rotation: 0.92, baseColor: '#657462', accentColor: '#8de3d0', kind: 'moss' as const },
+    { position: [28.4, 0, -10.8], scale: 0.88, rotation: -0.18, baseColor: '#5c6859', accentColor: '#dff8f1', kind: 'garden' as const },
+  ]) {
+    const terrainPatch = createTerrainBreakupPatch({
+      ...patch,
+      blossomColor: '#fff5e6',
+      stoneColor: '#7d7365',
+    });
+    scene.add(terrainPatch.group);
+    groundPatchBaseMaterials.push(...terrainPatch.baseMaterials);
+    groundPatchAccentMaterials.push(...terrainPatch.accentMaterials);
+  }
+
   const gateAnchor = createTaskAnchor([16.5, 0, -13.2], '#8de3d0');
   const gate = createHeroIrrigationGate('#8de3d0');
   gate.structure.position.y = 0.02;
@@ -1337,6 +1384,12 @@ function buildSunkenGarden(
       });
       trellisGlowMaterials.forEach((material, index) => {
         material.emissiveIntensity = 0.12 + ratio * 0.64 + (index % 2) * 0.04;
+      });
+      groundPatchBaseMaterials.forEach((material) => {
+        material.color.lerp(new Color('#8ca27b'), ratio * 0.22);
+      });
+      groundPatchAccentMaterials.forEach((material, index) => {
+        material.emissiveIntensity = 0.08 + ratio * 0.46 + (index % 2) * 0.03;
       });
 
       const visibleFlowers = Math.round(flowerMeshes.length * ratio);
@@ -1606,6 +1659,8 @@ function buildMosslightHollow(
   const hollowTrimMaterials: MeshStandardMaterial[] = [];
   const rootGlowMaterials: MeshStandardMaterial[] = [];
   const myceliumBeds: Group[] = [];
+  const groundPatchBaseMaterials: MeshStandardMaterial[] = [];
+  const groundPatchAccentMaterials: MeshStandardMaterial[] = [];
 
   for (const rise of [
     { position: [-22.1, 0, 20.6], scale: [2.1, 0.52, 1.8] as [number, number, number], color: '#355046' },
@@ -1703,6 +1758,22 @@ function buildMosslightHollow(
     const rocks = createRockCluster('#55645e', '#4f815f', 0.94);
     rocks.position.set(x, 0, z);
     scene.add(rocks);
+  }
+
+  for (const patch of [
+    { position: [-22.6, 0, 17.1], scale: 1.02, rotation: 0.44, baseColor: '#425b4f', accentColor: '#8ff0b2', kind: 'moss' as const },
+    { position: [-17.8, 0, 16.1], scale: 0.96, rotation: -0.22, baseColor: '#3f564b', accentColor: '#b7fff0', kind: 'moss' as const },
+    { position: [-15.1, 0, 20.6], scale: 0.9, rotation: 0.86, baseColor: '#445d50', accentColor: '#aef8cf', kind: 'petal' as const },
+    { position: [-19.4, 0, 24.1], scale: 1.06, rotation: -0.74, baseColor: '#3a5147', accentColor: '#8ff0b2', kind: 'moss' as const },
+  ]) {
+    const terrainPatch = createTerrainBreakupPatch({
+      ...patch,
+      blossomColor: '#edfdf2',
+      stoneColor: '#50635d',
+    });
+    scene.add(terrainPatch.group);
+    groundPatchBaseMaterials.push(...terrainPatch.baseMaterials);
+    groundPatchAccentMaterials.push(...terrainPatch.accentMaterials);
   }
 
   for (const arch of [
@@ -1860,6 +1931,12 @@ function buildMosslightHollow(
       rootGlowMaterials.forEach((material, index) => {
         material.emissiveIntensity = 0.08 + ratio * 0.72 + (index % 3) * 0.04;
       });
+      groundPatchBaseMaterials.forEach((material) => {
+        material.color.lerp(new Color('#4c7a59'), ratio * 0.22);
+      });
+      groundPatchAccentMaterials.forEach((material, index) => {
+        material.emissiveIntensity = 0.08 + ratio * 0.56 + (index % 3) * 0.03;
+      });
       mushroomCaps.forEach((cap, index) => {
         const material = cap.material as MeshStandardMaterial;
         material.emissiveIntensity = 0.08 + ratio * 1.05;
@@ -1921,6 +1998,8 @@ function buildCloudmillRidge(
   const pennantMaterials: MeshStandardMaterial[] = [];
   const ridgePennants: Mesh[] = [];
   const ridgeLanterns: Mesh[] = [];
+  const groundPatchBaseMaterials: MeshStandardMaterial[] = [];
+  const groundPatchAccentMaterials: MeshStandardMaterial[] = [];
 
   for (const rise of [
     { position: [17.2, 0, 16.2], scale: [2.4, 0.52, 1.8] as [number, number, number], color: '#597284' },
@@ -2005,6 +2084,22 @@ function buildCloudmillRidge(
     const stones = createRockCluster('#7b8792', '#9cb0b5', 0.88);
     stones.position.set(x, 0, z);
     scene.add(stones);
+  }
+
+  for (const patch of [
+    { position: [18.3, 0, 18.2], scale: 0.96, rotation: 0.36, baseColor: '#748896', accentColor: '#d7f1ff', kind: 'ridge' as const },
+    { position: [21.6, 0, 15.2], scale: 1.02, rotation: -0.28, baseColor: '#6f8390', accentColor: '#b0d6ff', kind: 'ridge' as const },
+    { position: [24.7, 0, 20.8], scale: 1.08, rotation: 0.94, baseColor: '#7a8d9a', accentColor: '#fff0c6', kind: 'ridge' as const },
+    { position: [26.2, 0, 16.4], scale: 0.88, rotation: -0.6, baseColor: '#718490', accentColor: '#d8ecff', kind: 'ridge' as const },
+  ]) {
+    const terrainPatch = createTerrainBreakupPatch({
+      ...patch,
+      blossomColor: '#eef8ff',
+      stoneColor: '#6d7982',
+    });
+    scene.add(terrainPatch.group);
+    groundPatchBaseMaterials.push(...terrainPatch.baseMaterials);
+    groundPatchAccentMaterials.push(...terrainPatch.accentMaterials);
   }
 
   for (const post of [
@@ -2182,6 +2277,12 @@ function buildCloudmillRidge(
       });
       pennantMaterials.forEach((material, index) => {
         material.emissiveIntensity = 0.16 + ratio * 0.56 + (index % 2) * 0.04;
+      });
+      groundPatchBaseMaterials.forEach((material) => {
+        material.color.lerp(new Color('#94b6cf'), ratio * 0.2);
+      });
+      groundPatchAccentMaterials.forEach((material, index) => {
+        material.emissiveIntensity = 0.1 + ratio * 0.46 + (index % 3) * 0.03;
       });
       cloudPuffs.forEach((puff) => {
         const material = puff.material as MeshStandardMaterial;

@@ -32,6 +32,7 @@ import {
   pushCircleCollider,
   setVisibleFraction,
 } from './regionPrimitives';
+import { createTerrainBreakupPatch } from './terrainBreakup';
 
 const FOX_IDLE_OFFSETS = [
   new Vector3(-0.24, 0.28, -0.1),
@@ -105,6 +106,8 @@ export function buildCinderMeadowRegion(
   }
 
   const meadowFlowers: Group[] = [];
+  const groundPatchBaseMaterials: MeshStandardMaterial[] = [];
+  const groundPatchAccentMaterials: MeshStandardMaterial[] = [];
   for (let index = 0; index < 38; index += 1) {
     const tuft = createFlower('#f6c570', '#ffc57b', 0.72 + (index % 5) * 0.08);
     const angle = (index / 38) * Math.PI * 2;
@@ -145,6 +148,22 @@ export function buildCinderMeadowRegion(
     rocks.position.set(x, 0, z);
     stones.push(rocks);
     scene.add(rocks);
+  }
+
+  for (const patch of [
+    { position: [-34.2, 0, -18.6], scale: 1.08, rotation: 0.42, baseColor: '#5f4a43', accentColor: '#f3aa63', kind: 'ash' as const },
+    { position: [-31.1, 0, -13.7], scale: 0.92, rotation: -0.24, baseColor: '#684f45', accentColor: '#ffc57b', kind: 'petal' as const },
+    { position: [-27.2, 0, -20.6], scale: 1.02, rotation: 0.88, baseColor: '#705444', accentColor: '#f6c570', kind: 'ash' as const },
+    { position: [-25.3, 0, -12.1], scale: 0.96, rotation: -0.62, baseColor: '#735748', accentColor: '#ffcf7f', kind: 'petal' as const },
+  ]) {
+    const terrainPatch = createTerrainBreakupPatch({
+      ...patch,
+      blossomColor: '#ffe3b3',
+      stoneColor: '#4a4040',
+    });
+    scene.add(terrainPatch.group);
+    groundPatchBaseMaterials.push(...terrainPatch.baseMaterials);
+    groundPatchAccentMaterials.push(...terrainPatch.accentMaterials);
   }
 
   const pathLanterns: Mesh[] = [];
@@ -354,6 +373,12 @@ export function buildCinderMeadowRegion(
       });
       chimeShrine.emberMaterials.forEach((material) => {
         material.emissiveIntensity = 0.28 + ratio * 0.92;
+      });
+      groundPatchBaseMaterials.forEach((material) => {
+        material.color.lerp(new Color('#8a744f'), ratio * 0.24);
+      });
+      groundPatchAccentMaterials.forEach((material, index) => {
+        material.emissiveIntensity = 0.08 + ratio * 0.52 + (index % 3) * 0.04;
       });
 
       const burrowAccent = (burrowAnchor.children[0] as Mesh).material as MeshStandardMaterial;
