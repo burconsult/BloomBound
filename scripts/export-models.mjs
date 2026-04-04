@@ -47,6 +47,7 @@ const exporter = new GLTFExporter();
 const MODEL_BUILDERS = {
   'bloom-lantern': buildBloomLantern,
   'gardener-base': buildGardenerBase,
+  'player-fairy': buildPlayerFairy,
   'meadow-fox': buildMeadowFox,
   'meadow-cage': buildMeadowCage,
   'path-beacon': buildPathBeacon,
@@ -331,6 +332,148 @@ function buildGardenerBase() {
   const pendant = makeMesh(new THREE.OctahedronGeometry(0.08, 0), accentMaterial.clone(), [0, 0.92, 0.34]);
   pendant.scale.y = 1.25;
   group.add(pendant);
+
+  return group;
+}
+
+function buildPlayerFairy() {
+  const group = new THREE.Group();
+  group.name = 'PlayerFairy';
+
+  const dressMaterial = makeStandardMaterial('dress', {
+    color: '#f7ebff',
+    roughness: 0.58,
+  });
+  const skinMaterial = makeStandardMaterial('skin', {
+    color: '#f8dfc6',
+    roughness: 0.62,
+  });
+  const hairMaterial = makeStandardMaterial('hair', {
+    color: '#f2b9d9',
+    roughness: 0.66,
+  });
+  const bootMaterial = makeStandardMaterial('boots', {
+    color: '#8b7b98',
+    roughness: 0.8,
+  });
+  const accentMaterial = makeSlotMaterial('accent', {
+    color: '#8de3d0',
+    emissive: new THREE.Color('#8de3d0'),
+    emissiveIntensity: 0.26,
+    roughness: 0.26,
+  });
+  const glowMaterial = makeSlotMaterial('glow', {
+    color: '#f5fdff',
+    emissive: new THREE.Color('#8de3d0'),
+    emissiveIntensity: 0.8,
+    transparent: true,
+    opacity: 0.86,
+    roughness: 0.12,
+  });
+
+  const torso = makeMesh(new THREE.CylinderGeometry(0.28, 0.34, 0.76, 8), dressMaterial, [0, 1, 0]);
+  torso.scale.z = 0.82;
+  group.add(torso);
+
+  const waist = makeMesh(new THREE.TorusGeometry(0.24, 0.03, 8, 18), accentMaterial, [0, 0.72, 0], [Math.PI / 2, 0, 0]);
+  group.add(waist);
+
+  const skirt = new THREE.Group();
+  skirt.name = 'fairy-skirt';
+  skirt.position.set(0, 0.58, 0);
+  const skirtCone = makeMesh(new THREE.ConeGeometry(0.46, 0.72, 6), dressMaterial.clone(), [0, 0, 0]);
+  skirtCone.scale.set(1, 0.92, 0.84);
+  const petalFront = makeMesh(new THREE.SphereGeometry(0.12, 8, 8), accentMaterial.clone(), [0, -0.14, 0.28]);
+  petalFront.scale.set(0.8, 0.26, 1.5);
+  const petalLeft = petalFront.clone();
+  petalLeft.position.set(-0.2, -0.12, 0.1);
+  petalLeft.rotation.y = -0.8;
+  const petalRight = petalFront.clone();
+  petalRight.position.set(0.2, -0.12, 0.1);
+  petalRight.rotation.y = 0.8;
+  skirt.add(skirtCone, petalFront, petalLeft, petalRight);
+  group.add(skirt);
+
+  const shoulderLeft = makeMesh(new THREE.SphereGeometry(0.08, 8, 8), dressMaterial.clone(), [-0.24, 1.12, 0]);
+  shoulderLeft.scale.set(1.2, 0.75, 1);
+  const shoulderRight = shoulderLeft.clone();
+  shoulderRight.position.x = 0.24;
+  group.add(shoulderLeft, shoulderRight);
+
+  for (const x of [-0.28, 0.28]) {
+    const arm = makeMesh(new THREE.CylinderGeometry(0.055, 0.06, 0.56, 8), skinMaterial, [x, 0.92, 0.05]);
+    arm.rotation.z = x < 0 ? 0.34 : -0.34;
+    group.add(arm);
+
+    const sleeve = makeMesh(new THREE.SphereGeometry(0.08, 8, 8), accentMaterial.clone(), [x * 0.9, 1.08, 0.02]);
+    sleeve.scale.set(1.2, 0.7, 1);
+    group.add(sleeve);
+
+    const hand = makeMesh(new THREE.SphereGeometry(0.06, 8, 8), skinMaterial.clone(), [x + (x < 0 ? -0.1 : 0.1), 0.65, 0.1]);
+    hand.scale.set(0.9, 1.1, 0.82);
+    group.add(hand);
+  }
+
+  for (const x of [-0.11, 0.11]) {
+    const leg = makeMesh(new THREE.CylinderGeometry(0.075, 0.08, 0.54, 8), skinMaterial.clone(), [x, 0.2, 0.05]);
+    group.add(leg);
+
+    const boot = makeMesh(new THREE.BoxGeometry(0.14, 0.12, 0.24), bootMaterial, [x, -0.02, 0.15]);
+    boot.rotation.x = -0.12;
+    group.add(boot);
+  }
+
+  const head = new THREE.Group();
+  head.name = 'fairy-head';
+  head.position.set(0, 1.56, 0.04);
+  const face = makeMesh(new THREE.SphereGeometry(0.28, 10, 10), skinMaterial, [0, 0, 0]);
+  face.scale.set(1.02, 1.08, 0.96);
+  const fringe = makeMesh(new THREE.SphereGeometry(0.23, 8, 8), hairMaterial, [0, 0.14, 0.04]);
+  fringe.scale.set(1.16, 0.6, 1.04);
+  const bunLeft = makeMesh(new THREE.SphereGeometry(0.07, 8, 8), hairMaterial.clone(), [-0.18, 0.08, -0.12]);
+  const bunRight = bunLeft.clone();
+  bunRight.position.x = 0.18;
+  const crown = makeMesh(new THREE.TorusGeometry(0.16, 0.02, 8, 18), accentMaterial.clone(), [0, 0.28, 0], [Math.PI / 2, 0, 0]);
+  const crownGem = makeMesh(new THREE.OctahedronGeometry(0.05, 0), glowMaterial.clone(), [0, 0.28, 0.16]);
+  crownGem.scale.y = 1.4;
+  head.add(face, fringe, bunLeft, bunRight, crown, crownGem);
+  group.add(head);
+
+  const wingLeft = new THREE.Group();
+  wingLeft.name = 'fairy-wing-left';
+  wingLeft.position.set(-0.22, 1.08, -0.16);
+  wingLeft.rotation.y = -0.2;
+  const wingLeftMesh = makeMesh(new THREE.BoxGeometry(0.02, 0.5, 0.34), glowMaterial, [0, 0.06, -0.02], [0.24, 0, 0.24]);
+  wingLeftMesh.scale.set(1, 1, 1.08);
+  const wingLeftTop = makeMesh(new THREE.BoxGeometry(0.02, 0.34, 0.22), glowMaterial.clone(), [0.02, 0.26, 0.02], [0.36, 0, 0.34]);
+  wingLeft.add(wingLeftMesh, wingLeftTop);
+
+  const wingRight = new THREE.Group();
+  wingRight.name = 'fairy-wing-right';
+  wingRight.position.set(0.22, 1.08, -0.16);
+  wingRight.rotation.y = 0.2;
+  const wingRightMesh = makeMesh(new THREE.BoxGeometry(0.02, 0.5, 0.34), glowMaterial.clone(), [0, 0.06, -0.02], [0.24, 0, -0.24]);
+  wingRightMesh.scale.set(1, 1, 1.08);
+  const wingRightTop = makeMesh(new THREE.BoxGeometry(0.02, 0.34, 0.22), glowMaterial.clone(), [-0.02, 0.26, 0.02], [0.36, 0, -0.34]);
+  wingRight.add(wingRightMesh, wingRightTop);
+  group.add(wingLeft, wingRight);
+
+  const glow = new THREE.Group();
+  glow.name = 'fairy-glow';
+  glow.position.set(0, 1.14, 0.28);
+  const glowOrb = makeMesh(new THREE.SphereGeometry(0.08, 8, 8), glowMaterial.clone(), [0, 0, 0]);
+  const glowRing = makeMesh(new THREE.TorusGeometry(0.14, 0.018, 8, 18), accentMaterial.clone(), [0, 0, 0], [Math.PI / 2, 0, 0]);
+  glow.add(glowOrb, glowRing);
+  group.add(glow);
+
+  for (const [x, y, z] of [
+    [-0.18, 1.24, 0.28],
+    [0.2, 1.08, 0.22],
+    [0.12, 1.36, 0.12],
+  ]) {
+    const mote = makeMesh(new THREE.SphereGeometry(0.03, 6, 6), glowMaterial.clone(), [x, y, z]);
+    group.add(mote);
+  }
 
   return group;
 }

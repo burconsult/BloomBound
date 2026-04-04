@@ -12,7 +12,6 @@ const DESIRED_OFFSET = new Vector3();
 
 export class PlayerController {
   readonly group: Group;
-  private readonly avatar: Group;
   private readonly avatarVisual: GardenerCharacterVisual;
   private verticalVelocity = 0;
   private bobPhase = 0;
@@ -22,6 +21,7 @@ export class PlayerController {
   private jumpedThisFrame = false;
   private landedThisFrame = false;
   private sprintBurstThisFrame = false;
+  private elapsed = 0;
 
   constructor(
     spawnPoint: Vector3,
@@ -33,8 +33,7 @@ export class PlayerController {
     this.group = new Group();
     this.group.position.copy(spawnPoint);
     this.avatarVisual = buildPlayerAvatar(accent, models);
-    this.avatar = this.avatarVisual.group;
-    this.group.add(this.avatar);
+    this.group.add(this.avatarVisual.group);
   }
 
   get position(): Vector3 {
@@ -76,6 +75,7 @@ export class PlayerController {
   }
 
   update(delta: number, input: Input, cameraYaw: number): void {
+    this.elapsed += delta;
     this.jumpedThisFrame = false;
     this.landedThisFrame = false;
     this.sprintBurstThisFrame = false;
@@ -150,6 +150,12 @@ export class PlayerController {
     );
 
     const bodyBob = hasMoveInput ? Math.sin(this.bobPhase) * 0.04 : 0;
-    this.avatar.position.y = bodyBob;
+    this.avatarVisual.updateMotion(
+      this.elapsed,
+      hasMoveInput ? (this.sprinting ? 1 : 0.68) : 0,
+      this.grounded,
+      this.sprinting,
+    );
+    this.avatarVisual.group.position.y += bodyBob * 0.18;
   }
 }

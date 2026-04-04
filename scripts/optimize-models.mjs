@@ -8,6 +8,7 @@ const execFileAsync = promisify(execFile);
 const MODEL_NAMES = [
   'bloom-lantern',
   'gardener-base',
+  'player-fairy',
   'meadow-fox',
   'meadow-cage',
   'path-beacon',

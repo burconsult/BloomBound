@@ -31,6 +31,16 @@ export const MODEL_CATALOG = {
     receiveShadow: true,
     paletteSlots: ['accent'],
   },
+  playerFairy: {
+    path: '/models/player-fairy.glb',
+    category: 'character',
+    preload: 'shared',
+    defaultScale: 1,
+    footprintRadius: 0.38,
+    castShadow: true,
+    receiveShadow: true,
+    paletteSlots: ['accent', 'glow'],
+  },
   meadowFox: {
     path: '/models/meadow-fox.glb',
     category: 'animal',
