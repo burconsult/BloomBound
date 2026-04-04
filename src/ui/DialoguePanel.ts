@@ -1,6 +1,7 @@
 export class DialoguePanel {
   private readonly panel = document.createElement('section');
   private readonly speaker = document.createElement('div');
+  private readonly subtitle = document.createElement('div');
   private readonly line = document.createElement('div');
   private hideTimer = 0;
   private activeSpeakerId: string | null = null;
@@ -11,19 +12,22 @@ export class DialoguePanel {
     this.panel.setAttribute('aria-live', 'polite');
     this.panel.setAttribute('aria-atomic', 'true');
     this.speaker.className = 'dialogue-speaker';
+    this.subtitle.className = 'dialogue-subtitle';
     this.line.className = 'dialogue-line';
-    this.panel.append(this.speaker, this.line);
+    this.panel.append(this.speaker, this.subtitle, this.line);
     parent.appendChild(this.panel);
   }
 
   show(
     speaker: string,
     line: string,
-    options?: { speakerId?: string; accent?: string },
+    options?: { speakerId?: string; accent?: string; subtitle?: string },
   ): void {
     this.activeSpeakerId = options?.speakerId ?? null;
     this.panel.style.setProperty('--dialogue-accent', options?.accent ?? '#f3d08b');
     this.speaker.textContent = speaker;
+    this.subtitle.textContent = options?.subtitle ?? '';
+    this.subtitle.style.display = options?.subtitle ? 'block' : 'none';
     this.line.textContent = line;
     this.panel.classList.remove('is-hidden');
     window.clearTimeout(this.hideTimer);

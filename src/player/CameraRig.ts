@@ -3,12 +3,16 @@ import type { LookDelta } from '../core/Input';
 
 const CAMERA_OFFSET = new Vector3();
 const LOOK_TARGET = new Vector3();
+const FOCUS_POINT = new Vector3();
+const BLENDED_TARGET = new Vector3();
 
 export class CameraRig {
   yaw = Math.PI;
   pitch = -0.34;
   private readonly distance = 7.2;
   private readonly height = 2.6;
+  private conversationFocus: Vector3 | null = null;
+  private focusStrength = 0;
 
   constructor(private readonly camera: PerspectiveCamera) {}
 
@@ -21,11 +25,23 @@ export class CameraRig {
     this.pitch = MathUtils.clamp(this.pitch - delta.y * 0.0016, -1.1, -0.12);
   }
 
+  setConversationFocus(target: Vector3 | null): void {
+    this.conversationFocus = target ? target.clone() : null;
+  }
+
   update(targetPosition: Vector3): void {
+    this.focusStrength = MathUtils.lerp(
+      this.focusStrength,
+      this.conversationFocus ? 1 : 0,
+      0.08,
+    );
+    const activeDistance = MathUtils.lerp(this.distance, this.distance - 0.7, this.focusStrength);
+    const activeHeight = MathUtils.lerp(this.height, this.height + 0.18, this.focusStrength);
+
     CAMERA_OFFSET.set(
-      Math.sin(this.yaw) * Math.cos(this.pitch) * this.distance,
-      this.height + Math.sin(-this.pitch) * this.distance * 0.55,
-      Math.cos(this.yaw) * Math.cos(this.pitch) * this.distance,
+      Math.sin(this.yaw) * Math.cos(this.pitch) * activeDistance,
+      activeHeight + Math.sin(-this.pitch) * activeDistance * 0.55,
+      Math.cos(this.yaw) * Math.cos(this.pitch) * activeDistance,
     );
 
     this.camera.position.lerp(
@@ -35,6 +51,14 @@ export class CameraRig {
 
     LOOK_TARGET.copy(targetPosition);
     LOOK_TARGET.y += 1.5;
+    if (this.conversationFocus) {
+      FOCUS_POINT.copy(this.conversationFocus);
+      FOCUS_POINT.y += 1.3;
+      BLENDED_TARGET.copy(LOOK_TARGET).lerp(FOCUS_POINT, 0.28 * this.focusStrength);
+      this.camera.lookAt(BLENDED_TARGET);
+      return;
+    }
+
     this.camera.lookAt(LOOK_TARGET);
   }
 }

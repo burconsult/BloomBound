@@ -711,6 +711,21 @@ function addFerrinProps(
   crest.position.set(-0.46, 1.18, 0.24);
   crest.scale.set(1.1, 0.5, 1.2);
   group.add(crest);
+
+  const apron = new Mesh(new CylinderGeometry(0.22, 0.34, 0.62, 8), accentMaterial.clone());
+  apron.position.set(0, 0.7, 0.24);
+  apron.scale.set(1.1, 1, 0.46);
+  group.add(apron);
+
+  for (const [x, z] of [
+    [-0.28, 1.98],
+    [0.3, 1.94],
+  ]) {
+    const reed = new Mesh(new BoxGeometry(0.06, 0.42, 0.08), hairMaterial.clone());
+    reed.position.set(x, 1.62, z * 0.1);
+    reed.rotation.z = x < 0 ? 0.26 : -0.22;
+    group.add(reed);
+  }
 }
 
 function addEmberProps(
@@ -738,6 +753,21 @@ function addEmberProps(
   bell.position.set(0.24, 0.88, 0.18);
   bell.scale.set(0.9, 1.2, 0.9);
   group.add(bell);
+
+  const shawl = new Mesh(new ConeGeometry(0.38, 0.68, 5), accentMaterial.clone());
+  shawl.position.set(0, 1.16, -0.1);
+  shawl.scale.set(1, 0.88, 0.5);
+  group.add(shawl);
+
+  for (const [x, y, z] of [
+    [-0.34, 0.94, -0.08],
+    [0.34, 1.02, -0.06],
+  ]) {
+    const flamePetal = new Mesh(new SphereGeometry(0.12, 8, 8), glowMaterial.clone());
+    flamePetal.position.set(x, y, z);
+    flamePetal.scale.set(0.7, 1.6, 0.6);
+    group.add(flamePetal);
+  }
 }
 
 function addLumenProps(
@@ -765,6 +795,22 @@ function addLumenProps(
   lantern.position.set(-0.3, 0.94, 0.18);
   lantern.scale.set(0.92, 1.24, 0.92);
   group.add(lantern);
+
+  const mantle = new Mesh(new SphereGeometry(0.32, 12, 12), accentMaterial.clone());
+  mantle.position.set(0, 1.1, -0.12);
+  mantle.scale.set(1.12, 0.74, 0.52);
+  group.add(mantle);
+
+  for (const [x, y, z] of [
+    [-0.22, 1.02, -0.2],
+    [0.2, 1.08, -0.18],
+    [0.02, 0.88, -0.24],
+  ]) {
+    const mooncap = new Mesh(new SphereGeometry(0.09, 8, 8), hairMaterial.clone());
+    mooncap.position.set(x, y, z);
+    mooncap.scale.set(1.2, 0.42, 1);
+    group.add(mooncap);
+  }
 }
 
 function addTaviProps(
@@ -786,6 +832,16 @@ function addTaviProps(
   glider.position.set(0, 1.36, -0.16);
   glider.rotation.x = Math.PI / 2;
   group.add(glider);
+
+  const sail = new Mesh(new BoxGeometry(0.06, 0.72, 0.44), accentMaterial.clone());
+  sail.position.set(-0.38, 1.2, -0.14);
+  sail.rotation.z = 0.3;
+  group.add(sail);
+
+  const tail = new Mesh(new BoxGeometry(0.05, 0.64, 0.24), accentMaterial.clone());
+  tail.position.set(0.3, 0.86, -0.12);
+  tail.rotation.z = -0.24;
+  group.add(tail);
 }
 
 function addJuniperProps(
@@ -807,6 +863,21 @@ function addJuniperProps(
   petal.position.set(-0.26, 0.96, 0.22);
   petal.scale.set(1.5, 0.4, 1);
   group.add(petal);
+
+  const overskirt = new Mesh(new ConeGeometry(0.34, 0.56, 6), accentMaterial.clone());
+  overskirt.position.set(0, 0.58, 0.06);
+  overskirt.scale.set(1, 0.84, 0.82);
+  group.add(overskirt);
+
+  for (const [x, y, z] of [
+    [-0.18, 1.9, 0.08],
+    [0.16, 1.88, 0.1],
+  ]) {
+    const bloom = new Mesh(new SphereGeometry(0.08, 8, 8), glowMaterial.clone());
+    bloom.position.set(x, y, z);
+    bloom.scale.set(1.3, 0.4, 1);
+    group.add(bloom);
+  }
 }
 
 function addRowanProps(
@@ -829,6 +900,17 @@ function addRowanProps(
   compass.position.set(0.2, 1.04, 0.24);
   compass.rotation.x = Math.PI / 2;
   group.add(compass);
+
+  const mapCape = new Mesh(new BoxGeometry(0.48, 0.62, 0.06), accentMaterial.clone());
+  mapCape.position.set(-0.04, 1.06, -0.18);
+  mapCape.rotation.x = 0.16;
+  mapCape.rotation.z = -0.08;
+  group.add(mapCape);
+
+  const tuft = new Mesh(new SphereGeometry(0.07, 8, 8), hairMaterial.clone());
+  tuft.position.set(0.18, 1.66, -0.14);
+  tuft.scale.set(0.8, 1.4, 0.8);
+  group.add(tuft);
 }
 
 function addMiraProps(
@@ -852,6 +934,17 @@ function addMiraProps(
     ribbon.rotation.z = x < 0 ? 0.24 : -0.22;
     group.add(ribbon);
   }
+
+  const ribbonCape = new Mesh(new TorusGeometry(0.34, 0.05, 10, 20), accentMaterial.clone());
+  ribbonCape.position.set(0, 1.02, -0.06);
+  ribbonCape.rotation.x = Math.PI / 2;
+  ribbonCape.scale.set(1.08, 1, 0.64);
+  group.add(ribbonCape);
+
+  const spool = new Mesh(new CylinderGeometry(0.06, 0.06, 0.26, 8), glowMaterial.clone());
+  spool.position.set(-0.34, 0.88, 0.16);
+  spool.rotation.z = 0.22;
+  group.add(spool);
 }
 
 function addSableProps(
@@ -872,6 +965,16 @@ function addSableProps(
   keyRing.position.set(0.42, 1.18, 0.16);
   keyRing.rotation.x = Math.PI / 2;
   group.add(keyRing);
+
+  const mantle = new Mesh(new SphereGeometry(0.34, 12, 12), accentMaterial.clone());
+  mantle.position.set(0, 1.14, -0.12);
+  mantle.scale.set(1, 0.7, 0.48);
+  group.add(mantle);
+
+  const archHalo = new Mesh(new TorusGeometry(0.24, 0.022, 8, 18), glowMaterial.clone());
+  archHalo.position.set(0, 1.96, -0.04);
+  archHalo.rotation.x = Math.PI / 2;
+  group.add(archHalo);
 }
 
 function collectCharacterMaterials(root: Object3D): CharacterMaterialBundle {

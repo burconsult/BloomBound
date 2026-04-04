@@ -1,3 +1,4 @@
+import { Vector3 } from 'three';
 import { EventBus } from './EventBus';
 import { Input } from './Input';
 import { ProfileStore, type PlayerProfile } from './ProfileStore';
@@ -23,6 +24,7 @@ import type { Interactable } from '../entities/Interactable';
 import { ModelLibrary } from '../assets/ModelLibrary';
 import type { RegionStage } from '../world/types';
 import { WORLD_HALF_EXTENT } from '../content/layout/worldLayout';
+import { NPC } from '../entities/NPC';
 
 export class Game {
   private readonly time = new Time();
@@ -264,7 +266,6 @@ export class Game {
     const look = this.input.consumeLookDelta();
     this.cameraRig.applyLook(look, this.input.isPointerLocked);
     this.player.update(this.time.delta, this.input, this.cameraRig.yaw);
-    this.cameraRig.update(this.player.position);
     this.updateActiveRegion();
     this.audio.updateMovement(
       this.time.delta,
@@ -291,6 +292,10 @@ export class Game {
       this.sceneRuntime.interactables,
       this.world,
     );
+
+    const focusTarget = this.resolveConversationFocus();
+    this.cameraRig.setConversationFocus(focusTarget);
+    this.cameraRig.update(this.player.position);
 
     this.hud.setPrompt(
       this.currentInteractable?.getPrompt(this.world) ??
@@ -442,6 +447,22 @@ export class Game {
     for (const regionId of this.world.getOuterRegionIds()) {
       this.knownRegionStages.set(regionId, this.world.getRegionStage(regionId));
     }
+  }
+
+  private resolveConversationFocus(): Vector3 | null {
+    const activeSpeakerId = this.dialogue.getActiveSpeakerId();
+    if (activeSpeakerId) {
+      const speaker = this.sceneRuntime.npcs.find((npc) => npc.id === activeSpeakerId);
+      if (speaker) {
+        return speaker.object.position;
+      }
+    }
+
+    if (this.currentInteractable instanceof NPC) {
+      return this.currentInteractable.object.position;
+    }
+
+    return null;
   }
 
   destroy(): void {

@@ -397,6 +397,7 @@ export function buildCinderMeadowRegion(
         context.dialogue.show(npc.displayName, line, {
           speakerId: regionGuide,
           accent: npc.accent,
+          subtitle: npc.title ?? npc.role,
         });
         context.audio.playDialogueLine(regionGuide, line);
         context.hud.setToast('The meadow cage opened and two foxes raced home.');
@@ -443,6 +444,7 @@ function createStandardTaskInteractable(
       context.dialogue.show(npc.displayName, line, {
         speakerId: guideNpcId,
         accent: npc.accent,
+        subtitle: npc.title ?? npc.role,
       });
       context.audio.playDialogueLine(guideNpcId, line);
       context.hud.setToast(options.toast);

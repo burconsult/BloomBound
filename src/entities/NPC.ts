@@ -58,6 +58,7 @@ export class NPC implements Interactable {
     context.dialogue.show(this.definition.displayName, line, {
       speakerId: this.id,
       accent: this.definition.accent,
+      subtitle: this.definition.title ?? this.definition.role,
     });
     this.setSpeaking(true);
     context.audio.playDialogueLine(this.id, line);

@@ -501,8 +501,16 @@ canvas {
   text-shadow: 0 0 14px color-mix(in srgb, var(--dialogue-accent) 22%, transparent);
 }
 
+.dialogue-subtitle {
+  margin-top: 4px;
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(210, 234, 240, 0.68);
+}
+
 .dialogue-line {
-  margin-top: 10px;
+  margin-top: 9px;
   line-height: 1.72;
   font-size: 1rem;
   color: rgba(250, 247, 238, 0.92);

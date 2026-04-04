@@ -4531,6 +4531,7 @@ function createTaskInteractable(
         {
           speakerId: guideNpcId,
           accent: npc.accent,
+          subtitle: npc.title ?? npc.role,
         },
       );
       context.audio.playDialogueLine(guideNpcId, line);
