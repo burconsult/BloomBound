@@ -14,6 +14,11 @@ export class PlayerController {
   private verticalVelocity = 0;
   private bobPhase = 0;
   private moveSpeed = 0;
+  private grounded = true;
+  private sprinting = false;
+  private jumpedThisFrame = false;
+  private landedThisFrame = false;
+  private sprintBurstThisFrame = false;
 
   constructor(
     spawnPoint: Vector3,
@@ -34,6 +39,32 @@ export class PlayerController {
     return this.moveSpeed;
   }
 
+  get isGrounded(): boolean {
+    return this.grounded;
+  }
+
+  get isSprinting(): boolean {
+    return this.sprinting;
+  }
+
+  consumeJumpedThisFrame(): boolean {
+    const value = this.jumpedThisFrame;
+    this.jumpedThisFrame = false;
+    return value;
+  }
+
+  consumeLandedThisFrame(): boolean {
+    const value = this.landedThisFrame;
+    this.landedThisFrame = false;
+    return value;
+  }
+
+  consumeSprintBurstThisFrame(): boolean {
+    const value = this.sprintBurstThisFrame;
+    this.sprintBurstThisFrame = false;
+    return value;
+  }
+
   setAccent(accent: string): void {
     this.avatar.traverse((child) => {
       if (child.name !== 'player-accent' || !(child instanceof Mesh)) {
@@ -47,6 +78,10 @@ export class PlayerController {
   }
 
   update(delta: number, input: Input, cameraYaw: number): void {
+    this.jumpedThisFrame = false;
+    this.landedThisFrame = false;
+    this.sprintBurstThisFrame = false;
+
     FORWARD.set(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
     RIGHT.set(FORWARD.z, 0, -FORWARD.x);
     MOVE.set(0, 0, 0);
@@ -68,6 +103,11 @@ export class PlayerController {
     if (hasMoveInput) {
       MOVE.normalize();
       const walkSpeed = input.isDown('ShiftLeft') || input.isDown('ShiftRight') ? 8 : 5.2;
+      const nextSprinting = walkSpeed > 6.5;
+      if (nextSprinting && !this.sprinting) {
+        this.sprintBurstThisFrame = true;
+      }
+      this.sprinting = nextSprinting;
       DESIRED_OFFSET.copy(MOVE).multiplyScalar(walkSpeed * delta);
       this.group.position.copy(
         this.collisionSystem.move(this.group.position, DESIRED_OFFSET),
@@ -78,20 +118,28 @@ export class PlayerController {
       this.bobPhase += delta * 8;
     } else {
       this.moveSpeed = 0;
+      this.sprinting = false;
     }
 
-    const grounded = this.group.position.y <= 1.1;
-    if (grounded) {
+    const wasGrounded = this.grounded;
+    this.grounded = this.group.position.y <= 1.1;
+    if (this.grounded) {
       this.group.position.y = 1.1;
       this.verticalVelocity = Math.max(this.verticalVelocity, 0);
       if (input.isDown('Space')) {
         this.verticalVelocity = 4.8;
+        this.grounded = false;
+        this.jumpedThisFrame = true;
       }
     } else {
       this.verticalVelocity -= 12 * delta;
     }
 
     this.group.position.y += this.verticalVelocity * delta;
+    if (!wasGrounded && this.group.position.y <= 1.1) {
+      this.landedThisFrame = true;
+      this.grounded = true;
+    }
     this.group.position.x = MathUtils.clamp(this.group.position.x, -31, 31);
     this.group.position.z = MathUtils.clamp(this.group.position.z, -31, 31);
 

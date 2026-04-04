@@ -24,6 +24,7 @@ export class Hud {
   private readonly prompt = document.createElement('div');
   private readonly portalCopy = document.createElement('div');
   private readonly toastLine = document.createElement('div');
+  private readonly musicButton = document.createElement('button');
   private readonly voiceButton = document.createElement('button');
   private readonly fxButton = document.createElement('button');
   private readonly muteButton = document.createElement('button');
@@ -74,7 +75,7 @@ export class Hud {
     corner.innerHTML = `
       <div class="hud-title">Pathfinder Kit</div>
       <div class="hud-corner-copy">
-        The valley responds to motion and color. Follow the routes, listen for glow cues, use your pulse when the next task is unclear, and flip AI Voice+FX to compare the experimental sample pass against the synth fallback.
+        The valley responds to motion, color, and sound. Follow the routes, listen for glow cues, use your pulse when the next task is unclear, and compare layered music, voices, and FX without leaving the scene.
       </div>
       <div class="hud-controls-grid">
         <span class="hud-control-chip">WASD Move</span>
@@ -90,15 +91,35 @@ export class Hud {
     this.portalCopy.textContent = portal.fromPortal
       ? `Portal arrival detected for ${portal.username}.`
       : 'Review build: Heart Grove and all four outer regions are playable now.';
+    this.portalCopy.setAttribute('role', 'note');
 
     const buttons = document.createElement('div');
     buttons.className = 'hud-buttons';
+    buttons.setAttribute('role', 'group');
+    buttons.setAttribute('aria-label', 'Audio and save controls');
 
+    this.musicButton.type = 'button';
+    this.musicButton.className = 'hud-toggle-button';
+    this.musicButton.setAttribute('aria-label', 'Toggle adaptive background music and ambience');
+    this.musicButton.textContent = 'Music: On';
     this.voiceButton.textContent = 'Voices: Synth';
+    this.voiceButton.type = 'button';
+    this.voiceButton.className = 'hud-toggle-button';
+    this.voiceButton.setAttribute('aria-label', 'Toggle experimental dialogue voices');
     this.fxButton.textContent = 'FX: Synth';
+    this.fxButton.type = 'button';
+    this.fxButton.className = 'hud-toggle-button';
+    this.fxButton.setAttribute('aria-label', 'Toggle experimental sound effects');
     this.muteButton.textContent = 'Mute';
+    this.muteButton.type = 'button';
+    this.muteButton.className = 'hud-utility-button';
+    this.muteButton.setAttribute('aria-label', 'Mute or unmute all audio');
     this.resetButton.textContent = 'Reset Save';
+    this.resetButton.type = 'button';
+    this.resetButton.className = 'hud-reset-button';
+    this.resetButton.setAttribute('aria-label', 'Reset local save progress');
     buttons.append(
+      this.musicButton,
       this.voiceButton,
       this.fxButton,
       this.muteButton,
@@ -107,6 +128,12 @@ export class Hud {
     corner.append(this.portalCopy, buttons);
 
     this.prompt.className = 'hud-card hud-prompt is-hidden';
+    this.prompt.setAttribute('role', 'status');
+    this.prompt.setAttribute('aria-live', 'polite');
+    this.prompt.setAttribute('aria-atomic', 'true');
+
+    this.toastLine.setAttribute('role', 'status');
+    this.toastLine.setAttribute('aria-live', 'polite');
 
     this.layer.append(header, corner, this.prompt);
     parent.appendChild(this.layer);
@@ -114,6 +141,10 @@ export class Hud {
 
   onToggleMute(handler: () => void): void {
     this.muteButton.addEventListener('click', handler);
+  }
+
+  onToggleMusic(handler: () => void): void {
+    this.musicButton.addEventListener('click', handler);
   }
 
   onToggleExperimentalVoice(handler: () => void): void {
@@ -130,14 +161,31 @@ export class Hud {
 
   setMuted(muted: boolean): void {
     this.muteButton.textContent = muted ? 'Unmute' : 'Mute';
+    this.muteButton.setAttribute('aria-pressed', String(muted));
+  }
+
+  setMusicEnabled(enabled: boolean): void {
+    this.musicButton.textContent = enabled ? 'Music: On' : 'Music: Off';
+    this.musicButton.setAttribute('aria-pressed', String(enabled));
+    this.musicButton.title = enabled
+      ? 'Adaptive music and ambience are enabled'
+      : 'Adaptive music and ambience are disabled';
   }
 
   setExperimentalVoiceEnabled(enabled: boolean): void {
-    this.voiceButton.textContent = enabled ? 'Voices: ElevenLabs' : 'Voices: Synth';
+    this.voiceButton.textContent = enabled ? 'Voices: AI' : 'Voices: Synth';
+    this.voiceButton.setAttribute('aria-pressed', String(enabled));
+    this.voiceButton.title = enabled
+      ? 'AI dialogue voices are enabled'
+      : 'Dialogue uses synth fallback cues';
   }
 
   setExperimentalFxEnabled(enabled: boolean): void {
-    this.fxButton.textContent = enabled ? 'FX: ElevenLabs' : 'FX: Synth';
+    this.fxButton.textContent = enabled ? 'FX: AI' : 'FX: Synth';
+    this.fxButton.setAttribute('aria-pressed', String(enabled));
+    this.fxButton.title = enabled
+      ? 'AI-generated sound effects are enabled'
+      : 'Sound effects use synth fallback cues';
   }
 
   setPlayerInfo(name: string, color: string): void {

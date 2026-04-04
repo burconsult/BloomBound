@@ -6,6 +6,9 @@ export class DialoguePanel {
 
   constructor(parent: HTMLElement) {
     this.panel.className = 'hud-card dialogue-panel is-hidden';
+    this.panel.setAttribute('role', 'status');
+    this.panel.setAttribute('aria-live', 'polite');
+    this.panel.setAttribute('aria-atomic', 'true');
     this.speaker.className = 'dialogue-speaker';
     this.line.className = 'dialogue-line';
     this.panel.append(this.speaker, this.line);
@@ -17,8 +20,9 @@ export class DialoguePanel {
     this.line.textContent = line;
     this.panel.classList.remove('is-hidden');
     window.clearTimeout(this.hideTimer);
+    const holdTime = Math.min(Math.max(4200, 2600 + line.length * 42), 7600);
     this.hideTimer = window.setTimeout(() => {
       this.panel.classList.add('is-hidden');
-    }, 5200);
+    }, holdTime);
   }
 }

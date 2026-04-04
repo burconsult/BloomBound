@@ -88,10 +88,12 @@ export class Game {
     this.syncNpcStates();
     this.syncHud();
     this.syncRendererMood();
+    this.syncAudioWorldState();
     this.hud.setPortalMessage(this.portal.getGreeting());
     this.hud.setMuted(this.audio.muted);
     this.hud.setExperimentalVoiceEnabled(this.audio.experimentalVoice);
     this.hud.setExperimentalFxEnabled(this.audio.experimentalFx);
+    this.hud.setMusicEnabled(this.audio.musicEnabled);
     this.audio.applyStage(this.world.getRegionStage('heart_grove'));
 
     if (!this.portal.context.fromPortal) {
@@ -119,6 +121,7 @@ export class Game {
       this.syncHud();
       this.syncNpcStates();
       this.syncRendererMood();
+      this.syncAudioWorldState();
       this.audio.applyStage(this.world.getRegionStage(this.activeRegionId));
 
       const summary = this.world.getValleySummary();
@@ -143,6 +146,7 @@ export class Game {
       this.syncHud();
       this.syncNpcStates();
       this.syncRendererMood();
+      this.syncAudioWorldState();
     });
 
     this.hud.onToggleMute(() => {
@@ -156,7 +160,7 @@ export class Game {
       this.hud.setExperimentalVoiceEnabled(enabled);
       this.hud.setToast(
         enabled
-          ? 'ElevenLabs dialogue enabled for review.'
+          ? 'AI dialogue enabled for review.'
           : 'Dialogue voices back to synth cues only.',
       );
     });
@@ -166,8 +170,19 @@ export class Game {
       this.hud.setExperimentalFxEnabled(enabled);
       this.hud.setToast(
         enabled
-          ? 'ElevenLabs FX enabled for review.'
+          ? 'AI FX enabled for review.'
           : 'Gameplay FX back to synth cues only.',
+      );
+    });
+
+    this.hud.onToggleMusic(() => {
+      const enabled = this.audio.toggleMusic();
+      this.hud.setMusicEnabled(enabled);
+      this.syncAudioWorldState();
+      this.hud.setToast(
+        enabled
+          ? 'Adaptive music and ambience enabled.'
+          : 'Adaptive music and ambience muted.',
       );
     });
 
@@ -229,6 +244,7 @@ export class Game {
     if (this.introOverlay.isOpen) {
       this.sceneRuntime.tick(this.time.delta, this.time.elapsed, this.renderer.camera);
       this.bloom.update(this.time.delta);
+      this.audio.update(this.time.delta);
       this.renderer.render(this.sceneRuntime.scene, this.time.delta);
       this.rafId = window.requestAnimationFrame(this.loop);
       return;
@@ -239,6 +255,15 @@ export class Game {
     this.player.update(this.time.delta, this.input, this.cameraRig.yaw);
     this.cameraRig.update(this.player.position);
     this.updateActiveRegion();
+    this.audio.updateMovement(
+      this.time.delta,
+      this.player.speed,
+      this.player.isGrounded,
+      this.player.consumeJumpedThisFrame(),
+      this.player.consumeLandedThisFrame(),
+      this.player.consumeSprintBurstThisFrame(),
+    );
+    this.audio.update(this.time.delta);
 
     for (const npc of this.sceneRuntime.npcs) {
       npc.update(this.time.elapsed);
@@ -283,6 +308,25 @@ export class Game {
     this.renderer.setHealingProgress(progress);
   }
 
+  private syncAudioWorldState(): void {
+    const summary = this.world.getValleySummary();
+    const valleyProgress =
+      summary.totalTasks > 0 ? summary.completedTasks / summary.totalTasks : 0;
+
+    this.audio.updateWorldMix({
+      valleyProgress,
+      activeRegionId: this.activeRegionId,
+      tasks: {
+        repairIrrigation: this.world.isTaskComplete('repair_irrigation'),
+        freePollinators: this.world.isTaskComplete('free_pollinators'),
+        ringWindChimes: this.world.isTaskComplete('ring_wind_chimes'),
+        awakenFungiLanterns: this.world.isTaskComplete('awaken_fungi_lanterns'),
+        restartWindmill: this.world.isTaskComplete('restart_windmill'),
+        guideBirdsSkyward: this.world.isTaskComplete('guide_birds_skyward'),
+      },
+    });
+  }
+
   private updateActiveRegion(): void {
     const nextRegionId = this.sceneRuntime.getActiveRegionId(this.player.position);
     if (nextRegionId === this.activeRegionId) {
@@ -291,6 +335,7 @@ export class Game {
 
     this.activeRegionId = nextRegionId;
     this.audio.applyStage(this.world.getRegionStage(nextRegionId));
+    this.syncAudioWorldState();
     this.syncHud();
   }
 

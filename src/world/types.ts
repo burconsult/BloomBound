@@ -53,6 +53,7 @@ export interface SettingsData {
   reducedMotion: boolean;
   experimentalVoice: boolean;
   experimentalFx: boolean;
+  musicEnabled: boolean;
 }
 
 export interface RegionSnapshot {

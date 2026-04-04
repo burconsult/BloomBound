@@ -2,13 +2,13 @@ import type { PlayerProfile } from '../core/ProfileStore';
 
 export class IntroOverlay {
   private static readonly PRESET_COLORS = [
-    '#f6c56d',
-    '#8de3d0',
-    '#ff9bb7',
-    '#9dc7ff',
-    '#b4ef8f',
-    '#f3a6ff',
-  ];
+    { label: 'Sun Honey', value: '#f6c56d' },
+    { label: 'Tide Mint', value: '#8de3d0' },
+    { label: 'Petal Pink', value: '#ff9bb7' },
+    { label: 'Sky Thread', value: '#9dc7ff' },
+    { label: 'Moss Glow', value: '#b4ef8f' },
+    { label: 'Festival Lilac', value: '#f3a6ff' },
+  ] as const;
 
   private readonly overlay = document.createElement('section');
   private readonly form = document.createElement('form');
@@ -18,6 +18,7 @@ export class IntroOverlay {
   private readonly previewName = document.createElement('div');
   private readonly skipButton = document.createElement('button');
   private readonly startButton = document.createElement('button');
+  private readonly swatches: HTMLButtonElement[] = [];
   private open = false;
 
   constructor(
@@ -67,21 +68,27 @@ export class IntroOverlay {
 
     const swatchRow = document.createElement('div');
     swatchRow.className = 'intro-swatches';
+    swatchRow.setAttribute('role', 'group');
+    swatchRow.setAttribute('aria-label', 'Preset color choices');
     for (const preset of IntroOverlay.PRESET_COLORS) {
       const swatch = document.createElement('button');
       swatch.type = 'button';
       swatch.className = 'intro-swatch';
-      swatch.style.setProperty('--swatch-color', preset);
+      swatch.style.setProperty('--swatch-color', preset.value);
+      swatch.setAttribute('aria-label', `Choose ${preset.label}`);
       swatch.addEventListener('click', () => {
-        this.colorInput.value = preset;
-        this.updatePreview(this.nameInput.value.trim() || 'Gardener', preset);
+        this.colorInput.value = preset.value;
+        this.updatePreview(this.nameInput.value.trim() || 'Gardener', preset.value);
+        this.syncSwatchSelection();
       });
       swatchRow.appendChild(swatch);
+      this.swatches.push(swatch);
     }
 
     const previewWrap = document.createElement('div');
     previewWrap.className = 'intro-preview-wrap';
     this.preview.className = 'intro-preview';
+    this.preview.setAttribute('aria-hidden', 'true');
     this.previewName.className = 'intro-preview-name';
     const previewCaption = document.createElement('div');
     previewCaption.className = 'intro-preview-caption';
@@ -119,9 +126,11 @@ export class IntroOverlay {
     parent.appendChild(this.overlay);
 
     this.updatePreview(this.nameInput.value.trim() || 'Gardener', this.colorInput.value);
+    this.syncSwatchSelection();
 
     this.colorInput.addEventListener('input', () => {
       this.updatePreview(this.nameInput.value.trim() || 'Gardener', this.colorInput.value);
+      this.syncSwatchSelection();
     });
 
     this.nameInput.addEventListener('input', () => {
@@ -166,5 +175,13 @@ export class IntroOverlay {
   private updatePreview(name: string, color: string): void {
     this.preview.style.setProperty('--intro-accent', color);
     this.previewName.textContent = name;
+  }
+
+  private syncSwatchSelection(): void {
+    for (const swatch of this.swatches) {
+      const selected = swatch.style.getPropertyValue('--swatch-color') === this.colorInput.value;
+      swatch.classList.toggle('is-selected', selected);
+      swatch.setAttribute('aria-pressed', String(selected));
+    }
   }
 }

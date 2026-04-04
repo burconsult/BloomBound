@@ -8,6 +8,7 @@ const defaults: SettingsData = {
   reducedMotion: false,
   experimentalVoice: true,
   experimentalFx: true,
+  musicEnabled: true,
 };
 
 export class SettingsStore {
