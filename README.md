@@ -9,6 +9,8 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 - Optional intro screen for player name and accent color on normal launches
 - Heart Grove hub with a reactive central tree, returning portal support, and finale bloom arch
 - Healing-driven atmosphere pass that shifts the valley from dim and cloudy toward brighter sky and sun
+- Renderer-level postprocessing for bloom, contrast, saturation, and vignette tuning
+- `@pmndrs/vanilla` atmosphere helpers for volumetric cloud layers, portal sparkles, and portal-surface vistas
 - Four compact playable regions:
   - Sunken Garden
   - Cinder Meadow
@@ -25,6 +27,7 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
   - profile-aware `username`, `color`, `speed`, and `ref` handling with other non-portal params preserved
 - Save data in `localStorage`
 - Procedural Web Audio fallback for ambience and SFX
+- Reusable `.glb` model pipeline with a generated and optimized hero lantern asset
 - Jam badge integrated in the HTML shell
 
 ## Repo Layout
@@ -37,6 +40,7 @@ prompts/
   codex-master.md
   phase-01-bootstrap.md
 src/
+  assets/
   core/
   render/
   player/
@@ -51,6 +55,7 @@ src/
 ## Architecture
 
 - `src/core`: boot, loop timing, input, settings, and event wiring
+- `src/assets`: runtime model loading and reusable imported-asset helpers
 - `src/render`: WebGL renderer, scene assembly, lighting, and bloom reaction VFX
 - `src/player`: avatar, movement controller, follow camera, and interaction sensor
 - `src/world`: saved progression, vitality thresholds, portal URL logic, and region controllers
@@ -83,6 +88,12 @@ For a production build:
 ```bash
 npm run build
 npm run preview
+```
+
+To regenerate and optimize the shipped `.glb` models:
+
+```bash
+npm run models:build
 ```
 
 ## Human Review

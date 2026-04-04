@@ -1,5 +1,6 @@
 import {
   ACESFilmicToneMapping,
+  Mesh,
   PerspectiveCamera,
   Scene,
   SRGBColorSpace,
@@ -7,12 +8,14 @@ import {
   WebGLRenderer,
 } from 'three';
 import { PostProcessingPipeline } from './PostProcessingPipeline';
+import { PortalVistaRig } from './PortalVistaRig';
 
 export class Renderer {
   readonly renderer: WebGLRenderer;
   readonly camera: PerspectiveCamera;
   readonly size = new Vector2();
   private readonly post: PostProcessingPipeline;
+  private portalVista: PortalVistaRig | null = null;
 
   constructor(private readonly root: HTMLElement) {
     const canvas = document.createElement('canvas');
@@ -60,13 +63,23 @@ export class Renderer {
     this.post.setHealingProgress(progress);
   }
 
+  setPortalSurfaces(surfaces: Mesh[]): void {
+    this.portalVista?.dispose();
+    this.portalVista = surfaces.length > 0 ? new PortalVistaRig(this.renderer, surfaces) : null;
+    if (this.portalVista) {
+      this.portalVista.setSize(this.size.x || 1, this.size.y || 1);
+    }
+  }
+
   render(scene: Scene, delta: number): void {
     this.post.attachScene(scene);
+    this.portalVista?.render(delta);
     this.post.render(delta);
   }
 
   dispose(): void {
     window.removeEventListener('resize', this.resize);
+    this.portalVista?.dispose();
     this.post.dispose();
     this.renderer.dispose();
   }
@@ -77,6 +90,7 @@ export class Renderer {
     this.size.set(width, height);
     this.camera.aspect = width / Math.max(height, 1);
     this.camera.updateProjectionMatrix();
+    this.portalVista?.setSize(width, height);
     this.post.setSize(width, height);
   };
 }

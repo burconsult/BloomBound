@@ -50,6 +50,7 @@ export class Game {
   constructor(root: HTMLDivElement) {
     this.renderer = new Renderer(root);
     this.renderer.attachScene(this.sceneRuntime.scene);
+    this.renderer.setPortalSurfaces(this.sceneRuntime.portalSurfaces);
     this.models.preloadAll();
     this.input = new Input(this.renderer.canvas);
     this.cameraRig = new CameraRig(this.renderer.camera);
@@ -190,7 +191,7 @@ export class Game {
     this.time.tick();
 
     if (this.introOverlay.isOpen) {
-      this.sceneRuntime.tick(this.time.delta, this.time.elapsed);
+      this.sceneRuntime.tick(this.time.delta, this.time.elapsed, this.renderer.camera);
       this.bloom.update(this.time.delta);
       this.renderer.render(this.sceneRuntime.scene, this.time.delta);
       this.rafId = window.requestAnimationFrame(this.loop);
@@ -222,7 +223,7 @@ export class Game {
         this.getAmbientPrompt(),
     );
 
-    this.sceneRuntime.tick(this.time.delta, this.time.elapsed);
+    this.sceneRuntime.tick(this.time.delta, this.time.elapsed, this.renderer.camera);
     this.bloom.update(this.time.delta);
     this.renderer.render(this.sceneRuntime.scene, this.time.delta);
 

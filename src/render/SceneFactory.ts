@@ -1,5 +1,6 @@
 import {
   BoxGeometry,
+  CanvasTexture,
   CircleGeometry,
   Color,
   ConeGeometry,
@@ -11,11 +12,14 @@ import {
   MeshStandardMaterial,
   OctahedronGeometry,
   PlaneGeometry,
+  PerspectiveCamera,
   Scene,
   SphereGeometry,
   TorusGeometry,
   Vector3,
 } from 'three';
+import { Cloud, Clouds } from '@pmndrs/vanilla/core/Cloud.js';
+import { Sparkles } from '@pmndrs/vanilla/core/Sparkles.js';
 import { NPC } from '../entities/NPC';
 import type { Interactable, InteractionContext } from '../entities/Interactable';
 import { createLighting, type LightingRig } from './Lighting';
@@ -37,12 +41,14 @@ interface RegionBundle {
 interface BuiltHeartGrove {
   bundle: RegionBundle;
   portalSpawn: Vector3;
+  portalSurfaces: Mesh[];
 }
 
 interface AtmosphereRig {
   lighting: LightingRig;
   terrainMaterial: MeshStandardMaterial;
   cloudMaterials: MeshStandardMaterial[];
+  driftingClouds: Cloud[];
 }
 
 export interface SceneRuntime {
@@ -51,9 +57,10 @@ export interface SceneRuntime {
   npcs: NPC[];
   defaultSpawn: Vector3;
   portalSpawn: Vector3;
+  portalSurfaces: Mesh[];
   applyRegion(regionId: string, snapshot: RegionSnapshot): void;
   getActiveRegionId(position: Vector3): string;
-  tick(delta: number, elapsed: number): void;
+  tick(delta: number, elapsed: number, camera: PerspectiveCamera): void;
 }
 
 const REGION_GUIDES: Record<string, string> = {
@@ -73,7 +80,9 @@ export function createSceneRuntime(
   const interactables: Interactable[] = [];
   const npcs: NPC[] = [];
   const bundles = new Map<string, RegionBundle>();
-  const tickers: Array<(elapsed: number) => void> = [];
+  const tickers: Array<
+    (delta: number, elapsed: number, camera: PerspectiveCamera) => void
+  > = [];
   const terrainMaterial = new MeshStandardMaterial({
     color: '#2f4f35',
     roughness: 0.98,
@@ -92,6 +101,7 @@ export function createSceneRuntime(
     lighting,
     terrainMaterial,
     cloudMaterials: backdrop.cloudMaterials,
+    driftingClouds: backdrop.driftingClouds,
   });
   bundles.set('heart_grove', heart.bundle);
 
@@ -129,6 +139,7 @@ export function createSceneRuntime(
     npcs,
     defaultSpawn,
     portalSpawn: heart.portalSpawn,
+    portalSurfaces: heart.portalSurfaces,
     applyRegion(regionId, snapshot) {
       bundles.get(regionId)?.apply(snapshot);
     },
@@ -146,9 +157,9 @@ export function createSceneRuntime(
 
       return closestId;
     },
-    tick(_delta, elapsed) {
+    tick(delta, elapsed, camera) {
       for (const tick of tickers) {
-        tick(elapsed);
+        tick(delta, elapsed, camera);
       }
     },
   };
@@ -160,11 +171,13 @@ function buildHeartGrove(
   portal: PortalSystem,
   models: ModelLibrary,
   interactables: Interactable[],
-  tickers: Array<(elapsed: number) => void>,
+  tickers: Array<
+    (delta: number, elapsed: number, camera: PerspectiveCamera) => void
+  >,
   atmosphere: AtmosphereRig,
 ): BuiltHeartGrove {
   const center = new Vector3(0, 0, 0);
-  const { lighting, terrainMaterial, cloudMaterials } = atmosphere;
+  const { lighting, terrainMaterial, cloudMaterials, driftingClouds } = atmosphere;
   const { heartGlow } = lighting;
 
   const moundMaterial = new MeshStandardMaterial({
@@ -329,13 +342,42 @@ function buildHeartGrove(
   scene.add(finaleGroup);
 
   const portalSpawn = new Vector3(-2.5, 1.1, 5.3);
+  const portalSurfaces: Mesh[] = [];
   const arrivalPortal = buildBloomArch('#9fe6ff');
   arrivalPortal.position.copy(portalSpawn.clone().add(new Vector3(0, 0, 0.9)));
   arrivalPortal.visible = portal.context.fromPortal || portal.hasReturnPortal();
+  const arrivalWindow = createPortalSurface('#9fe6ff');
+  arrivalPortal.add(arrivalWindow);
+  const arrivalSparkles = new Sparkles({
+    count: 20,
+    scale: [2.4, 3.2, 2.4],
+    size: 5,
+    speed: 0.45,
+    opacity: 0.85,
+    color: '#b9f0ff',
+    noise: [1.4, 1.8, 1.4],
+  });
+  arrivalSparkles.position.set(0, 1.72, 0);
+  arrivalPortal.add(arrivalSparkles);
+  portalSurfaces.push(arrivalWindow);
   scene.add(arrivalPortal);
 
   const exitPortal = buildBloomArch('#ffd98e');
   exitPortal.position.set(5.2, 0, 4.8);
+  const exitWindow = createPortalSurface('#ffd98e');
+  exitPortal.add(exitWindow);
+  const exitSparkles = new Sparkles({
+    count: 24,
+    scale: [2.6, 3.4, 2.6],
+    size: 5.4,
+    speed: 0.52,
+    opacity: 0.92,
+    color: '#ffe1a2',
+    noise: [1.2, 1.6, 1.2],
+  });
+  exitSparkles.position.set(0, 1.72, 0);
+  exitPortal.add(exitSparkles);
+  portalSurfaces.push(exitWindow);
   scene.add(exitPortal);
 
   const heroLanternBodies: Group[] = [];
@@ -412,7 +454,7 @@ function buildHeartGrove(
     },
   });
 
-  tickers.push((elapsed) => {
+  tickers.push((_delta, elapsed) => {
     lanterns.forEach((lantern, index) => {
       lantern.position.y = 1.22 + Math.sin(elapsed * 1.45 + index) * 0.12;
     });
@@ -421,6 +463,8 @@ function buildHeartGrove(
       arch.rotation.y += 0.005;
       animateGroupGlow(arch, elapsed * 2.4 + index * 0.6, 0.12);
     });
+    arrivalSparkles.update(elapsed);
+    exitSparkles.update(elapsed);
 
     heroLanternBodies.forEach((body, index) => {
       body.position.y = 0.3 + Math.sin(elapsed * 1.35 + index * 0.9) * 0.05;
@@ -523,6 +567,15 @@ function buildHeartGrove(
           material.emissiveIntensity = 0.05 + ratio * 0.2;
           material.opacity = Math.max(0.16, 0.82 - ratio * 0.6 - (index % 3) * 0.03);
         });
+        driftingClouds.forEach((cloud, index) => {
+          cloud.opacity = 0.36 + (1 - ratio) * 0.32;
+          cloud.speed = 0.18 + (1 - ratio) * 0.08 + index * 0.01;
+          cloud.growth = 1.7 + (1 - ratio) * 1.2;
+          cloud.color.copy(
+            new Color('#d4deec').lerp(new Color('#fff6db'), ratio * 0.72),
+          );
+          cloud.updateCloud();
+        });
         let glowIndex = 0;
         heroLanternGlowMaterials.forEach((material) => {
           material.emissiveIntensity = 0.16 + ratio * 0.82 + (glowIndex % 4) * 0.05;
@@ -532,9 +585,14 @@ function buildHeartGrove(
           exitPortal,
           snapshot.stage === 'thriving' ? 1.25 : 0.45 + ratio * 0.5,
         );
+        arrivalWindow.visible = portal.context.fromPortal || portal.hasReturnPortal();
+        arrivalSparkles.visible = arrivalWindow.visible;
+        exitWindow.visible = true;
+        exitSparkles.visible = true;
         finaleGroup.visible = snapshot.stage === 'thriving';
       },
     },
+    portalSurfaces,
   };
 }
 
@@ -542,7 +600,9 @@ function buildSunkenGarden(
   scene: Scene,
   world: WorldState,
   interactables: Interactable[],
-  tickers: Array<(elapsed: number) => void>,
+  tickers: Array<
+    (delta: number, elapsed: number, camera: PerspectiveCamera) => void
+  >,
 ): RegionBundle {
   const center = new Vector3(23, 0, -14);
   const regionGuide = REGION_GUIDES.sunken_garden;
@@ -732,7 +792,7 @@ function buildSunkenGarden(
     }),
   );
 
-  tickers.push((elapsed) => {
+  tickers.push((_delta, elapsed) => {
     gate.crystals.forEach((crystal, index) => {
       crystal.position.y =
         crystal.userData.baseY + Math.sin(elapsed * 1.7 + index * 0.7) * 0.08;
@@ -823,7 +883,9 @@ function buildCinderMeadow(
   scene: Scene,
   world: WorldState,
   interactables: Interactable[],
-  tickers: Array<(elapsed: number) => void>,
+  tickers: Array<
+    (delta: number, elapsed: number, camera: PerspectiveCamera) => void
+  >,
 ): RegionBundle {
   const center = new Vector3(-22, 0, -12);
   const regionGuide = REGION_GUIDES.cinder_meadow;
@@ -983,7 +1045,7 @@ function buildCinderMeadow(
     }),
   );
 
-  tickers.push((elapsed) => {
+  tickers.push((_delta, elapsed) => {
     chimeBells.forEach((bell, index) => {
       bell.rotation.z =
         world.isTaskComplete('ring_wind_chimes')
@@ -1041,7 +1103,9 @@ function buildMosslightHollow(
   scene: Scene,
   world: WorldState,
   interactables: Interactable[],
-  tickers: Array<(elapsed: number) => void>,
+  tickers: Array<
+    (delta: number, elapsed: number, camera: PerspectiveCamera) => void
+  >,
 ): RegionBundle {
   const center = new Vector3(-18, 0, 18);
   const regionGuide = REGION_GUIDES.mosslight_hollow;
@@ -1193,7 +1257,7 @@ function buildMosslightHollow(
     }),
   );
 
-  tickers.push((elapsed) => {
+  tickers.push((_delta, elapsed) => {
     spores.visible = world.isTaskComplete('free_forest_spirit');
     if (spores.visible) {
       spores.children.forEach((child, index) => {
@@ -1263,7 +1327,9 @@ function buildCloudmillRidge(
   scene: Scene,
   world: WorldState,
   interactables: Interactable[],
-  tickers: Array<(elapsed: number) => void>,
+  tickers: Array<
+    (delta: number, elapsed: number, camera: PerspectiveCamera) => void
+  >,
 ): RegionBundle {
   const center = new Vector3(20, 0, 18);
   const regionGuide = REGION_GUIDES.cloudmill_ridge;
@@ -1390,7 +1456,7 @@ function buildCloudmillRidge(
     }),
   );
 
-  tickers.push((elapsed) => {
+  tickers.push((_delta, elapsed) => {
     if (world.isTaskComplete('restart_windmill')) {
       windmill.rotor.rotation.z += 0.075;
     } else {
@@ -1461,11 +1527,19 @@ function buildCloudmillRidge(
 
 function createValleyBackdrop(
   scene: Scene,
-  tickers: Array<(elapsed: number) => void>,
-): { cloudMaterials: MeshStandardMaterial[] } {
+  tickers: Array<
+    (delta: number, elapsed: number, camera: PerspectiveCamera) => void
+  >,
+): { cloudMaterials: MeshStandardMaterial[]; driftingClouds: Cloud[] } {
   const skyClouds = new Group();
   const cloudMaterials: MeshStandardMaterial[] = [];
   const basePositions: Vector3[] = [];
+  const driftingClouds: Cloud[] = [];
+  const cloudField = new Clouds({
+    texture: createCloudSpriteTexture(),
+    limit: 96,
+    range: 96,
+  });
 
   for (const cloud of [
     { position: [-28, 9.2, -24], scale: 2.8 },
@@ -1482,9 +1556,31 @@ function createValleyBackdrop(
     basePositions.push(cluster.group.position.clone());
   }
 
-  scene.add(skyClouds);
+  for (const cloud of [
+    { position: [-30, 12.5, -22], scale: 1.1, opacity: 0.62, speed: 0.21 },
+    { position: [-9, 14.2, -29], scale: 0.96, opacity: 0.58, speed: 0.18 },
+    { position: [14, 12.9, -26], scale: 1.02, opacity: 0.64, speed: 0.2 },
+    { position: [31, 13.4, -2], scale: 0.92, opacity: 0.56, speed: 0.17 },
+  ]) {
+    const layer = new Cloud({
+      bounds: new Vector3(4.8 * cloud.scale, 1.4 * cloud.scale, 1.4 * cloud.scale),
+      segments: 18,
+      volume: 5.6 * cloud.scale,
+      smallestVolume: 0.24,
+      opacity: cloud.opacity,
+      speed: cloud.speed,
+      growth: 2,
+      fade: 18,
+      color: new Color('#d7e0ee'),
+    });
+    layer.position.set(cloud.position[0], cloud.position[1], cloud.position[2]);
+    cloudField.add(layer);
+    driftingClouds.push(layer);
+  }
 
-  tickers.push((elapsed) => {
+  scene.add(skyClouds, cloudField);
+
+  tickers.push((delta, elapsed, camera) => {
     skyClouds.children.forEach((child, index) => {
       const base = basePositions[index];
       child.position.set(
@@ -1494,9 +1590,10 @@ function createValleyBackdrop(
       );
       child.rotation.y = Math.sin(elapsed * 0.05 + index) * 0.08;
     });
+    cloudField.update(camera, elapsed, delta);
   });
 
-  return { cloudMaterials };
+  return { cloudMaterials, driftingClouds };
 }
 
 function createHeroWindmill(accentColor: string): {
@@ -2571,6 +2668,45 @@ function createCloudCluster(
   }
 
   return { group, material };
+}
+
+function createCloudSpriteTexture(): CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const context = canvas.getContext('2d');
+  if (!context) {
+    throw new Error('Unable to create cloud sprite texture.');
+  }
+
+  const gradient = context.createRadialGradient(64, 64, 10, 64, 64, 58);
+  gradient.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+  gradient.addColorStop(0.45, 'rgba(245, 248, 255, 0.82)');
+  gradient.addColorStop(0.82, 'rgba(196, 213, 235, 0.22)');
+  gradient.addColorStop(1, 'rgba(196, 213, 235, 0)');
+
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+
+  const texture = new CanvasTexture(canvas);
+  texture.needsUpdate = true;
+  return texture;
+}
+
+function createPortalSurface(color: string): Mesh {
+  const surface = new Mesh(
+    new CircleGeometry(0.92, 40),
+    new MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity: 0.58,
+      side: DoubleSide,
+    }),
+  );
+  surface.position.set(0, 1.72, 0);
+  surface.scale.set(1.02, 1.34, 1);
+  surface.renderOrder = 2;
+  return surface;
 }
 
 function createLanternPedestal(accentColor: string): Group {
