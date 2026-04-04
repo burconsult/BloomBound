@@ -6,11 +6,13 @@ import {
   Vector2,
   WebGLRenderer,
 } from 'three';
+import { PostProcessingPipeline } from './PostProcessingPipeline';
 
 export class Renderer {
   readonly renderer: WebGLRenderer;
   readonly camera: PerspectiveCamera;
   readonly size = new Vector2();
+  private readonly post: PostProcessingPipeline;
 
   constructor(private readonly root: HTMLElement) {
     const canvas = document.createElement('canvas');
@@ -35,6 +37,11 @@ export class Renderer {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
     this.camera = new PerspectiveCamera(62, 1, 0.1, 160);
+    this.post = new PostProcessingPipeline(
+      this.renderer,
+      this.camera,
+      probeContext instanceof WebGL2RenderingContext ? 4 : 0,
+    );
     this.root.appendChild(this.renderer.domElement);
 
     this.resize();
@@ -45,12 +52,22 @@ export class Renderer {
     return this.renderer.domElement;
   }
 
-  render(scene: Scene): void {
-    this.renderer.render(scene, this.camera);
+  attachScene(scene: Scene): void {
+    this.post.attachScene(scene);
+  }
+
+  setHealingProgress(progress: number): void {
+    this.post.setHealingProgress(progress);
+  }
+
+  render(scene: Scene, delta: number): void {
+    this.post.attachScene(scene);
+    this.post.render(delta);
   }
 
   dispose(): void {
     window.removeEventListener('resize', this.resize);
+    this.post.dispose();
     this.renderer.dispose();
   }
 
@@ -60,6 +77,6 @@ export class Renderer {
     this.size.set(width, height);
     this.camera.aspect = width / Math.max(height, 1);
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(width, height);
+    this.post.setSize(width, height);
   };
 }

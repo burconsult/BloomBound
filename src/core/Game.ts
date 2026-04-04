@@ -47,6 +47,7 @@ export class Game {
 
   constructor(root: HTMLDivElement) {
     this.renderer = new Renderer(root);
+    this.renderer.attachScene(this.sceneRuntime.scene);
     this.input = new Input(this.renderer.canvas);
     this.cameraRig = new CameraRig(this.renderer.camera);
     this.player = new PlayerController(
@@ -76,6 +77,7 @@ export class Game {
     this.applyProfile(this.portal.getProfile());
     this.syncNpcStates();
     this.syncHud();
+    this.syncRendererMood();
     this.hud.setPortalMessage(this.portal.getGreeting());
     this.hud.setMuted(this.audio.muted);
     this.audio.applyStage(this.world.getRegionStage('heart_grove'));
@@ -104,6 +106,7 @@ export class Game {
     this.events.on('taskCompleted', () => {
       this.syncHud();
       this.syncNpcStates();
+      this.syncRendererMood();
       this.audio.applyStage(this.world.getRegionStage(this.activeRegionId));
 
       const summary = this.world.getValleySummary();
@@ -119,6 +122,7 @@ export class Game {
     this.events.on('regionStateChanged', () => {
       this.syncHud();
       this.syncNpcStates();
+      this.syncRendererMood();
     });
 
     this.hud.onToggleMute(() => {
@@ -185,7 +189,7 @@ export class Game {
     if (this.introOverlay.isOpen) {
       this.sceneRuntime.tick(this.time.delta, this.time.elapsed);
       this.bloom.update(this.time.delta);
-      this.renderer.render(this.sceneRuntime.scene);
+      this.renderer.render(this.sceneRuntime.scene, this.time.delta);
       this.rafId = window.requestAnimationFrame(this.loop);
       return;
     }
@@ -217,7 +221,7 @@ export class Game {
 
     this.sceneRuntime.tick(this.time.delta, this.time.elapsed);
     this.bloom.update(this.time.delta);
-    this.renderer.render(this.sceneRuntime.scene);
+    this.renderer.render(this.sceneRuntime.scene, this.time.delta);
 
     this.rafId = window.requestAnimationFrame(this.loop);
   };
@@ -230,6 +234,13 @@ export class Game {
     for (const npc of this.sceneRuntime.npcs) {
       npc.applyStage(this.world.getNpcStage(npc.id));
     }
+  }
+
+  private syncRendererMood(): void {
+    const summary = this.world.getValleySummary();
+    const progress =
+      summary.totalTasks > 0 ? summary.completedTasks / summary.totalTasks : 0;
+    this.renderer.setHealingProgress(progress);
   }
 
   private updateActiveRegion(): void {
