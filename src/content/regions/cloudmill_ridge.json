@@ -1,0 +1,14 @@
+{
+  "id": "cloudmill_ridge",
+  "displayName": "Cloudmill Ridge",
+  "description": "An airy ridge of stalled mills and blocked bird routes.",
+  "initialState": "blighted",
+  "accent": "#b0d6ff",
+  "vitality": {
+    "awakeningThreshold": 25,
+    "thrivingThreshold": 70,
+    "max": 100
+  },
+  "spawnPoint": [18, 1.1, 18],
+  "tasks": []
+}

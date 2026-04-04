@@ -1,0 +1,24 @@
+export class DialoguePanel {
+  private readonly panel = document.createElement('section');
+  private readonly speaker = document.createElement('div');
+  private readonly line = document.createElement('div');
+  private hideTimer = 0;
+
+  constructor(parent: HTMLElement) {
+    this.panel.className = 'hud-card dialogue-panel is-hidden';
+    this.speaker.className = 'dialogue-speaker';
+    this.line.className = 'dialogue-line';
+    this.panel.append(this.speaker, this.line);
+    parent.appendChild(this.panel);
+  }
+
+  show(speaker: string, line: string): void {
+    this.speaker.textContent = speaker;
+    this.line.textContent = line;
+    this.panel.classList.remove('is-hidden');
+    window.clearTimeout(this.hideTimer);
+    this.hideTimer = window.setTimeout(() => {
+      this.panel.classList.add('is-hidden');
+    }, 4200);
+  }
+}

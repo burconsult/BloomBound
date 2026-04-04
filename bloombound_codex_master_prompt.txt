@@ -1,0 +1,81 @@
+You are building a production-quality jam game called BLOOMBOUND for the 2026 Vibe Coding Game Jam.
+
+Game concept:
+A fast-loading browser 3D restoration game where the player makes a faded world alive again by planting flowers, freeing animals, repairing ecosystems, and helping NPCs reconnect. The world must visibly and audibly transform in real time.
+
+Hard constraints:
+- web-first, free-to-play, no login/signup
+- almost instant entry into gameplay
+- no blocking loading screen
+- new game created during jam period
+- add the jam entrant widget script to HTML
+- include portal support so players can enter from ?portal=true and leave via the jam portal URL
+- one polished game, not multiple prototypes
+- architecture must support the fact that at least 90% of code should be AI-written
+- keep an AI usage log in docs/ai-usage.md
+
+Technical constraints:
+- use Vite + TypeScript + Three.js
+- keep dependency count low
+- no React in the real-time game runtime
+- prefer procedural/simple assets over heavy downloads
+- single-player must work perfectly without networking
+- optional multiplayer/presence can be added later without breaking single-player
+- organize code into small, typed modules
+- maintain good file structure and comments
+- keep page interactive immediately
+
+Core gameplay:
+- 4 compact regions around a central Heart Grove hub
+- verbs: plant, free, repair, guide, listen
+- region vitality system with states: blighted, awakening, thriving
+- immediate visual/audio feedback for every restorative action
+- 15–25 minute first completion target
+- no combat
+- no resource grind
+- no large inventory system
+
+Required systems:
+- player movement and camera
+- interaction system
+- vitality/progression system
+- region controller system
+- NPC state/dialogue system
+- bloom reaction visual system
+- save/load using localStorage
+- audio manager for ambient/music/voice/SFX
+- portal start/exit behavior
+- jam widget integration
+
+Portal behavior:
+- if URL has ?portal=true, spawn player in-world at a start portal location
+- if URL includes ref, create a return portal nearby
+- preserve existing non-portal query params when sending the player back
+- include an exit portal that redirects to https://jam.pieter.com/portal/2026 with forwarded params
+- game must still start instantly when arriving from a portal
+
+Content requirements:
+- central Heart Grove hub
+- 4 regions: Sunken Garden, Cinder Meadow, Mosslight Hollow, Cloudmill Ridge
+- each region has 3–4 restorative tasks
+- at least 5 meaningful NPCs with state-based dialogue
+- animals and ambience should increase as regions heal
+
+Implementation guidance:
+- build single-player core first
+- keep all runtime AI optional
+- use local JSON content and fallbacks so the game never depends on external AI services to function
+- optimize for readability, modularity, and small startup cost
+- make the world transformation feel spectacular
+
+Your task right now:
+1. bootstrap the project structure
+2. implement the core render loop and player controller
+3. create a simple but polished Heart Grove scene
+4. create the vitality system and interaction framework
+5. add one complete example restorative interaction with visible feedback
+6. document what you changed in README and docs/ai-usage.md
+
+Before writing code, summarize the architecture you will implement.
+Then generate the code.
+Then list exactly how to run it.

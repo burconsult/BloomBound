@@ -1,0 +1,126 @@
+import {
+  AdditiveBlending,
+  BufferGeometry,
+  Float32BufferAttribute,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  Points,
+  PointsMaterial,
+  RingGeometry,
+  Scene,
+  Vector3,
+} from 'three';
+import type { ColorRepresentation } from 'three';
+
+interface BloomBurst {
+  group: Group;
+  ring: Mesh;
+  ringMaterial: MeshBasicMaterial;
+  points: Points;
+  pointsMaterial: PointsMaterial;
+  directions: Float32Array;
+  duration: number;
+  age: number;
+  spread: number;
+}
+
+export class BloomReactionSystem {
+  private readonly bursts: BloomBurst[] = [];
+
+  constructor(private readonly scene: Scene) {}
+
+  spawnBurst(position: Vector3, color: ColorRepresentation, spread = 1): void {
+    const group = new Group();
+    group.position.copy(position);
+    group.position.y += 0.05;
+
+    const ringMaterial = new MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+    });
+    const ring = new Mesh(new RingGeometry(0.6, 0.82, 36), ringMaterial);
+    ring.rotation.x = -Math.PI / 2;
+
+    const pointCount = 28;
+    const positions = new Float32Array(pointCount * 3);
+    const directions = new Float32Array(pointCount * 3);
+
+    for (let index = 0; index < pointCount; index += 1) {
+      const stride = index * 3;
+      const angle = Math.random() * Math.PI * 2;
+      const lift = Math.random() * 0.7 + 0.25;
+      const radius = Math.random() * 0.8 + 0.35;
+      directions[stride] = Math.cos(angle) * radius;
+      directions[stride + 1] = lift;
+      directions[stride + 2] = Math.sin(angle) * radius;
+    }
+
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+
+    const pointsMaterial = new PointsMaterial({
+      color,
+      size: 0.22,
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false,
+      blending: AdditiveBlending,
+    });
+    const points = new Points(geometry, pointsMaterial);
+
+    group.add(ring, points);
+    this.scene.add(group);
+
+    this.bursts.push({
+      group,
+      ring,
+      ringMaterial,
+      points,
+      pointsMaterial,
+      directions,
+      duration: 1.15,
+      age: 0,
+      spread,
+    });
+  }
+
+  update(delta: number): void {
+    for (let index = this.bursts.length - 1; index >= 0; index -= 1) {
+      const burst = this.bursts[index];
+      burst.age += delta;
+
+      const progress = burst.age / burst.duration;
+      if (progress >= 1) {
+        burst.group.removeFromParent();
+        burst.points.geometry.dispose();
+        burst.pointsMaterial.dispose();
+        burst.ring.geometry.dispose();
+        burst.ringMaterial.dispose();
+        this.bursts.splice(index, 1);
+        continue;
+      }
+
+      burst.ring.scale.setScalar(1 + progress * 3.2 * burst.spread);
+      burst.ringMaterial.opacity = 0.95 - progress * 0.95;
+
+      const positions = burst.points.geometry.getAttribute(
+        'position',
+      ) as Float32BufferAttribute;
+
+      for (let pointIndex = 0; pointIndex < positions.count; pointIndex += 1) {
+        const stride = pointIndex * 3;
+        const drift = 0.28 + progress * burst.spread * 1.9;
+        positions.array[stride] = burst.directions[stride] * drift;
+        positions.array[stride + 1] =
+          burst.directions[stride + 1] * drift + progress * 0.22;
+        positions.array[stride + 2] = burst.directions[stride + 2] * drift;
+      }
+
+      positions.needsUpdate = true;
+      burst.pointsMaterial.opacity = 1 - progress;
+    }
+  }
+}

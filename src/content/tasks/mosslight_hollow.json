@@ -1,0 +1,29 @@
+[
+  {
+    "id": "awaken_fungi_lanterns",
+    "displayName": "Awaken the Lantern Fungi",
+    "kind": "repair",
+    "regionId": "mosslight_hollow",
+    "prerequisites": [],
+    "vitalityReward": 30,
+    "description": "Relight the dim fungal lanterns so the hollow can see itself again."
+  },
+  {
+    "id": "free_forest_spirit",
+    "displayName": "Free the Forest Spirit",
+    "kind": "free",
+    "regionId": "mosslight_hollow",
+    "prerequisites": ["awaken_fungi_lanterns"],
+    "vitalityReward": 30,
+    "description": "Open the overgrown cage and let the spirit weave spores through the grove."
+  },
+  {
+    "id": "listen_to_whisper_tree",
+    "displayName": "Listen to the Whisper Tree",
+    "kind": "listen",
+    "regionId": "mosslight_hollow",
+    "prerequisites": ["free_forest_spirit"],
+    "vitalityReward": 30,
+    "description": "Stand still long enough for the hollow to answer back."
+  }
+]

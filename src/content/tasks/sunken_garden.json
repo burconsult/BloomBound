@@ -1,0 +1,29 @@
+[
+  {
+    "id": "repair_irrigation",
+    "displayName": "Repair the Iris Gate",
+    "kind": "repair",
+    "regionId": "sunken_garden",
+    "prerequisites": [],
+    "vitalityReward": 30,
+    "description": "Wake the dry stone gate so water can return to the basin."
+  },
+  {
+    "id": "plant_lotus_seeds",
+    "displayName": "Plant Lotus Seeds",
+    "kind": "plant",
+    "regionId": "sunken_garden",
+    "prerequisites": ["repair_irrigation"],
+    "vitalityReward": 30,
+    "description": "Seed the flooded beds so the basin blooms again."
+  },
+  {
+    "id": "free_pollinators",
+    "displayName": "Free the Pollinators",
+    "kind": "free",
+    "regionId": "sunken_garden",
+    "prerequisites": ["plant_lotus_seeds"],
+    "vitalityReward": 30,
+    "description": "Release the trapped bees so the garden can thrive."
+  }
+]

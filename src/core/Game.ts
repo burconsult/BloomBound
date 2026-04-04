@@ -1,0 +1,286 @@
+import { EventBus } from './EventBus';
+import { Input } from './Input';
+import { Time } from './Time';
+import type { GameEvents } from './GameEvents';
+import { Renderer } from '../render/Renderer';
+import { BloomReactionSystem } from '../render/BloomReactionSystem';
+import { createSceneRuntime } from '../render/SceneFactory';
+import { CameraRig } from '../player/CameraRig';
+import { InteractionSensor } from '../player/InteractionSensor';
+import { PlayerController } from '../player/PlayerController';
+import { SettingsStore } from './SettingsStore';
+import { AudioManager } from '../audio/AudioManager';
+import { DialoguePanel } from '../ui/DialoguePanel';
+import { Hud } from '../ui/Hud';
+import type { HudPanelState } from '../ui/Hud';
+import { PortalSystem } from '../world/PortalSystem';
+import { RegionController } from '../world/RegionController';
+import { WorldState } from '../world/WorldState';
+import type { Interactable } from '../entities/Interactable';
+
+export class Game {
+  private readonly time = new Time();
+  private readonly events = new EventBus<GameEvents>();
+  private readonly renderer: Renderer;
+  private readonly input: Input;
+  private readonly settingsStore = new SettingsStore();
+  private readonly audio = new AudioManager(this.settingsStore);
+  private readonly portal = new PortalSystem();
+  private readonly world = new WorldState(this.events);
+  private readonly sceneRuntime = createSceneRuntime(this.world, this.portal);
+  private readonly bloom = new BloomReactionSystem(this.sceneRuntime.scene);
+  private readonly cameraRig: CameraRig;
+  private readonly player: PlayerController;
+  private readonly interactionSensor = new InteractionSensor(3.2);
+  private readonly hud: Hud;
+  private readonly dialogue: DialoguePanel;
+  private readonly regionControllers: RegionController[];
+  private currentInteractable: Interactable | null = null;
+  private activeRegionId = 'heart_grove';
+  private finaleAnnounced = false;
+  private rafId = 0;
+
+  constructor(root: HTMLDivElement) {
+    this.renderer = new Renderer(root);
+    this.input = new Input(this.renderer.canvas);
+    this.cameraRig = new CameraRig(this.renderer.camera);
+    this.player = new PlayerController(
+      this.portal.getSpawnPoint(
+        this.sceneRuntime.defaultSpawn,
+        this.sceneRuntime.portalSpawn,
+      ),
+      this.portal.getPlayerAccent(),
+    );
+    this.sceneRuntime.scene.add(this.player.group);
+
+    this.hud = new Hud(root, this.portal.context);
+    this.dialogue = new DialoguePanel(root);
+
+    this.regionControllers = this.world.getRegionIds().map(
+      (regionId) =>
+        new RegionController(regionId, this.world, this.events, (snapshot) => {
+          this.sceneRuntime.applyRegion(regionId, snapshot);
+        }),
+    );
+
+    this.registerEvents();
+    this.syncNpcStates();
+    this.syncHud();
+    this.hud.setPortalMessage(this.portal.getGreeting());
+    this.hud.setMuted(this.audio.muted);
+    this.audio.applyStage(this.world.getRegionStage('heart_grove'));
+  }
+
+  start(): void {
+    this.loop();
+  }
+
+  private registerEvents(): void {
+    this.renderer.canvas.addEventListener(
+      'pointerdown',
+      () => {
+        this.audio.activate();
+      },
+      { once: true },
+    );
+
+    window.addEventListener('keydown', this.handleKeyDown);
+
+    this.events.on('taskCompleted', () => {
+      this.syncHud();
+      this.syncNpcStates();
+      this.audio.applyStage(this.world.getRegionStage(this.activeRegionId));
+
+      const summary = this.world.getValleySummary();
+      if (
+        !this.finaleAnnounced &&
+        summary.thrivingRegions === summary.totalRegions
+      ) {
+        this.finaleAnnounced = true;
+        this.hud.setToast('Night Bloom Festival awakened. Return to Heart Grove.');
+      }
+    });
+
+    this.events.on('regionStateChanged', () => {
+      this.syncHud();
+      this.syncNpcStates();
+    });
+
+    this.hud.onToggleMute(() => {
+      const muted = this.audio.toggleMute();
+      this.hud.setMuted(muted);
+      this.hud.setToast(muted ? 'Audio muted.' : 'Audio restored.');
+    });
+
+    this.hud.onReset(() => {
+      this.world.reset();
+      window.location.reload();
+    });
+  }
+
+  private readonly handleKeyDown = (event: KeyboardEvent): void => {
+    this.audio.activate();
+
+    if (event.repeat) {
+      return;
+    }
+
+    switch (event.code) {
+      case 'KeyE': {
+        this.currentInteractable?.interact({
+          world: this.world,
+          bloom: this.bloom,
+          audio: this.audio,
+          dialogue: this.dialogue,
+          hud: this.hud,
+          portal: this.portal,
+          playerSpeed: this.player.speed || this.portal.context.speed,
+        });
+        break;
+      }
+
+      case 'KeyQ': {
+        const nextTask = this.world.getNextIncompleteTask(this.activeRegionId);
+        this.bloom.spawnBurst(this.player.position.clone(), '#b6ffd7', 1.8);
+        this.audio.playPulseTone();
+        this.hud.setToast(
+          nextTask
+            ? `Life pulse: ${nextTask.displayName} in ${this.world.getRegionDefinition(nextTask.regionId).displayName}.`
+            : 'Life pulse: the whole valley is already thriving.',
+        );
+        break;
+      }
+
+      case 'KeyM': {
+        const muted = this.audio.toggleMute();
+        this.hud.setMuted(muted);
+        this.hud.setToast(muted ? 'Audio muted.' : 'Audio restored.');
+        break;
+      }
+    }
+  };
+
+  private loop = (): void => {
+    this.time.tick();
+
+    const look = this.input.consumeLookDelta();
+    this.cameraRig.applyLook(look, this.input.isPointerLocked);
+    this.player.update(this.time.delta, this.input, this.cameraRig.yaw);
+    this.cameraRig.update(this.player.position);
+    this.updateActiveRegion();
+
+    for (const npc of this.sceneRuntime.npcs) {
+      npc.update(this.time.elapsed);
+    }
+
+    for (const interactable of this.sceneRuntime.interactables) {
+      interactable.update?.(this.time.elapsed);
+    }
+
+    this.currentInteractable = this.interactionSensor.resolve(
+      this.player.position,
+      this.sceneRuntime.interactables,
+      this.world,
+    );
+
+    this.hud.setPrompt(
+      this.currentInteractable?.getPrompt(this.world) ??
+        this.getAmbientPrompt(),
+    );
+
+    this.sceneRuntime.tick(this.time.delta, this.time.elapsed);
+    this.bloom.update(this.time.delta);
+    this.renderer.render(this.sceneRuntime.scene);
+
+    this.rafId = window.requestAnimationFrame(this.loop);
+  };
+
+  private syncHud(): void {
+    this.hud.updatePanel(this.buildHudPanel());
+  }
+
+  private syncNpcStates(): void {
+    for (const npc of this.sceneRuntime.npcs) {
+      npc.applyStage(this.world.getNpcStage(npc.id));
+    }
+  }
+
+  private updateActiveRegion(): void {
+    const nextRegionId = this.sceneRuntime.getActiveRegionId(this.player.position);
+    if (nextRegionId === this.activeRegionId) {
+      return;
+    }
+
+    this.activeRegionId = nextRegionId;
+    this.audio.applyStage(this.world.getRegionStage(nextRegionId));
+    this.syncHud();
+  }
+
+  private buildHudPanel(): HudPanelState {
+    if (this.activeRegionId === 'heart_grove') {
+      const heart = this.world.getRegionSnapshot('heart_grove');
+      const summary = this.world.getValleySummary();
+      const regionLines = this.world.getOuterRegionIds().map((regionId) => {
+        const snapshot = this.world.getRegionSnapshot(regionId);
+        const complete =
+          snapshot.stage === 'thriving'
+            ? '●'
+            : snapshot.stage === 'awakening'
+              ? '◐'
+              : '○';
+        return `${complete} ${snapshot.displayName} • ${snapshot.stage}`;
+      });
+
+      return {
+        title: `${heart.displayName} • ${heart.stage}`,
+        copy:
+          summary.thrivingRegions === summary.totalRegions
+            ? 'The valley is restored. Follow the bloom arch for the review pass or keep wandering through the celebration.'
+            : `Heart Grove brightens as the outer regions recover. ${summary.completedTasks}/${summary.totalTasks} restorative tasks are complete.`,
+        progressRatio:
+          summary.totalTasks === 0 ? 0 : summary.completedTasks / summary.totalTasks,
+        lines: regionLines,
+      };
+    }
+
+    const snapshot = this.world.getRegionSnapshot(this.activeRegionId);
+    const tasks = this.world.getTasksForRegion(this.activeRegionId);
+
+    return {
+      title: `${snapshot.displayName} • ${snapshot.stage}`,
+      copy:
+        snapshot.stage === 'blighted'
+          ? `${snapshot.description} Start the first chain reaction here.`
+          : snapshot.stage === 'awakening'
+            ? `${snapshot.description} The region is answering back. Keep the momentum going.`
+            : `${snapshot.description} This region is thriving.`,
+      progressRatio: snapshot.completionRatio,
+      lines: tasks.map((task) => {
+        const complete = this.world.isTaskComplete(task.id) ? '●' : '○';
+        return `${complete} ${task.displayName}`;
+      }),
+    };
+  }
+
+  private getAmbientPrompt(): string {
+    if (this.activeRegionId === 'heart_grove') {
+      const summary = this.world.getValleySummary();
+      return summary.thrivingRegions === summary.totalRegions
+        ? 'Speak with the grove or step through the bloom arch.'
+        : 'Choose a glowing path and restore another region of the valley.';
+    }
+
+    const nextTask = this.world.getNextIncompleteTask(this.activeRegionId);
+    return nextTask
+      ? `Explore ${this.world.getRegionDefinition(this.activeRegionId).displayName}. Next: ${nextTask.displayName}.`
+      : `${this.world.getRegionDefinition(this.activeRegionId).displayName} is complete. Return to Heart Grove or head to another path.`;
+  }
+
+  destroy(): void {
+    window.cancelAnimationFrame(this.rafId);
+    window.removeEventListener('keydown', this.handleKeyDown);
+    this.input.dispose();
+    this.renderer.dispose();
+    this.regionControllers.forEach((controller) => controller.dispose());
+  }
+}

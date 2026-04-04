@@ -1,0 +1,26 @@
+import type { Object3D } from 'three';
+import type { AudioManager } from '../audio/AudioManager';
+import type { BloomReactionSystem } from '../render/BloomReactionSystem';
+import type { DialoguePanel } from '../ui/DialoguePanel';
+import type { Hud } from '../ui/Hud';
+import type { PortalSystem } from '../world/PortalSystem';
+import type { WorldState } from '../world/WorldState';
+
+export interface InteractionContext {
+  world: WorldState;
+  bloom: BloomReactionSystem;
+  audio: AudioManager;
+  dialogue: DialoguePanel;
+  hud: Hud;
+  portal: PortalSystem;
+  playerSpeed: number;
+}
+
+export interface Interactable {
+  id: string;
+  object: Object3D;
+  isActive(world: WorldState): boolean;
+  getPrompt(world: WorldState): string | null;
+  interact(context: InteractionContext): void;
+  update?(elapsed: number): void;
+}

@@ -1,0 +1,121 @@
+# Bloombound
+
+Bloombound is an instant-play browser 3D restoration game prototype for the Vibe Coding Game Jam. The current build is a human-reviewable valley prototype: Heart Grove as the hub, four compact surrounding regions, twelve restorative interactions, state-based NPC dialogue, a finale bloom arch, save/load, and portal-aware start and exit behavior.
+
+## Current Build
+
+- Vite + TypeScript + Three.js runtime with no React in the game loop
+- Third-person movement, dash, jump, mouse-look, and contextual interaction
+- Heart Grove hub with a reactive central tree, returning portal support, and finale bloom arch
+- Four compact playable regions:
+  - Sunken Garden
+  - Cinder Meadow
+  - Mosslight Hollow
+  - Cloudmill Ridge
+- Twelve restorative tasks total, three in each outer region
+- Region vitality and stage transitions: `blighted`, `awakening`, `thriving`
+- Eight NPCs with local dialogue that updates by region state
+- Valley-wide finale unlock when all four outer regions thrive
+- Portal support:
+  - spawn from `?portal=true`
+  - optional return portal from `?ref=...`
+  - exit portal forwarding params to the jam portal target
+- Save data in `localStorage`
+- Procedural Web Audio fallback for ambience and SFX
+- Jam badge integrated in the HTML shell
+
+## Repo Layout
+
+```text
+docs/
+  ai-usage.md
+  vision.md
+prompts/
+  codex-master.md
+  phase-01-bootstrap.md
+src/
+  core/
+  render/
+  player/
+  world/
+  entities/
+  content/
+  audio/
+  ui/
+  utils/
+```
+
+## Architecture
+
+- `src/core`: boot, loop timing, input, settings, and event wiring
+- `src/render`: WebGL renderer, scene assembly, lighting, and bloom reaction VFX
+- `src/player`: avatar, movement controller, follow camera, and interaction sensor
+- `src/world`: saved progression, vitality thresholds, portal URL logic, and region controllers
+- `src/entities`: NPCs and shared interactable contracts
+- `src/content`: local JSON for regions, tasks, and dialogue so gameplay does not depend on external AI
+- `src/audio`: lightweight Web Audio ambience and SFX fallback
+- `src/ui`: HUD, prompts, and dialogue overlay
+
+## Controls
+
+- `WASD`: move
+- Mouse: camera look after clicking into the canvas
+- `Shift`: dash
+- `Space`: jump
+- `E`: interact
+- `Q`: life pulse toward the next unfinished task
+- `M`: mute / unmute
+
+## Run
+
+```bash
+npm install
+npm run dev
+```
+
+Open the local Vite URL printed in the terminal.
+
+For a production build:
+
+```bash
+npm run build
+npm run preview
+```
+
+## Human Review
+
+For the cleanest review pass:
+
+```bash
+npm install
+npm run build
+npm run review
+```
+
+Then open `http://127.0.0.1:4174` or the LAN URL printed by Vite in a normal desktop browser with WebGL enabled.
+
+Suggested review path:
+
+1. Start in Heart Grove and confirm movement, mouse-look, and HUD updates.
+2. Restore one full region and verify it visibly changes from blighted to thriving.
+3. Use `Q` to pulse toward the next unfinished task.
+4. Complete all four regions and return to Heart Grove.
+5. Confirm the bloom arch unlocks only after the whole valley is thriving.
+
+There is also a short checklist in [docs/review-guide.md](/Users/john/Developer/Bloombound/docs/review-guide.md).
+
+## Portal Notes
+
+- The runtime defaults `VITE_JAM_PORTAL_URL` to `https://jam.pieter.com/portal/2026`, following the local Bloombound planning docs.
+- The currently indexed public jam docs still show the older 2025 portal target `http://portal.pieter.com` and a badge anchor snippet rather than a JS widget.
+- If the live 2026 jam docs publish a different endpoint, override it with:
+
+```bash
+VITE_JAM_PORTAL_URL="https://your-confirmed-portal-url" npm run dev
+```
+
+## Known Verification Constraint
+
+- `npm run build` passes cleanly.
+- The expanded valley build is ready for desktop human review.
+- Headless Chrome in this sandbox still cannot initialize WebGL, so automated screenshot smoke tests fail at renderer creation even though the bundle builds correctly. A normal desktop browser should be used for visual verification.

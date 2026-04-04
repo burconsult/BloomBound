@@ -1,0 +1,243 @@
+:root {
+  color-scheme: dark;
+  font-family: 'Avenir Next', 'Segoe UI', sans-serif;
+  background:
+    radial-gradient(circle at top, rgba(254, 226, 167, 0.2), transparent 30%),
+    linear-gradient(180deg, #17203a 0%, #09111f 38%, #060a13 100%);
+  color: #fef6dc;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  user-select: none;
+}
+
+canvas {
+  display: block;
+}
+
+.hud-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hud-card {
+  position: absolute;
+  background: rgba(8, 11, 20, 0.64);
+  border: 1px solid rgba(255, 240, 205, 0.15);
+  box-shadow: 0 20px 40px rgba(2, 6, 23, 0.35);
+  backdrop-filter: blur(18px);
+}
+
+.hud-card strong,
+.hud-card b {
+  font-weight: 700;
+}
+
+.hud-header {
+  top: 16px;
+  left: 16px;
+  width: min(360px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border-radius: 18px;
+}
+
+.hud-title {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  opacity: 0.76;
+}
+
+.hud-region {
+  margin-top: 4px;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.hud-copy {
+  margin-top: 10px;
+  line-height: 1.5;
+  font-size: 0.94rem;
+  color: rgba(254, 246, 220, 0.86);
+}
+
+.hud-progress {
+  margin-top: 14px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.hud-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #7fbf7a, #f0d98c, #fff3d0);
+  width: 0%;
+  transition: width 220ms ease;
+}
+
+.hud-tasks {
+  margin-top: 12px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.86rem;
+  color: rgba(254, 246, 220, 0.78);
+}
+
+.hud-tasks li + li {
+  margin-top: 6px;
+}
+
+.hud-corner {
+  top: 16px;
+  right: 16px;
+  width: min(280px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border-radius: 18px;
+}
+
+.hud-portal {
+  margin-top: 10px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: rgba(190, 255, 223, 0.9);
+}
+
+.hud-controls {
+  margin-top: 10px;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: rgba(254, 246, 220, 0.72);
+}
+
+.hud-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  pointer-events: auto;
+}
+
+.hud-buttons button {
+  appearance: none;
+  border: 1px solid rgba(255, 245, 219, 0.15);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff4d9;
+  padding: 7px 12px;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    background 120ms ease;
+}
+
+.hud-buttons button:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.hud-prompt {
+  position: absolute;
+  left: 50%;
+  bottom: 32px;
+  transform: translateX(-50%);
+  padding: 14px 18px;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  min-width: min(520px, calc(100vw - 32px));
+  text-align: center;
+}
+
+.hud-prompt.is-hidden,
+.dialogue-panel.is-hidden {
+  opacity: 0;
+  transform: translate(-50%, 14px);
+}
+
+.dialogue-panel {
+  position: absolute;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  width: min(620px, calc(100vw - 32px));
+  border-radius: 20px;
+  padding: 16px 18px;
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+.dialogue-speaker {
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-size: 0.72rem;
+  opacity: 0.72;
+}
+
+.dialogue-line {
+  margin-top: 8px;
+  line-height: 1.6;
+  font-size: 0.98rem;
+}
+
+.toast-line {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  color: rgba(255, 233, 188, 0.74);
+}
+
+.jam-badge {
+  position: fixed;
+  bottom: -1px;
+  right: -1px;
+  z-index: 10000;
+  border: 1px solid #fff;
+  border-top-left-radius: 12px;
+  padding: 7px 11px;
+  background: #fff;
+  color: #000;
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 720px) {
+  .hud-header,
+  .hud-corner {
+    width: calc(100vw - 24px);
+    left: 12px;
+    right: 12px;
+  }
+
+  .hud-corner {
+    top: auto;
+    bottom: 140px;
+  }
+
+  .hud-prompt {
+    min-width: calc(100vw - 24px);
+    bottom: 68px;
+  }
+
+  .dialogue-panel {
+    width: calc(100vw - 24px);
+    bottom: 124px;
+  }
+}

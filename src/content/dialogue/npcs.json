@@ -1,0 +1,170 @@
+[
+  {
+    "id": "ferrin",
+    "displayName": "Ferrin",
+    "regionId": "sunken_garden",
+    "accent": "#ffd18f",
+    "position": [17, 0, -9],
+    "dialoguePools": {
+      "blighted": [
+        "The channels remember the river. They just need someone gentle enough to wake them.",
+        "If the water returns, the whole basin will breathe again."
+      ],
+      "awakening": [
+        "You can hear it now, can't you? The stone is beginning to sing under the water.",
+        "The lotuses are ready. The bees will know where to go once the petals open."
+      ],
+      "thriving": [
+        "Look at them go. The garden never wanted rescuing as much as it wanted company.",
+        "Heart Grove can feel this from here. Thank you for bringing the color back."
+      ]
+    }
+  },
+  {
+    "id": "ember",
+    "displayName": "Ember",
+    "regionId": "cinder_meadow",
+    "accent": "#ffb56c",
+    "position": [-22.4, 0, -9.5],
+    "dialoguePools": {
+      "blighted": [
+        "The meadow keeps holding its breath. Once the chimes ring, the foxes will trust the wind again.",
+        "Ash looks heavy, but it only needs one hopeful motion to break."
+      ],
+      "awakening": [
+        "Hear that? The field has rhythm again.",
+        "A warm breeze is enough to make the whole slope feel less lonely."
+      ],
+      "thriving": [
+        "The fox trails are glowing. They only do that when the meadow feels safe.",
+        "You brought warmth back without ever needing fire."
+      ]
+    }
+  },
+  {
+    "id": "lumen",
+    "displayName": "Lumen",
+    "regionId": "mosslight_hollow",
+    "accent": "#8ff0b2",
+    "position": [-16.8, 0, 17.4],
+    "dialoguePools": {
+      "blighted": [
+        "The hollow forgot how to glow all at once. Start with one lantern and the rest will follow.",
+        "Even the spores are waiting for permission to dance."
+      ],
+      "awakening": [
+        "The lantern fungi have started speaking to each other again.",
+        "A freed spirit makes the whole grove feel taller."
+      ],
+      "thriving": [
+        "Listen closely. The hollow sounds like breathing instead of hiding now.",
+        "Nothing here was dead. It was only dim."
+      ]
+    }
+  },
+  {
+    "id": "tavi",
+    "displayName": "Tavi",
+    "regionId": "cloudmill_ridge",
+    "accent": "#b0d6ff",
+    "position": [19.3, 0, 17.5],
+    "dialoguePools": {
+      "blighted": [
+        "The ridge wants motion. The birds can feel the missing lift from miles away.",
+        "Once the ropes hold, the whole sky path will open."
+      ],
+      "awakening": [
+        "There it is. The first real gust.",
+        "The mill's turning just enough to wake the flock."
+      ],
+      "thriving": [
+        "The ridge is singing again. It always sounds taller when the birds return.",
+        "You made the sky route feel welcoming instead of empty."
+      ]
+    }
+  },
+  {
+    "id": "juniper",
+    "displayName": "Juniper",
+    "regionId": "heart_grove",
+    "accent": "#ffb5c6",
+    "position": [-4.5, 0, 1],
+    "dialoguePools": {
+      "blighted": [
+        "The Heart Grove is listening. It just hasn't heard enough joy lately.",
+        "Every restored path sends warmth back to the roots."
+      ],
+      "awakening": [
+        "There, that shimmer around the bark? The grove noticed your work.",
+        "The lantern petals are opening one by one."
+      ],
+      "thriving": [
+        "The festival arch is awake again. Even the air feels lighter.",
+        "You turned the grove from memory into a place people can gather in again."
+      ]
+    }
+  },
+  {
+    "id": "rowan",
+    "displayName": "Rowan",
+    "regionId": "heart_grove",
+    "accent": "#a1f1c4",
+    "position": [4.2, 0, -1.4],
+    "dialoguePools": {
+      "blighted": [
+        "The valley isn't gone. It's only waiting for someone to start the first good chain reaction.",
+        "When one region heals, the others stop feeling so far away."
+      ],
+      "awakening": [
+        "The grove has color in it again. That means the valley is answering back.",
+        "I can already picture the paths lighting all the way around the hill."
+      ],
+      "thriving": [
+        "This is the kind of place people return to on purpose.",
+        "You didn't just fix a garden. You changed the whole tone of the valley."
+      ]
+    }
+  },
+  {
+    "id": "mira",
+    "displayName": "Mira",
+    "regionId": "heart_grove",
+    "accent": "#94ddff",
+    "position": [0.5, 0, 4.8],
+    "dialoguePools": {
+      "blighted": [
+        "I keep collecting festival ribbons just in case the lights ever return.",
+        "The grove still smells like rain, even now."
+      ],
+      "awakening": [
+        "I knew it. The ribbons are starting to lift on their own again.",
+        "One healed place makes the whole valley feel braver."
+      ],
+      "thriving": [
+        "Tonight would be a good night for a celebration.",
+        "The breeze is carrying music again. I missed that."
+      ]
+    }
+  },
+  {
+    "id": "sable",
+    "displayName": "Sable",
+    "regionId": "heart_grove",
+    "accent": "#ffe38d",
+    "position": [1.8, 0, -4.5],
+    "dialoguePools": {
+      "blighted": [
+        "The old portal arch hasn't bloomed in ages. It only answers to living places.",
+        "Heal something nearby and the festival path may remember itself."
+      ],
+      "awakening": [
+        "The arch is humming. That's new.",
+        "One more strong gesture and the grove will be ready to send people onward."
+      ],
+      "thriving": [
+        "The bloom arch is open. Wander through whenever you're ready.",
+        "Now the grove can welcome visitors and let them keep moving through the jam."
+      ]
+    }
+  }
+]

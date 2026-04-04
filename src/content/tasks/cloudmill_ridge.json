@@ -1,0 +1,29 @@
+[
+  {
+    "id": "restart_windmill",
+    "displayName": "Restart the Windmill",
+    "kind": "repair",
+    "regionId": "cloudmill_ridge",
+    "prerequisites": [],
+    "vitalityReward": 30,
+    "description": "Turn the ridge mill back into motion so the updraft returns."
+  },
+  {
+    "id": "mend_rope_route",
+    "displayName": "Mend the Rope Route",
+    "kind": "repair",
+    "regionId": "cloudmill_ridge",
+    "prerequisites": ["restart_windmill"],
+    "vitalityReward": 30,
+    "description": "Repair the rope line and reconnect the ridge platforms."
+  },
+  {
+    "id": "guide_birds_skyward",
+    "displayName": "Guide the Birds Skyward",
+    "kind": "guide",
+    "regionId": "cloudmill_ridge",
+    "prerequisites": ["mend_rope_route"],
+    "vitalityReward": 30,
+    "description": "Open the route so the migrating flock lifts into the valley breeze again."
+  }
+]

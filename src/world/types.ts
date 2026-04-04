@@ -1,0 +1,85 @@
+export type RegionStage = 'blighted' | 'awakening' | 'thriving';
+
+export type TaskKind = 'plant' | 'free' | 'repair' | 'guide' | 'listen';
+
+export interface RegionDefinition {
+  id: string;
+  displayName: string;
+  description: string;
+  initialState: RegionStage;
+  accent: string;
+  vitality: {
+    awakeningThreshold: number;
+    thrivingThreshold: number;
+    max: number;
+  };
+  spawnPoint: [number, number, number];
+  tasks: string[];
+}
+
+export interface TaskDefinition {
+  id: string;
+  displayName: string;
+  kind: TaskKind;
+  regionId: string;
+  prerequisites: string[];
+  vitalityReward: number;
+  description: string;
+}
+
+export interface NpcDefinition {
+  id: string;
+  displayName: string;
+  regionId: string;
+  accent: string;
+  position: [number, number, number];
+  dialoguePools: Record<RegionStage, string[]>;
+}
+
+export interface RegionSaveState {
+  vitality: number;
+  completedTasks: string[];
+}
+
+export interface SaveData {
+  version: number;
+  regions: Record<string, RegionSaveState>;
+  npcState: Record<string, RegionStage>;
+}
+
+export interface SettingsData {
+  muted: boolean;
+  subtitles: boolean;
+  reducedMotion: boolean;
+}
+
+export interface RegionSnapshot {
+  id: string;
+  displayName: string;
+  vitality: number;
+  maxVitality: number;
+  stage: RegionStage;
+  completionRatio: number;
+  completedTasks: string[];
+  totalTasks: number;
+  description: string;
+  accent: string;
+}
+
+export interface TaskCompletionResult {
+  regionId: string;
+  taskId: string;
+  taskName: string;
+  kind: TaskKind;
+  reward: number;
+  stage: RegionStage;
+  vitality: number;
+}
+
+export interface ValleySummary {
+  completedTasks: number;
+  totalTasks: number;
+  thrivingRegions: number;
+  totalRegions: number;
+  heartStage: RegionStage;
+}

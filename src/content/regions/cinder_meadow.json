@@ -1,0 +1,14 @@
+{
+  "id": "cinder_meadow",
+  "displayName": "Cinder Meadow",
+  "description": "An amber field waiting for wind, warmth, and animal return.",
+  "initialState": "blighted",
+  "accent": "#f3aa63",
+  "vitality": {
+    "awakeningThreshold": 25,
+    "thrivingThreshold": 70,
+    "max": 100
+  },
+  "spawnPoint": [-18, 1.1, -6],
+  "tasks": []
+}

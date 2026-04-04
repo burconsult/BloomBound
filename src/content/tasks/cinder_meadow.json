@@ -1,0 +1,29 @@
+[
+  {
+    "id": "clear_ash_beds",
+    "displayName": "Clear the Ash Beds",
+    "kind": "repair",
+    "regionId": "cinder_meadow",
+    "prerequisites": [],
+    "vitalityReward": 30,
+    "description": "Sweep the gray choke from the meadow floor so roots can breathe."
+  },
+  {
+    "id": "ring_wind_chimes",
+    "displayName": "Ring the Wind Chimes",
+    "kind": "repair",
+    "regionId": "cinder_meadow",
+    "prerequisites": ["clear_ash_beds"],
+    "vitalityReward": 30,
+    "description": "Reset the meadow chimes and let the warm wind move again."
+  },
+  {
+    "id": "guide_foxes_home",
+    "displayName": "Guide the Foxes Home",
+    "kind": "guide",
+    "regionId": "cinder_meadow",
+    "prerequisites": ["ring_wind_chimes"],
+    "vitalityReward": 30,
+    "description": "Lead the frightened meadow foxes back to their lit burrows."
+  }
+]

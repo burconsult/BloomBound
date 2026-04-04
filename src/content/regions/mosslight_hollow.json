@@ -1,0 +1,14 @@
+{
+  "id": "mosslight_hollow",
+  "displayName": "Mosslight Hollow",
+  "description": "A bioluminescent grove with sleeping lantern fungi and quiet spirits.",
+  "initialState": "blighted",
+  "accent": "#8ff0b2",
+  "vitality": {
+    "awakeningThreshold": 25,
+    "thrivingThreshold": 70,
+    "max": 100
+  },
+  "spawnPoint": [-12, 1.1, 18],
+  "tasks": []
+}
