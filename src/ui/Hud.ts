@@ -43,7 +43,7 @@ export class Hud {
 
     const eyebrow = document.createElement('div');
     eyebrow.className = 'hud-title';
-    eyebrow.textContent = 'Bloom Atlas';
+    eyebrow.textContent = 'Gilded Bloom Atlas';
     this.stageChip.className = 'hud-stage';
     eyebrowRow.append(eyebrow, this.stageChip);
 
@@ -77,9 +77,9 @@ export class Hud {
     const corner = document.createElement('section');
     corner.className = 'hud-card hud-corner';
     corner.innerHTML = `
-      <div class="hud-title">Pathfinder Kit</div>
+      <div class="hud-title">Aureate Wayfinder Kit</div>
       <div class="hud-corner-copy">
-        The valley responds to motion, color, and sound. Follow the routes, listen for glow cues, use your pulse when the next task is unclear, and compare layered music, voices, and FX without leaving the scene.
+        The valley responds to motion, color, and sound. Follow the lit routes, listen for speaking blooms, use your pulse when the next task is unclear, and compare layered music, voices, and FX without leaving the scene.
       </div>
       <div class="hud-controls-grid">
         <span class="hud-control-chip">WASD Move</span>

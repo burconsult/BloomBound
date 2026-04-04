@@ -15,6 +15,7 @@ export class NPC implements Interactable {
   private hoverOffset = Math.random() * Math.PI * 2;
   private readonly hoverSpeed: number;
   private readonly hoverAmplitude: number;
+  private speaking = false;
 
   constructor(private readonly definition: NpcDefinition, models: ModelLibrary) {
     this.id = definition.id;
@@ -34,7 +35,11 @@ export class NPC implements Interactable {
   update(elapsed: number): void {
     this.object.position.y =
       Math.sin(elapsed * this.hoverSpeed + this.hoverOffset) * this.hoverAmplitude;
-    this.object.rotation.y = Math.sin(elapsed * (this.hoverSpeed * 0.28) + this.hoverOffset) * 0.05;
+    this.object.rotation.y =
+      Math.sin(elapsed * (this.hoverSpeed * 0.28) + this.hoverOffset) *
+      (this.speaking ? 0.08 : 0.05);
+    this.visual.setSpeaking(this.speaking);
+    this.visual.updateMotion(elapsed, 0, true, false);
   }
 
   isActive(_world: WorldState): boolean {
@@ -50,7 +55,11 @@ export class NPC implements Interactable {
   interact(context: InteractionContext): void {
     const stage = context.world.getNpcStage(this.id);
     const line = context.world.pickNpcDialogue(this.id, stage);
-    context.dialogue.show(this.definition.displayName, line);
+    context.dialogue.show(this.definition.displayName, line, {
+      speakerId: this.id,
+      accent: this.definition.accent,
+    });
+    this.setSpeaking(true);
     context.audio.playDialogueLine(this.id, line);
     context.hud.setToast(
       this.definition.role
@@ -61,6 +70,11 @@ export class NPC implements Interactable {
 
   applyStage(stage: RegionStage): void {
     this.visual.applyStage(stage);
+  }
+
+  setSpeaking(active: boolean): void {
+    this.speaking = active;
+    this.visual.setSpeaking(active);
   }
 }
 

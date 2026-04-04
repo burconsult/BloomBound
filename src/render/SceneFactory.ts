@@ -4528,6 +4528,10 @@ function createTaskInteractable(
       context.dialogue.show(
         npc.displayName,
         line,
+        {
+          speakerId: guideNpcId,
+          accent: npc.accent,
+        },
       );
       context.audio.playDialogueLine(guideNpcId, line);
       context.hud.setToast(options.toast);

@@ -276,7 +276,9 @@ export class Game {
     );
     this.audio.update(this.time.delta);
 
+    const activeSpeakerId = this.dialogue.getActiveSpeakerId();
     for (const npc of this.sceneRuntime.npcs) {
+      npc.setSpeaking(npc.id === activeSpeakerId);
       npc.update(this.time.elapsed);
     }
 

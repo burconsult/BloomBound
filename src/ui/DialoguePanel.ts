@@ -3,6 +3,7 @@ export class DialoguePanel {
   private readonly speaker = document.createElement('div');
   private readonly line = document.createElement('div');
   private hideTimer = 0;
+  private activeSpeakerId: string | null = null;
 
   constructor(parent: HTMLElement) {
     this.panel.className = 'hud-card dialogue-panel is-hidden';
@@ -15,14 +16,25 @@ export class DialoguePanel {
     parent.appendChild(this.panel);
   }
 
-  show(speaker: string, line: string): void {
+  show(
+    speaker: string,
+    line: string,
+    options?: { speakerId?: string; accent?: string },
+  ): void {
+    this.activeSpeakerId = options?.speakerId ?? null;
+    this.panel.style.setProperty('--dialogue-accent', options?.accent ?? '#f3d08b');
     this.speaker.textContent = speaker;
     this.line.textContent = line;
     this.panel.classList.remove('is-hidden');
     window.clearTimeout(this.hideTimer);
     const holdTime = Math.min(Math.max(4200, 2600 + line.length * 42), 7600);
     this.hideTimer = window.setTimeout(() => {
+      this.activeSpeakerId = null;
       this.panel.classList.add('is-hidden');
     }, holdTime);
+  }
+
+  getActiveSpeakerId(): string | null {
+    return this.activeSpeakerId;
   }
 }

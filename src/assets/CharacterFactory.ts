@@ -44,6 +44,7 @@ interface CharacterFallback extends CharacterMaterialBundle {
 
 interface FairyMotionNode {
   node: Object3D;
+  position: Vector3;
   rotation: {
     x: number;
     y: number;
@@ -60,10 +61,20 @@ interface FairyMotionRig {
   glow: FairyMotionNode | null;
 }
 
+interface NpcMotionRig {
+  bodyRoot: FairyMotionNode | null;
+  head: FairyMotionNode | null;
+  accessoryRoot: FairyMotionNode | null;
+  accessoryNodes: FairyMotionNode[];
+  speakerRoot: FairyMotionNode | null;
+  speakerRing: FairyMotionNode | null;
+}
+
 export interface GardenerCharacterVisual {
   group: Group;
   setAccent(color: string): void;
   applyStage(stage: RegionStage): void;
+  setSpeaking(active: boolean): void;
   updateMotion(
     elapsed: number,
     movementRatio: number,
@@ -80,7 +91,8 @@ export function createGardenerCharacter({
   const isPlayer = variant === 'player';
   const group = new Group();
   const modelHolder = new Group();
-  const fallback = isPlayer ? createFallbackFairyBody() : createFallbackBody();
+  modelHolder.name = isPlayer ? 'player-body-root' : 'npc-body-root';
+  const fallback = isPlayer ? createFallbackFairyBody() : createFallbackBody(variant);
   const accentMaterials = [...fallback.accentMaterials];
   const bodyMaterials = [...fallback.bodyMaterials];
   const glowMaterials = [...fallback.glowMaterials];
@@ -88,16 +100,27 @@ export function createGardenerCharacter({
   let runtimeBodyMaterials: MeshStandardMaterial[] = [];
   let runtimeGlowMaterials: MeshStandardMaterial[] = [];
   let fairyRig = isPlayer ? resolveFairyRig(fallback.group) : null;
+  let npcRig = !isPlayer ? resolveNpcRig(group) : null;
   let currentAccent = accent;
   let currentStage: RegionStage = 'blighted';
+  let speaking = false;
 
   modelHolder.add(fallback.group);
   group.add(modelHolder);
 
   const accessory = createAccessoryVariant(variant, accent);
+  accessory.group.name = isPlayer ? 'player-accent-root' : 'npc-accessory-root';
   group.add(accessory.group);
   accentMaterials.push(...accessory.accentMaterials);
   glowMaterials.push(...accessory.glowMaterials);
+
+  const speakerMarker = !isPlayer ? createSpeakerMarker(accent) : null;
+  if (speakerMarker) {
+    speakerMarker.group.visible = false;
+    group.add(speakerMarker.group);
+    accentMaterials.push(...speakerMarker.accentMaterials);
+    glowMaterials.push(...speakerMarker.glowMaterials);
+  }
 
   applyShadowPolicy(group);
 
@@ -116,19 +139,23 @@ export function createGardenerCharacter({
       runtimeAccentMaterials = collected.accentMaterials;
       runtimeGlowMaterials = collected.glowMaterials;
       fairyRig = isPlayer ? resolveFairyRig(instance) : null;
+      npcRig = !isPlayer ? resolveNpcRig(group) : null;
       setAccent(currentAccent);
       applyStage(currentStage);
+      setSpeaking(speaking);
     },
     paletteBindings,
   );
 
   setAccent(accent);
   applyStage('blighted');
+  setSpeaking(false);
 
   return {
     group,
     setAccent,
     applyStage,
+    setSpeaking,
     updateMotion,
   };
 
@@ -167,6 +194,13 @@ export function createGardenerCharacter({
     }
   }
 
+  function setSpeaking(active: boolean): void {
+    speaking = active;
+    if (speakerMarker) {
+      speakerMarker.group.visible = active;
+    }
+  }
+
   function updateMotion(
     elapsed: number,
     movementRatio: number,
@@ -175,6 +209,61 @@ export function createGardenerCharacter({
   ): void {
     if (!isPlayer) {
       group.position.y = 0;
+      if (!npcRig) {
+        npcRig = resolveNpcRig(group);
+      }
+      if (!npcRig) {
+        return;
+      }
+
+      const profile = getNpcMotionProfile(variant);
+      const swayPhase = elapsed * profile.swaySpeed;
+      const breath = Math.sin(swayPhase) * profile.bodyLift;
+      const talkPulse = speaking ? Math.sin(elapsed * profile.talkSpeed) * profile.talkLift : 0;
+
+      if (npcRig.bodyRoot) {
+        npcRig.bodyRoot.node.position.y = npcRig.bodyRoot.position.y + breath + talkPulse;
+        npcRig.bodyRoot.node.rotation.z =
+          npcRig.bodyRoot.rotation.z + Math.sin(swayPhase * 0.7) * profile.bodyTilt;
+        npcRig.bodyRoot.node.rotation.y =
+          npcRig.bodyRoot.rotation.y + Math.sin(swayPhase * 0.45) * profile.turnAmount;
+      }
+      if (npcRig.head) {
+        npcRig.head.node.rotation.x =
+          npcRig.head.rotation.x +
+          Math.sin(elapsed * (speaking ? profile.talkSpeed * 1.1 : profile.swaySpeed * 0.9)) *
+            (speaking ? 0.12 : 0.05);
+        npcRig.head.node.rotation.y =
+          npcRig.head.rotation.y + Math.sin(swayPhase * 0.8) * (speaking ? 0.12 : 0.06);
+        npcRig.head.node.position.y = npcRig.head.position.y + (speaking ? 0.03 : 0);
+      }
+      if (npcRig.accessoryRoot) {
+        npcRig.accessoryRoot.node.rotation.z =
+          npcRig.accessoryRoot.rotation.z + Math.sin(swayPhase * 1.1) * profile.accessoryTilt;
+        npcRig.accessoryRoot.node.position.y =
+          npcRig.accessoryRoot.position.y + Math.sin(swayPhase * 0.9) * (profile.bodyLift * 0.5);
+      }
+      npcRig.accessoryNodes.forEach((node, index) => {
+        node.node.rotation.z =
+          node.rotation.z +
+          Math.sin(elapsed * (profile.swaySpeed * 1.2 + index * 0.14)) *
+            (profile.accessoryTilt * 0.8 + (speaking ? 0.04 : 0));
+        node.node.position.y =
+          node.position.y +
+          Math.sin(elapsed * (profile.swaySpeed * 1.4 + index * 0.4)) *
+            (0.015 + (speaking ? 0.012 : 0));
+      });
+      if (npcRig.speakerRoot) {
+        npcRig.speakerRoot.node.position.y =
+          npcRig.speakerRoot.position.y + 0.08 + Math.sin(elapsed * 4.8) * 0.04;
+        npcRig.speakerRoot.node.scale.copy(npcRig.speakerRoot.scale).multiplyScalar(
+          speaking ? 1 + Math.sin(elapsed * 5.6) * 0.08 : 0.001,
+        );
+      }
+      if (npcRig.speakerRing) {
+        npcRig.speakerRing.node.rotation.z =
+          npcRig.speakerRing.rotation.z + elapsed * 0.85;
+      }
       return;
     }
 
@@ -242,35 +331,39 @@ export function createGardenerCharacter({
   }
 }
 
-function createFallbackBody(): CharacterFallback {
+function createFallbackBody(variant: Exclude<CharacterVariant, 'player'>): CharacterFallback {
   const group = new Group();
   const bodyMaterials: MeshStandardMaterial[] = [];
   const accentMaterials: MeshStandardMaterial[] = [];
   const glowMaterials: MeshStandardMaterial[] = [];
+  const profile = getNpcStyleProfile(variant);
 
-  const coatMaterial = makeBodyMaterial('#f1e3bf');
-  const headMaterial = makeBodyMaterial('#f6ddb3');
-  const bootMaterial = makeBodyMaterial('#625245');
-  const accentMaterial = makeAccentMaterial('#8de3d0', 0.64);
-  const glowMaterial = makeAccentMaterial('#8de3d0', 1.2);
+  const coatMaterial = makeBodyMaterial(profile.coatColor);
+  const headMaterial = makeBodyMaterial(profile.skinColor);
+  const bootMaterial = makeBodyMaterial(profile.bootColor);
+  const accentMaterial = makeAccentMaterial(profile.defaultAccent, 0.64);
+  const glowMaterial = makeAccentMaterial(profile.defaultAccent, 1.2);
 
   const torso = new Mesh(new CylinderGeometry(0.34, 0.44, 1.02, 12), coatMaterial);
+  torso.name = 'npc-torso';
   torso.position.y = 0.96;
-  torso.scale.z = 0.88;
+  torso.scale.set(1, profile.bodyScaleY, 0.88);
 
   const coatHem = new Mesh(new CylinderGeometry(0.45, 0.56, 0.46, 12), coatMaterial.clone());
   coatHem.position.y = 0.48;
-  coatHem.scale.z = 0.82;
+  coatHem.scale.set(1.04, profile.hemScaleY, 0.82);
 
   const head = new Mesh(new SphereGeometry(0.28, 18, 18), headMaterial);
+  head.name = 'npc-head';
   head.position.y = 1.62;
+  head.scale.set(1.02, profile.headScaleY, 0.96);
 
   const armLeft = new Mesh(new CylinderGeometry(0.08, 0.09, 0.72, 10), coatMaterial.clone());
-  armLeft.position.set(-0.38, 0.98, 0);
-  armLeft.rotation.z = 0.16;
+  armLeft.position.set(-0.38, 0.98, 0.02);
+  armLeft.rotation.z = profile.armSpread;
   const armRight = armLeft.clone();
   armRight.position.x = 0.38;
-  armRight.rotation.z = -0.16;
+  armRight.rotation.z = -profile.armSpread;
 
   const legLeft = new Mesh(new CylinderGeometry(0.11, 0.12, 0.68, 10), bootMaterial);
   legLeft.position.set(-0.14, 0.16, 0.02);
@@ -280,11 +373,12 @@ function createFallbackBody(): CharacterFallback {
   const scarf = new Mesh(new TorusGeometry(0.28, 0.06, 12, 24), accentMaterial);
   scarf.position.y = 1.2;
   scarf.rotation.x = Math.PI / 2;
-  scarf.name = 'player-accent';
+  scarf.name = 'npc-necklace';
 
   const aura = new Mesh(new SphereGeometry(0.14, 12, 12), glowMaterial);
   aura.position.set(0, 1.02, 0.34);
-  aura.name = 'player-accent';
+  aura.scale.set(1.1, 0.72, 1.1);
+  aura.name = 'npc-aura';
 
   group.add(torso, coatHem, head, armLeft, armRight, legLeft, legRight, scarf, aura);
   bodyMaterials.push(
@@ -467,8 +561,9 @@ function createAccessoryVariant(
   const group = new Group();
   const accentMaterials: MeshStandardMaterial[] = [];
   const glowMaterials: MeshStandardMaterial[] = [];
+  const style = variant === 'player' ? null : getNpcStyleProfile(variant);
   const hairMaterial = new MeshStandardMaterial({
-    color: '#7d654f',
+    color: style?.hairColor ?? '#7d654f',
     roughness: 0.72,
   });
   const accentMaterial = makeAccentMaterial(accent, 0.52);
@@ -506,8 +601,34 @@ function createAccessoryVariant(
 
   const crown = new Mesh(new SphereGeometry(0.23, 14, 14), hairMaterial);
   crown.position.set(0, 1.78, -0.02);
-  crown.scale.set(1.04, 0.72, 1.08);
+  crown.scale.set(1.04, style?.hairVolume ?? 0.72, 1.08);
   group.add(crown);
+
+  if (style) {
+    const fringe = new Mesh(new SphereGeometry(0.16, 10, 10), hairMaterial.clone());
+    fringe.position.set(0, 1.68, 0.12);
+    fringe.scale.set(1.15, 0.42, 0.84);
+    group.add(fringe);
+
+    const mantle = new Mesh(
+      new TorusGeometry(0.28, 0.05, 10, 20),
+      accentMaterial.clone(),
+    );
+    mantle.position.set(0, 1.16, 0.02);
+    mantle.rotation.x = Math.PI / 2;
+    mantle.scale.y = style.mantleScaleY;
+    group.add(mantle);
+    accentMaterials.push(mantle.material as MeshStandardMaterial);
+
+    const crest = new Mesh(
+      new SphereGeometry(0.08, 8, 8),
+      glowMaterial.clone(),
+    );
+    crest.position.set(style.crestOffset.x, style.crestOffset.y, style.crestOffset.z);
+    crest.scale.set(1.25, 0.46, 1);
+    group.add(crest);
+    glowMaterials.push(crest.material as MeshStandardMaterial);
+  }
 
   switch (variant) {
     case 'ferrin':
@@ -820,12 +941,271 @@ function resolveFairyNode(root: Object3D, name: string): FairyMotionNode | null 
 
   return {
     node,
+    position: node.position.clone(),
     rotation: {
       x: node.rotation.x,
       y: node.rotation.y,
       z: node.rotation.z,
     },
     scale: node.scale.clone(),
+  };
+}
+
+function resolveNpcRig(root: Group): NpcMotionRig | null {
+  const bodyRoot = resolveFairyNode(root, 'npc-body-root');
+  const head = resolveFairyNode(root, 'npc-head');
+  const accessoryRoot = resolveFairyNode(root, 'npc-accessory-root');
+  const speakerRoot = resolveFairyNode(root, 'npc-speaker-marker');
+  const speakerRing = resolveFairyNode(root, 'npc-speaker-ring');
+  const accessoryNodes = accessoryRoot
+    ? accessoryRoot.node.children.map((child) => ({
+        node: child,
+        position: child.position.clone(),
+        rotation: {
+          x: child.rotation.x,
+          y: child.rotation.y,
+          z: child.rotation.z,
+        },
+        scale: child.scale.clone(),
+      }))
+    : [];
+
+  if (!bodyRoot && !accessoryRoot && !speakerRoot) {
+    return null;
+  }
+
+  return {
+    bodyRoot,
+    head,
+    accessoryRoot,
+    accessoryNodes,
+    speakerRoot,
+    speakerRing,
+  };
+}
+
+function getNpcMotionProfile(
+  variant: Exclude<CharacterVariant, 'player'>,
+): {
+  swaySpeed: number;
+  bodyLift: number;
+  bodyTilt: number;
+  accessoryTilt: number;
+  turnAmount: number;
+  talkSpeed: number;
+  talkLift: number;
+} {
+  switch (variant) {
+    case 'ferrin':
+      return { swaySpeed: 1.1, bodyLift: 0.02, bodyTilt: 0.03, accessoryTilt: 0.05, turnAmount: 0.04, talkSpeed: 4.6, talkLift: 0.02 };
+    case 'ember':
+      return { swaySpeed: 1.8, bodyLift: 0.028, bodyTilt: 0.05, accessoryTilt: 0.08, turnAmount: 0.06, talkSpeed: 6.2, talkLift: 0.038 };
+    case 'lumen':
+      return { swaySpeed: 1.3, bodyLift: 0.026, bodyTilt: 0.032, accessoryTilt: 0.06, turnAmount: 0.04, talkSpeed: 4.8, talkLift: 0.03 };
+    case 'tavi':
+      return { swaySpeed: 2, bodyLift: 0.022, bodyTilt: 0.06, accessoryTilt: 0.1, turnAmount: 0.07, talkSpeed: 6.4, talkLift: 0.034 };
+    case 'juniper':
+      return { swaySpeed: 1.5, bodyLift: 0.024, bodyTilt: 0.04, accessoryTilt: 0.06, turnAmount: 0.05, talkSpeed: 5.2, talkLift: 0.03 };
+    case 'rowan':
+      return { swaySpeed: 1.35, bodyLift: 0.018, bodyTilt: 0.028, accessoryTilt: 0.05, turnAmount: 0.08, talkSpeed: 4.4, talkLift: 0.022 };
+    case 'mira':
+      return { swaySpeed: 1.7, bodyLift: 0.026, bodyTilt: 0.044, accessoryTilt: 0.09, turnAmount: 0.06, talkSpeed: 5.8, talkLift: 0.032 };
+    case 'sable':
+      return { swaySpeed: 1.05, bodyLift: 0.016, bodyTilt: 0.024, accessoryTilt: 0.04, turnAmount: 0.03, talkSpeed: 4.2, talkLift: 0.024 };
+  }
+}
+
+function getNpcStyleProfile(
+  variant: Exclude<CharacterVariant, 'player'>,
+): {
+  coatColor: string;
+  skinColor: string;
+  bootColor: string;
+  hairColor: string;
+  defaultAccent: string;
+  bodyScaleY: number;
+  hemScaleY: number;
+  headScaleY: number;
+  armSpread: number;
+  hairVolume: number;
+  mantleScaleY: number;
+  crestOffset: Vector3;
+} {
+  switch (variant) {
+    case 'ferrin':
+      return {
+        coatColor: '#d8d6b7',
+        skinColor: '#f1ddb9',
+        bootColor: '#675848',
+        hairColor: '#6e5f4f',
+        defaultAccent: '#ffd18f',
+        bodyScaleY: 1.06,
+        hemScaleY: 0.88,
+        headScaleY: 1.02,
+        armSpread: 0.14,
+        hairVolume: 0.76,
+        mantleScaleY: 0.78,
+        crestOffset: new Vector3(-0.2, 1.86, 0.14),
+      };
+    case 'ember':
+      return {
+        coatColor: '#f2d2af',
+        skinColor: '#f6dfbf',
+        bootColor: '#7a5342',
+        hairColor: '#7a4f43',
+        defaultAccent: '#ffb56c',
+        bodyScaleY: 0.98,
+        hemScaleY: 1.06,
+        headScaleY: 1.04,
+        armSpread: 0.2,
+        hairVolume: 0.82,
+        mantleScaleY: 0.92,
+        crestOffset: new Vector3(0.18, 1.78, 0.16),
+      };
+    case 'lumen':
+      return {
+        coatColor: '#d4ebdd',
+        skinColor: '#f1e6cf',
+        bootColor: '#536457',
+        hairColor: '#4d5b4c',
+        defaultAccent: '#8ff0b2',
+        bodyScaleY: 1,
+        hemScaleY: 1.02,
+        headScaleY: 1.1,
+        armSpread: 0.12,
+        hairVolume: 0.9,
+        mantleScaleY: 1,
+        crestOffset: new Vector3(0.04, 1.88, 0.2),
+      };
+    case 'tavi':
+      return {
+        coatColor: '#d7deee',
+        skinColor: '#f3dfc0',
+        bootColor: '#5f6679',
+        hairColor: '#5b6274',
+        defaultAccent: '#b0d6ff',
+        bodyScaleY: 0.96,
+        hemScaleY: 0.84,
+        headScaleY: 0.98,
+        armSpread: 0.22,
+        hairVolume: 0.7,
+        mantleScaleY: 0.76,
+        crestOffset: new Vector3(0.22, 1.8, 0.12),
+      };
+    case 'juniper':
+      return {
+        coatColor: '#efe1cd',
+        skinColor: '#f5dec7',
+        bootColor: '#6c5948',
+        hairColor: '#8c6d58',
+        defaultAccent: '#ffb5c6',
+        bodyScaleY: 1.02,
+        hemScaleY: 1.1,
+        headScaleY: 1.02,
+        armSpread: 0.16,
+        hairVolume: 0.74,
+        mantleScaleY: 0.86,
+        crestOffset: new Vector3(0.18, 1.84, 0.15),
+      };
+    case 'rowan':
+      return {
+        coatColor: '#dde7d6',
+        skinColor: '#f3dfc3',
+        bootColor: '#596150',
+        hairColor: '#5f5b46',
+        defaultAccent: '#a1f1c4',
+        bodyScaleY: 1,
+        hemScaleY: 0.9,
+        headScaleY: 1,
+        armSpread: 0.12,
+        hairVolume: 0.68,
+        mantleScaleY: 0.72,
+        crestOffset: new Vector3(-0.18, 1.8, 0.18),
+      };
+    case 'mira':
+      return {
+        coatColor: '#dce8f5',
+        skinColor: '#f6e1ca',
+        bootColor: '#5d6275',
+        hairColor: '#6b6679',
+        defaultAccent: '#94ddff',
+        bodyScaleY: 0.98,
+        hemScaleY: 1.04,
+        headScaleY: 1.04,
+        armSpread: 0.17,
+        hairVolume: 0.78,
+        mantleScaleY: 0.88,
+        crestOffset: new Vector3(0.14, 1.86, 0.16),
+      };
+    case 'sable':
+      return {
+        coatColor: '#e9dfd2',
+        skinColor: '#efdcc1',
+        bootColor: '#584a42',
+        hairColor: '#544945',
+        defaultAccent: '#ffe38d',
+        bodyScaleY: 1.08,
+        hemScaleY: 0.86,
+        headScaleY: 0.98,
+        armSpread: 0.1,
+        hairVolume: 0.7,
+        mantleScaleY: 0.74,
+        crestOffset: new Vector3(-0.14, 1.88, 0.14),
+      };
+  }
+}
+
+function createSpeakerMarker(accent: string): {
+  group: Group;
+  accentMaterials: MeshStandardMaterial[];
+  glowMaterials: MeshStandardMaterial[];
+} {
+  const group = new Group();
+  group.name = 'npc-speaker-marker';
+  group.position.set(0, 2.18, 0.04);
+  const accentMaterials: MeshStandardMaterial[] = [];
+  const glowMaterials: MeshStandardMaterial[] = [];
+
+  const ringMaterial = makeAccentMaterial(accent, 0.2);
+  const pearlMaterial = makeAccentMaterial('#fff3cf', 1.2);
+  const moteMaterial = makeAccentMaterial(accent, 0.9);
+  accentMaterials.push(ringMaterial);
+  glowMaterials.push(pearlMaterial, moteMaterial);
+
+  const ring = new Mesh(
+    new TorusGeometry(0.18, 0.018, 8, 18),
+    ringMaterial,
+  );
+  ring.name = 'npc-speaker-ring';
+  ring.rotation.x = Math.PI / 2;
+  group.add(ring);
+
+  const pearl = new Mesh(
+    new SphereGeometry(0.05, 8, 8),
+    pearlMaterial,
+  );
+  pearl.position.set(0, 0.06, 0);
+  pearl.scale.set(1, 1.3, 1);
+  group.add(pearl);
+
+  for (const [x, y, z] of [
+    [-0.12, 0.02, 0],
+    [0.12, 0.02, 0.02],
+    [0, 0.14, 0.02],
+  ]) {
+    const mote = new Mesh(
+      new SphereGeometry(0.028, 8, 8),
+      moteMaterial.clone(),
+    );
+    mote.position.set(x, y, z);
+    group.add(mote);
+    glowMaterials.push(mote.material as MeshStandardMaterial);
+  }
+
+  return {
+    group,
+    accentMaterials,
+    glowMaterials,
   };
 }
 

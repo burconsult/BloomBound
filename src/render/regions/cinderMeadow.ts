@@ -394,7 +394,10 @@ export function buildCinderMeadowRegion(
 
         const npc = context.world.getNpcDefinition(regionGuide);
         const line = context.world.pickNpcDialogue(regionGuide, context.world.getRegionStage(result.regionId));
-        context.dialogue.show(npc.displayName, line);
+        context.dialogue.show(npc.displayName, line, {
+          speakerId: regionGuide,
+          accent: npc.accent,
+        });
         context.audio.playDialogueLine(regionGuide, line);
         context.hud.setToast('The meadow cage opened and two foxes raced home.');
       },
@@ -437,7 +440,10 @@ function createStandardTaskInteractable(
       const stage = world.getRegionStage(result.regionId);
       const npc = world.getNpcDefinition(guideNpcId);
       const line = world.pickNpcDialogue(guideNpcId, stage);
-      context.dialogue.show(npc.displayName, line);
+      context.dialogue.show(npc.displayName, line, {
+        speakerId: guideNpcId,
+        accent: npc.accent,
+      });
       context.audio.playDialogueLine(guideNpcId, line);
       context.hud.setToast(options.toast);
     },
