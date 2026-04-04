@@ -340,72 +340,130 @@ function buildMeadowFox() {
   group.name = 'MeadowFox';
 
   const furMaterial = makeStandardMaterial('fur', {
-    color: '#f19a55',
-    roughness: 0.42,
+    color: '#f3a15d',
+    roughness: 0.4,
   });
   const creamMaterial = makeStandardMaterial('cream', {
     color: '#fff2d8',
-    roughness: 0.58,
+    roughness: 0.56,
   });
   const accentMaterial = makeSlotMaterial('accent', {
     color: '#ffc57b',
     emissive: new THREE.Color('#ffc57b'),
-    emissiveIntensity: 0.18,
-    roughness: 0.3,
+    emissiveIntensity: 0.22,
+    roughness: 0.28,
   });
-  const noseMaterial = makeStandardMaterial('nose', {
-    color: '#57453e',
+  const eyeMaterial = makeStandardMaterial('eyes', {
+    color: '#473834',
     roughness: 0.72,
   });
 
-  const body = makeMesh(new THREE.SphereGeometry(0.22, 18, 18), furMaterial, [0, 0.24, 0]);
-  body.scale.set(1.9, 1.02, 1.08);
-  group.add(body);
+  const body = new THREE.Group();
+  body.name = 'fox-body';
+  body.position.y = 0.24;
 
-  const chest = makeMesh(new THREE.SphereGeometry(0.12, 14, 14), creamMaterial, [0.12, 0.18, 0]);
-  chest.scale.set(1.2, 1.1, 0.9);
-  group.add(chest);
-
-  const head = makeMesh(new THREE.SphereGeometry(0.14, 14, 14), furMaterial, [0.28, 0.28, 0]);
-  head.scale.set(1.06, 0.96, 0.86);
-  group.add(head);
-
-  const muzzle = makeMesh(new THREE.SphereGeometry(0.08, 12, 12), creamMaterial, [0.37, 0.22, 0]);
-  muzzle.scale.set(1.26, 0.8, 0.72);
-  group.add(muzzle);
-
-  for (const z of [-0.08, 0.08]) {
-    const ear = makeMesh(new THREE.ConeGeometry(0.05, 0.16, 8), furMaterial, [0.25, 0.45, z]);
-    ear.rotation.z = z < 0 ? -0.12 : 0.12;
-    ear.rotation.x = 0.18;
-    group.add(ear);
-  }
+  const rump = makeMesh(new THREE.SphereGeometry(0.2, 8, 8), furMaterial, [0, 0.02, -0.1]);
+  rump.scale.set(1.28, 0.88, 1.12);
+  const shoulders = makeMesh(new THREE.SphereGeometry(0.18, 8, 8), furMaterial, [0, 0.04, 0.16]);
+  shoulders.scale.set(1.16, 0.84, 1.12);
+  const backStripe = makeMesh(new THREE.BoxGeometry(0.12, 0.08, 0.34), accentMaterial, [0, 0.15, 0.02]);
+  backStripe.scale.x = 0.85;
+  const chest = makeMesh(new THREE.SphereGeometry(0.13, 8, 8), creamMaterial, [0, -0.02, 0.22]);
+  chest.scale.set(1.12, 0.8, 0.9);
+  body.add(rump, shoulders, backStripe, chest);
 
   for (const [x, z] of [
-    [-0.06, -0.1],
-    [-0.06, 0.1],
-    [0.14, -0.1],
-    [0.14, 0.1],
+    [-0.1, -0.12],
+    [0.1, -0.12],
+    [-0.1, 0.18],
+    [0.1, 0.18],
   ]) {
-    const leg = makeMesh(new THREE.CylinderGeometry(0.03, 0.035, 0.22, 8), furMaterial.clone(), [x, 0.08, z]);
-    leg.rotation.z = x > 0 ? 0.08 : -0.04;
-    group.add(leg);
+    const leg = makeMesh(
+      new THREE.BoxGeometry(0.09, 0.2, 0.09),
+      furMaterial.clone(),
+      [x, 0.06, z],
+    );
+    leg.rotation.z = x < 0 ? 0.04 : -0.04;
+    body.add(leg);
+
+    const paw = makeMesh(
+      new THREE.BoxGeometry(0.095, 0.055, 0.12),
+      creamMaterial,
+      [x, -0.02, z + 0.01],
+    );
+    body.add(paw);
   }
 
-  const tailRoot = new THREE.Group();
-  tailRoot.position.set(-0.27, 0.26, 0);
-  tailRoot.rotation.z = 0.42;
-  const tail = makeMesh(new THREE.CapsuleGeometry(0.06, 0.34, 4, 8), furMaterial, [0, 0.16, 0]);
-  tail.rotation.z = -0.86;
-  tail.scale.set(1, 1, 1.34);
-  const tailTip = makeMesh(new THREE.SphereGeometry(0.06, 10, 10), creamMaterial, [-0.14, 0.27, 0]);
-  const tailWrap = makeMesh(new THREE.TorusGeometry(0.09, 0.025, 6, 18), accentMaterial, [-0.02, 0.1, 0], [Math.PI / 2, 0, 0]);
-  tailRoot.add(tail, tailTip, tailWrap);
-  group.add(tailRoot);
+  const collar = makeMesh(new THREE.TorusGeometry(0.12, 0.028, 8, 18), accentMaterial, [0, 0.16, 0.24], [Math.PI / 2, 0, 0]);
+  body.add(collar);
+  group.add(body);
 
-  const nose = makeMesh(new THREE.SphereGeometry(0.02, 8, 8), noseMaterial, [0.45, 0.22, 0]);
-  nose.scale.set(1.2, 0.8, 0.9);
-  group.add(nose);
+  const head = new THREE.Group();
+  head.name = 'fox-head';
+  head.position.set(0, 0.38, 0.36);
+  const skull = makeMesh(new THREE.SphereGeometry(0.18, 8, 8), furMaterial, [0, 0, 0]);
+  skull.scale.set(1.08, 0.9, 0.96);
+  const brow = makeMesh(new THREE.BoxGeometry(0.24, 0.08, 0.16), furMaterial.clone(), [0, 0.06, 0.06]);
+  brow.scale.z = 0.85;
+  const muzzle = makeMesh(new THREE.ConeGeometry(0.1, 0.24, 4), creamMaterial, [0, -0.02, 0.16], [Math.PI / 2, 0, Math.PI / 4]);
+  muzzle.scale.set(1, 1, 1.18);
+  const cheekLeft = makeMesh(new THREE.SphereGeometry(0.06, 8, 8), creamMaterial, [-0.08, -0.03, 0.1]);
+  cheekLeft.scale.set(1.18, 0.78, 0.92);
+  const cheekRight = cheekLeft.clone();
+  cheekRight.position.x = 0.08;
+  const nose = makeMesh(new THREE.BoxGeometry(0.05, 0.04, 0.04), eyeMaterial, [0, -0.03, 0.26]);
+  nose.rotation.x = -0.12;
+  const eyeLeft = makeMesh(new THREE.SphereGeometry(0.028, 6, 6), eyeMaterial, [-0.07, 0.025, 0.13]);
+  const eyeRight = eyeLeft.clone();
+  eyeRight.position.x = 0.07;
+  const eyeSparkLeft = makeMesh(new THREE.SphereGeometry(0.01, 6, 6), creamMaterial, [-0.06, 0.035, 0.15]);
+  const eyeSparkRight = eyeSparkLeft.clone();
+  eyeSparkRight.position.x = 0.06;
+  head.add(
+    skull,
+    brow,
+    muzzle,
+    cheekLeft,
+    cheekRight,
+    nose,
+    eyeLeft,
+    eyeRight,
+    eyeSparkLeft,
+    eyeSparkRight,
+  );
+
+  const earLeft = new THREE.Group();
+  earLeft.name = 'fox-ear-left';
+  earLeft.position.set(-0.12, 0.13, -0.01);
+  earLeft.rotation.z = 0.14;
+  const earLeftOuter = makeMesh(new THREE.ConeGeometry(0.06, 0.2, 4), furMaterial, [0, 0.06, 0], [0, 0, -0.08]);
+  const earLeftInner = makeMesh(new THREE.ConeGeometry(0.03, 0.11, 4), creamMaterial, [0, 0.03, 0.02], [0, 0, -0.08]);
+  earLeft.add(earLeftOuter, earLeftInner);
+
+  const earRight = new THREE.Group();
+  earRight.name = 'fox-ear-right';
+  earRight.position.set(0.12, 0.13, -0.01);
+  earRight.rotation.z = -0.14;
+  const earRightOuter = makeMesh(new THREE.ConeGeometry(0.06, 0.2, 4), furMaterial, [0, 0.06, 0], [0, 0, 0.08]);
+  const earRightInner = makeMesh(new THREE.ConeGeometry(0.03, 0.11, 4), creamMaterial, [0, 0.03, 0.02], [0, 0, 0.08]);
+  earRight.add(earRightOuter, earRightInner);
+  head.add(earLeft, earRight);
+  group.add(head);
+
+  const tailRoot = new THREE.Group();
+  tailRoot.name = 'fox-tail-root';
+  tailRoot.position.set(0, 0.26, -0.3);
+  tailRoot.rotation.x = -0.28;
+  const tailBase = makeMesh(new THREE.SphereGeometry(0.1, 8, 8), furMaterial, [0, 0.08, -0.08]);
+  tailBase.scale.set(0.9, 0.7, 1.24);
+  const tailPlume = makeMesh(new THREE.SphereGeometry(0.12, 8, 8), furMaterial, [0, 0.16, -0.24]);
+  tailPlume.scale.set(0.9, 0.74, 1.94);
+  const tailTip = makeMesh(new THREE.SphereGeometry(0.07, 8, 8), creamMaterial, [0, 0.22, -0.42]);
+  tailTip.scale.set(1.08, 0.86, 1.32);
+  const tailRibbon = makeMesh(new THREE.BoxGeometry(0.08, 0.07, 0.16), accentMaterial, [0, 0.09, -0.08]);
+  tailRibbon.rotation.x = 0.28;
+  tailRoot.add(tailBase, tailPlume, tailTip, tailRibbon);
+  group.add(tailRoot);
 
   return group;
 }

@@ -164,6 +164,21 @@ export function buildCinderMeadowRegion(
     scene.add(lantern);
   }
 
+  const foxTrailFlowers: Group[] = [];
+  for (const [index, [x, z]] of layout.landmarks.foxPath.entries()) {
+    if (index === 0 || index === layout.landmarks.foxPath.length - 1) {
+      continue;
+    }
+    const tuft = createFlower('#ffd88d', '#ffc57b', 0.56 + (index % 3) * 0.06);
+    tuft.position.set(
+      x + (index % 2 === 0 ? -0.34 : 0.34),
+      0.12,
+      z + (index % 2 === 0 ? 0.2 : -0.2),
+    );
+    foxTrailFlowers.push(tuft);
+    scene.add(tuft);
+  }
+
   const chimeAnchor = createTaskAnchor(layout.landmarks.chimeAnchor, '#f6c570');
   const chimeShrine = createHeroChimeShrine('#f6c570');
   chimeAnchor.add(chimeShrine.structure);
@@ -202,9 +217,33 @@ export function buildCinderMeadowRegion(
   scene.add(burrowAnchor);
   pushCircleCollider(colliders, layout.landmarks.burrow[0], layout.landmarks.burrow[2], 1.06);
 
+  const burrowGarden: Group[] = [];
+  for (const [x, z, scale] of [
+    [layout.landmarks.burrow[0] - 1.12, layout.landmarks.burrow[2] - 0.38, 0.84],
+    [layout.landmarks.burrow[0] + 0.96, layout.landmarks.burrow[2] - 0.16, 0.72],
+    [layout.landmarks.burrow[0] - 0.68, layout.landmarks.burrow[2] + 0.92, 0.76],
+  ]) {
+    const shrub = createShrubCluster('#8d7742', '#ffc57b', scale);
+    shrub.position.set(x, 0, z);
+    burrowGarden.push(shrub);
+    scene.add(shrub);
+  }
+
   const foxCageAnchor = createTaskAnchor(layout.landmarks.foxCage, '#ffc57b');
   scene.add(foxCageAnchor);
   pushBoxCollider(colliders, layout.landmarks.foxCage[0], layout.landmarks.foxCage[2], 1.28, 0.92);
+
+  const cageFlowers: Group[] = [];
+  for (const [x, z, scale] of [
+    [layout.landmarks.foxCage[0] - 0.92, layout.landmarks.foxCage[2] - 0.72, 0.62],
+    [layout.landmarks.foxCage[0] + 0.94, layout.landmarks.foxCage[2] - 0.66, 0.68],
+    [layout.landmarks.foxCage[0] - 0.76, layout.landmarks.foxCage[2] + 0.84, 0.58],
+  ]) {
+    const tuft = createFlower('#ffd996', '#ffb56c', scale);
+    tuft.position.set(x, 0.1, z);
+    cageFlowers.push(tuft);
+    scene.add(tuft);
+  }
 
   const fallbackCage = createFallbackFoxCage();
   const cageHolder = new Group();
@@ -217,10 +256,10 @@ export function buildCinderMeadowRegion(
   }, { accent: '#ffc57b' });
 
   const foxActors = FOX_IDLE_OFFSETS.map((offset, index) => {
-    const actor = new AnimalActor(createFoxVisual(models), 1.95, 0.04 + index * 0.01);
-    actor.object.position
-      .set(layout.landmarks.foxCage[0], 0.32, layout.landmarks.foxCage[2])
-      .add(offset);
+    const actor = new AnimalActor(createFoxVisual(models), 2.2, 0.045 + index * 0.008);
+    actor.setPosition(
+      new Vector3(layout.landmarks.foxCage[0], 0.32, layout.landmarks.foxCage[2]).add(offset),
+    );
     actor.object.visible = true;
     scene.add(actor.object);
     return actor;
@@ -303,6 +342,9 @@ export function buildCinderMeadowRegion(
 
       setVisibleFraction(meadowFlowers, Math.round(meadowFlowers.length * Math.max(ratio, 0.12)));
       setVisibleFraction(shrubs, Math.round(shrubs.length * Math.max(ratio, 0.28)));
+      setVisibleFraction(foxTrailFlowers, Math.round(foxTrailFlowers.length * Math.max(ratio, 0.42)));
+      setVisibleFraction(burrowGarden, Math.round(burrowGarden.length * Math.max(ratio, 0.36)));
+      setVisibleFraction(cageFlowers, Math.round(cageFlowers.length * Math.max(0.22, 1 - ratio * 0.42)));
 
       chimeShrine.bellMaterials.forEach((material, index) => {
         material.emissiveIntensity = 0.24 + ratio * 0.84 + (index % 2) * 0.04;
