@@ -48,10 +48,81 @@ const MODEL_BUILDERS = {
   'bloom-lantern': buildBloomLantern,
   'gardener-base': buildGardenerBase,
   'player-fairy': buildPlayerFairy,
+  'ferrin-guide': () => buildGuideHero('ferrin'),
+  'ember-guide': () => buildGuideHero('ember'),
+  'lumen-guide': () => buildGuideHero('lumen'),
+  'tavi-guide': () => buildGuideHero('tavi'),
   'meadow-fox': buildMeadowFox,
   'meadow-cage': buildMeadowCage,
   'path-beacon': buildPathBeacon,
   'bloom-charm': buildBloomCharm,
+};
+
+const GUIDE_HERO_PROFILES = {
+  ferrin: {
+    name: 'FerrinGuide',
+    coatColor: '#d8d6b7',
+    trimColor: '#f6d09d',
+    skinColor: '#f1ddb9',
+    bootColor: '#675848',
+    hairColor: '#6e5f4f',
+    accentColor: '#ffd18f',
+    glowColor: '#eafdfd',
+    bodyScaleY: 1.06,
+    hemScaleY: 0.88,
+    headScaleY: 1.02,
+    armSpread: 0.14,
+    badgeLabel: 'waterkeeper',
+    badgeColor: '#8de3d0',
+  },
+  ember: {
+    name: 'EmberGuide',
+    coatColor: '#f2d2af',
+    trimColor: '#ffd0a0',
+    skinColor: '#f6dfbf',
+    bootColor: '#7a5342',
+    hairColor: '#7a4f43',
+    accentColor: '#ffb56c',
+    glowColor: '#fff1d3',
+    bodyScaleY: 0.98,
+    hemScaleY: 1.06,
+    headScaleY: 1.04,
+    armSpread: 0.2,
+    badgeLabel: 'songtender',
+    badgeColor: '#ffb56c',
+  },
+  lumen: {
+    name: 'LumenGuide',
+    coatColor: '#d4ebdd',
+    trimColor: '#bdf0cf',
+    skinColor: '#f1e6cf',
+    bootColor: '#536457',
+    hairColor: '#4d5b4c',
+    accentColor: '#8ff0b2',
+    glowColor: '#e6fff6',
+    bodyScaleY: 1,
+    hemScaleY: 1.02,
+    headScaleY: 1.1,
+    armSpread: 0.12,
+    badgeLabel: 'glowkeeper',
+    badgeColor: '#8ff0b2',
+  },
+  tavi: {
+    name: 'TaviGuide',
+    coatColor: '#d7deee',
+    trimColor: '#c6dbff',
+    skinColor: '#f3dfc0',
+    bootColor: '#5f6679',
+    hairColor: '#5b6274',
+    accentColor: '#b0d6ff',
+    glowColor: '#edf8ff',
+    bodyScaleY: 0.96,
+    hemScaleY: 0.84,
+    headScaleY: 0.98,
+    armSpread: 0.22,
+    badgeLabel: 'skyroute',
+    badgeColor: '#b0d6ff',
+  },
 };
 
 function makeStandardMaterial(name, options) {
@@ -334,6 +405,288 @@ function buildGardenerBase() {
   group.add(pendant);
 
   return group;
+}
+
+function buildGuideHero(guideId) {
+  const profile = GUIDE_HERO_PROFILES[guideId] ?? GUIDE_HERO_PROFILES.ember;
+  const group = new THREE.Group();
+  group.name = profile.name;
+
+  const coatMaterial = makeStandardMaterial('coat', {
+    color: profile.coatColor,
+    roughness: 0.72,
+  });
+  const trimMaterial = makeStandardMaterial('trim', {
+    color: profile.trimColor,
+    roughness: 0.42,
+  });
+  const skinMaterial = makeStandardMaterial('skin', {
+    color: profile.skinColor,
+    roughness: 0.62,
+  });
+  const bootMaterial = makeStandardMaterial('boots', {
+    color: profile.bootColor,
+    roughness: 0.82,
+  });
+  const hairMaterial = makeStandardMaterial('hair', {
+    color: profile.hairColor,
+    roughness: 0.58,
+  });
+  const accentMaterial = makeSlotMaterial('accent', {
+    color: profile.accentColor,
+    emissive: new THREE.Color(profile.accentColor),
+    emissiveIntensity: 0.32,
+    roughness: 0.26,
+  });
+  const glowMaterial = makeSlotMaterial('glow', {
+    color: profile.glowColor,
+    emissive: new THREE.Color(profile.badgeColor),
+    emissiveIntensity: 0.9,
+    transparent: true,
+    opacity: 0.86,
+    roughness: 0.12,
+  });
+
+  const torso = makeMesh(
+    new THREE.CylinderGeometry(0.34, 0.46, 1.02, 12),
+    coatMaterial,
+    [0, 0.96, 0],
+  );
+  torso.scale.set(1, profile.bodyScaleY, 0.82);
+  group.add(torso);
+
+  const hem = makeMesh(
+    new THREE.CylinderGeometry(0.47, 0.58, 0.52, 12),
+    trimMaterial,
+    [0, 0.42, 0],
+  );
+  hem.scale.set(1, profile.hemScaleY, 0.8);
+  group.add(hem);
+
+  const neckScarf = makeMesh(
+    new THREE.TorusGeometry(0.27, 0.055, 10, 22),
+    accentMaterial,
+    [0, 1.22, 0.02],
+    [Math.PI / 2, 0, 0],
+  );
+  group.add(neckScarf);
+
+  const head = makeMesh(
+    new THREE.SphereGeometry(0.28, 18, 18),
+    skinMaterial,
+    [0, 1.62, 0.02],
+  );
+  head.scale.set(1.02, profile.headScaleY, 0.98);
+  group.add(head);
+
+  const fringe = makeMesh(
+    new THREE.SphereGeometry(0.24, 14, 14),
+    hairMaterial,
+    [0, 1.77, -0.03],
+  );
+  fringe.scale.set(1.04, 0.58, 1.08);
+  group.add(fringe);
+
+  const bun = makeMesh(
+    new THREE.SphereGeometry(0.11, 10, 10),
+    hairMaterial,
+    [0, 1.84, -0.2],
+  );
+  group.add(bun);
+
+  for (const x of [-0.38, 0.38]) {
+    const shoulder = makeMesh(
+      new THREE.SphereGeometry(0.1, 12, 12),
+      coatMaterial,
+      [x, 1.22, 0],
+    );
+    shoulder.scale.set(1.2, 0.8, 1);
+    group.add(shoulder);
+
+    const arm = makeMesh(
+      new THREE.CylinderGeometry(0.08, 0.09, 0.74, 10),
+      coatMaterial.clone(),
+      [x, 0.95, 0.02],
+    );
+    arm.rotation.z = x < 0 ? profile.armSpread : -profile.armSpread;
+    group.add(arm);
+
+    const hand = makeMesh(
+      new THREE.SphereGeometry(0.075, 10, 10),
+      skinMaterial,
+      [x + (x < 0 ? -0.12 : 0.12), 0.62, 0.06],
+    );
+    hand.scale.set(0.9, 1.15, 0.8);
+    group.add(hand);
+  }
+
+  for (const x of [-0.14, 0.14]) {
+    const leg = makeMesh(
+      new THREE.CylinderGeometry(0.11, 0.12, 0.7, 10),
+      bootMaterial,
+      [x, 0.18, 0.04],
+    );
+    group.add(leg);
+
+    const boot = makeMesh(
+      new THREE.BoxGeometry(0.18, 0.14, 0.32),
+      bootMaterial,
+      [x, 0.02, 0.12],
+    );
+    boot.rotation.x = -0.08;
+    group.add(boot);
+  }
+
+  const satchel = makeMesh(
+    new THREE.BoxGeometry(0.22, 0.24, 0.14),
+    accentMaterial.clone(),
+    [-0.3, 0.86, -0.18],
+  );
+  satchel.rotation.z = 0.14;
+  group.add(satchel);
+
+  const pendant = makeMesh(
+    new THREE.OctahedronGeometry(0.08, 0),
+    accentMaterial.clone(),
+    [0, 0.92, 0.34],
+  );
+  pendant.scale.y = 1.25;
+  group.add(pendant);
+
+  addGuideBadge(group, guideId, profile.badgeLabel, profile.badgeColor, glowMaterial, accentMaterial);
+  addGuideAccessory(group, guideId, accentMaterial, glowMaterial);
+
+  return group;
+}
+
+function addGuideBadge(
+  group,
+  guideId,
+  badgeLabel,
+  badgeColor,
+  glowMaterial,
+  accentMaterial,
+) {
+  const badgeRoot = new THREE.Group();
+  badgeRoot.name = `${guideId}-badge`;
+  badgeRoot.position.set(0.32, 1.18, 0.18);
+
+  const badgeRing = makeMesh(
+    new THREE.TorusGeometry(0.1, 0.018, 8, 18),
+    accentMaterial.clone(),
+    [0, 0, 0],
+    [Math.PI / 2, 0, 0],
+  );
+  const badgeGem = makeMesh(
+    new THREE.OctahedronGeometry(0.04, 0),
+    glowMaterial.clone(),
+    [0, 0, 0.04],
+  );
+  badgeGem.scale.y = 1.4;
+  badgeRoot.add(badgeRing, badgeGem);
+
+  const badgeTag = makeMesh(
+    new THREE.BoxGeometry(0.08, 0.24, 0.04),
+    makeSlotMaterial('accent', {
+      color: badgeColor,
+      emissive: new THREE.Color(badgeColor),
+      emissiveIntensity: 0.34,
+      roughness: 0.22,
+    }),
+    [0.13, -0.06, 0],
+  );
+  badgeRoot.add(badgeTag);
+
+  const charm = makeMesh(
+    new THREE.SphereGeometry(0.03, 8, 8),
+    glowMaterial.clone(),
+    [0, 0.14, 0.06],
+  );
+  badgeRoot.add(charm);
+
+  group.add(badgeRoot);
+  void badgeLabel;
+}
+
+function addGuideAccessory(
+  group,
+  guideId,
+  accentMaterial,
+  glowMaterial,
+) {
+  const toneAccent = accentMaterial.clone();
+  const toneGlow = glowMaterial.clone();
+
+  switch (guideId) {
+    case 'ferrin': {
+      const reedStaff = makeMesh(
+        new THREE.CylinderGeometry(0.03, 0.045, 1.04, 6),
+        toneAccent,
+        [-0.42, 0.74, 0.18],
+      );
+      reedStaff.rotation.z = 0.14;
+      group.add(reedStaff);
+      const waterOrb = makeMesh(
+        new THREE.SphereGeometry(0.07, 8, 8),
+        toneGlow,
+        [-0.46, 1.16, 0.26],
+      );
+      waterOrb.scale.set(1.1, 0.52, 1.2);
+      group.add(waterOrb);
+      break;
+    }
+    case 'ember': {
+      const sash = makeMesh(
+        new THREE.TorusGeometry(0.28, 0.045, 8, 18),
+        toneAccent,
+        [0, 1.16, 0.02],
+        [Math.PI / 2, 0, 0],
+      );
+      group.add(sash);
+      const flare = makeMesh(
+        new THREE.SphereGeometry(0.08, 8, 8),
+        toneGlow,
+        [0.34, 1.02, 0.18],
+      );
+      flare.scale.set(0.72, 1.5, 0.72);
+      group.add(flare);
+      break;
+    }
+    case 'lumen': {
+      const lantern = makeMesh(
+        new THREE.OctahedronGeometry(0.08, 0),
+        toneGlow,
+        [-0.3, 0.96, 0.18],
+      );
+      lantern.scale.set(1, 1.4, 1);
+      group.add(lantern);
+      const mantle = makeMesh(
+        new THREE.SphereGeometry(0.28, 12, 12),
+        toneAccent,
+        [0, 1.14, -0.12],
+      );
+      mantle.scale.set(1.12, 0.72, 0.52);
+      group.add(mantle);
+      break;
+    }
+    case 'tavi': {
+      const kite = makeMesh(
+        new THREE.BoxGeometry(0.08, 0.74, 0.42),
+        toneAccent,
+        [-0.38, 1.24, -0.1],
+      );
+      kite.rotation.z = 0.28;
+      group.add(kite);
+      const pennant = makeMesh(
+        new THREE.BoxGeometry(0.05, 0.62, 0.18),
+        toneGlow,
+        [0.34, 0.9, -0.1],
+      );
+      pennant.rotation.z = -0.24;
+      group.add(pennant);
+      break;
+    }
+  }
 }
 
 function buildPlayerFairy() {

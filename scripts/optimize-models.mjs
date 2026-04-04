@@ -8,6 +8,10 @@ const execFileAsync = promisify(execFile);
 const MODEL_NAMES = [
   'bloom-lantern',
   'gardener-base',
+  'ferrin-guide',
+  'ember-guide',
+  'lumen-guide',
+  'tavi-guide',
   'player-fairy',
   'meadow-fox',
   'meadow-cage',
@@ -15,12 +19,17 @@ const MODEL_NAMES = [
   'bloom-charm',
 ];
 
+const GLTF_TRANSFORM_BIN = resolve(
+  process.cwd(),
+  'node_modules/.bin/gltf-transform',
+);
+
 async function optimizeModel(modelName) {
   const inputPath = resolve(process.cwd(), `.generated/models/${modelName}.raw.glb`);
   const outputPath = resolve(process.cwd(), `public/models/${modelName}.glb`);
 
   await execFileAsync(
-    'gltf-transform',
+    GLTF_TRANSFORM_BIN,
     [
       'optimize',
       inputPath,

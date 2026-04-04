@@ -14,6 +14,7 @@ import {
 import type { ModelLibrary } from './ModelLibrary';
 import { applyShadowPolicy } from './PrefabFactory';
 import type { RegionStage } from '../world/types';
+import { getGuideNpcHeroSpec } from '../content/layout/guideNpcHeroes';
 
 type CharacterVariant =
   | 'player'
@@ -124,8 +125,9 @@ export function createGardenerCharacter({
 
   applyShadowPolicy(group);
 
-  const modelId = isPlayer ? 'playerFairy' : 'gardenerBase';
-  const paletteBindings = isPlayer
+  const guideHero = !isPlayer ? getGuideNpcHeroSpec(variant) : undefined;
+  const modelId = isPlayer ? 'playerFairy' : guideHero?.modelId ?? 'gardenerBase';
+  const paletteBindings = isPlayer || guideHero
     ? { accent, glow: accent }
     : { accent };
 
@@ -133,7 +135,7 @@ export function createGardenerCharacter({
     modelId,
     modelHolder,
     (instance) => {
-      instance.scale.setScalar(isPlayer ? 1.02 : 0.98);
+      instance.scale.setScalar(isPlayer ? 1.02 : guideHero?.scale ?? 0.98);
       const collected = collectCharacterMaterials(instance);
       runtimeBodyMaterials = collected.bodyMaterials;
       runtimeAccentMaterials = collected.accentMaterials;
