@@ -17,7 +17,7 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 - Wider valley routes, terrain relief, and guide beacons linking Heart Grove to the four outer regions
 - Renderer-level postprocessing for bloom, contrast, saturation, and vignette tuning
 - `@pmndrs/vanilla` atmosphere helpers for volumetric cloud layers, portal sparkles, and portal-surface vistas
-- Fully procedural art pipeline with typed recipes for characters, animals, props, landmarks, flora, and barriers
+- Procedural-first art pipeline with typed recipes for characters, animals, props, landmarks, flora, and barriers, plus a bundled CC0 GLB pilot for the player avatar with procedural fallback
 - Four compact playable regions:
   - Sunken Garden
   - Cinder Meadow
@@ -50,6 +50,9 @@ docs/
   procedural-reference-sheets.md
   procedural-style-bible.md
   vision.md
+public/
+  audio/
+  models/
 prompts/
   codex-master.md
   phase-01-bootstrap.md

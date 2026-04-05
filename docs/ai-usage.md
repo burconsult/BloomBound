@@ -70,6 +70,7 @@
 - Direction change:
   - retired the imported `.glb` pipeline from the jam baseline
   - replaced it with a fully procedural recipe-driven art system
+  - later reintroduced a single bundled CC0 player-avatar GLB as a contained pilot, while keeping procedural fallback and the rest of the art stack procedural-first
 
 ### Scope Completed
 
@@ -78,6 +79,7 @@
 - Rewired player, NPC, fox, Bloom Charm, path beacon, lantern, and meadow cage visuals to procedural builders
 - Shifted scenery helpers to recipe-backed forms and documented the style/reference rules for future art passes
 - Added ElevenLabs-generated UI narration for the intro setup flow and portal farewell handoff
+- Added a single locally bundled CC0 Poly Pizza player asset pilot, loaded with Three.js `GLTFLoader` and `AnimationMixer`, while keeping procedural fallback active
 
 ### Manual Judgement / Non-Generated Decisions
 
@@ -85,3 +87,4 @@
 - Chose a procedural-only pipeline to preserve instant startup and avoid import/compression complexity during the competition phase
 - Preserved existing lore-specific NPC identities while moving them onto one shared chibi-fairy body grammar
 - Kept AI-generated audio limited to short UI narration notes, with the rest of the visual pipeline remaining fully procedural
+- Chose the GLB download over FBX for the player pilot because it is the better web/runtime format for Three.js and exposes embedded animation clips cleanly
