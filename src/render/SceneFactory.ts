@@ -21,9 +21,13 @@ import {
 import { Cloud, Clouds } from '@pmndrs/vanilla/core/Cloud.js';
 import { Sparkles } from '@pmndrs/vanilla/core/Sparkles.js';
 import {
+  createBloomCharmProp,
   createBloomLanternProp,
+  createMeadowCageProp,
   createPathBeaconProp,
 } from '../assets/PropFactory';
+import { createGardenerCharacter } from '../assets/CharacterFactory';
+import { createFoxVisual } from '../assets/AnimalFactory';
 import { BloomCharm } from '../entities/BloomCharm';
 import { NPC } from '../entities/NPC';
 import type { Interactable } from '../entities/Interactable';
@@ -63,10 +67,17 @@ const REGION_GUIDES: Record<string, string> = {
   cloudmill_ridge: 'tavi',
 };
 
+export type GameWorldMode = 'valley' | 'review';
+
 export function createSceneRuntime(
   world: WorldState,
   portal: PortalSystem,
+  mode: GameWorldMode = 'valley',
 ): SceneRuntime {
+  if (mode === 'review') {
+    return createReviewGardenRuntime(world, portal);
+  }
+
   const scene = new Scene();
   const lighting = createLighting(scene);
   const interactables: Interactable[] = [];
@@ -207,6 +218,276 @@ export function createSceneRuntime(
       }
     },
   };
+}
+
+function createReviewGardenRuntime(
+  _world: WorldState,
+  _portal: PortalSystem,
+): SceneRuntime {
+  const scene = new Scene();
+  const lighting = createLighting(scene);
+  const colliders: TraversalCollider[] = [];
+  const interactables: Interactable[] = [];
+  const npcs: NPC[] = [];
+  const portalSurfaces: Mesh[] = [];
+  const tickers: Array<
+    (delta: number, elapsed: number, camera: PerspectiveCamera) => void
+  > = [];
+  const characterDisplays = [
+    { variant: 'ferrin', accent: '#8de3d0', position: [-8.2, 0, -2.8], rotation: 0.5 },
+    { variant: 'ember', accent: '#ffb56c', position: [-3.4, 0, -7.6], rotation: 0.22 },
+    { variant: 'lumen', accent: '#8ff0b2', position: [3.8, 0, -7.4], rotation: -0.18 },
+    { variant: 'tavi', accent: '#b0d6ff', position: [8.3, 0, -2.6], rotation: -0.5 },
+  ] as const;
+  const visuals: Array<ReturnType<typeof createGardenerCharacter>> = [];
+  createValleyBackdrop(scene, tickers);
+
+  scene.background = new Color('#8ec8e8');
+  lighting.sky.color.set('#c4efff');
+  lighting.sky.groundColor.set('#577247');
+  lighting.sky.intensity = 1.52;
+  lighting.sun.color.set('#fff3cf');
+  lighting.sun.intensity = 2.18;
+  lighting.sun.position.set(8, 18, 10);
+
+  const terrainMaterial = new MeshStandardMaterial({
+    color: '#6f9561',
+    roughness: 0.96,
+    metalness: 0.02,
+  });
+  const terrain = new Mesh(
+    new PlaneGeometry(WORLD_HALF_EXTENT * 1.6, WORLD_HALF_EXTENT * 1.6),
+    terrainMaterial,
+  );
+  terrain.rotation.x = -Math.PI / 2;
+  terrain.receiveShadow = true;
+  scene.add(terrain);
+
+  const centralMeadow = createTerrainRise([11.5, 0.85, 10.2], '#7da368');
+  centralMeadow.position.set(0, -0.1, 0.6);
+  scene.add(centralMeadow);
+
+  for (const rise of [
+    { scale: [5.4, 0.72, 3.8] as [number, number, number], color: '#5b7b50', position: [-10.8, 0, 6.4] },
+    { scale: [4.8, 0.68, 3.4] as [number, number, number], color: '#5f7f53', position: [10.4, 0, 6.1] },
+    { scale: [4.2, 0.6, 3.2] as [number, number, number], color: '#58704d', position: [0, 0, -11.2] },
+  ]) {
+    const bank = createTerrainRise(rise.scale, rise.color);
+    bank.position.set(rise.position[0], rise.position[1] - 0.08, rise.position[2]);
+    scene.add(bank);
+  }
+
+  const reviewPath = createWindingPath(
+    scene,
+    [
+      [0, 8.8],
+      [0, 4.6],
+      [0, 1.2],
+      [0, -2.1],
+      [0, -6.4],
+    ],
+    '#5f7c52',
+    '#9fe6ff',
+    2.5,
+  );
+  const ringPath = createWindingPath(
+    scene,
+    [
+      [-7.8, -2.6],
+      [-4.2, -7],
+      [4.2, -7],
+      [7.9, -2.5],
+    ],
+    '#617f55',
+    '#ffe49c',
+    2.15,
+  );
+
+  const reviewDecorMaterials = [
+    ...reviewPath.pathMaterials,
+    ...reviewPath.trimMaterials,
+    ...ringPath.pathMaterials,
+    ...ringPath.trimMaterials,
+  ];
+
+  for (const tree of [
+    { position: [-14.4, 0, 10.2], leaf: '#b8ebb9', glow: '#fff0c8', scale: 1.12 },
+    { position: [-16.2, 0, 3.8], leaf: '#9ed7bc', glow: '#dffdf3', scale: 1.18 },
+    { position: [-13.6, 0, -6.8], leaf: '#b9e3d0', glow: '#b9f5da', scale: 1.06 },
+    { position: [-8.8, 0, -12.2], leaf: '#d5efb4', glow: '#fff0c5', scale: 0.98 },
+    { position: [8.6, 0, -12.4], leaf: '#b9dcf8', glow: '#fff3cb', scale: 1.02 },
+    { position: [13.2, 0, -6.5], leaf: '#bfe6d1', glow: '#dffeff', scale: 1.08 },
+    { position: [15.7, 0, 4.2], leaf: '#acd5f1', glow: '#dce9ff', scale: 1.16 },
+    { position: [13.8, 0, 10.3], leaf: '#d8f0ba', glow: '#fff0c8', scale: 1.04 },
+    { position: [0, 0, 13.8], leaf: '#c7f0d0', glow: '#fce9c4', scale: 1.22 },
+  ]) {
+    const prop = createStylizedTree('#6b4d37', tree.leaf, tree.glow, tree.scale);
+    prop.position.set(tree.position[0], tree.position[1], tree.position[2]);
+    scene.add(prop);
+    pushCircleCollider(colliders, tree.position[0], tree.position[2], 0.84 * tree.scale);
+  }
+
+  for (const cluster of [
+    { position: [-10.8, 0, 6.8], accent: '#9fe6ff', scale: 0.82, blooms: 6 },
+    { position: [-7.1, 0, -8.8], accent: '#ffb8c7', scale: 0.9, blooms: 7 },
+    { position: [0, 0, 10.4], accent: '#b8f3c6', scale: 0.96, blooms: 7 },
+    { position: [7.2, 0, -8.9], accent: '#ffe29a', scale: 0.9, blooms: 7 },
+    { position: [10.9, 0, 6.5], accent: '#b9d7ff', scale: 0.82, blooms: 6 },
+  ]) {
+    const flowers = createFlowerPatch('#fff4dd', cluster.accent, cluster.scale, cluster.blooms);
+    flowers.position.set(cluster.position[0], cluster.position[1], cluster.position[2]);
+    scene.add(flowers);
+  }
+
+  for (const display of characterDisplays) {
+    const plinth = createReviewDisplayPlinth(display.accent);
+    plinth.position.set(display.position[0], 0, display.position[2]);
+    scene.add(plinth);
+
+    const visual = createGardenerCharacter({
+      accent: display.accent,
+      variant: display.variant,
+    });
+    visual.applyStage('thriving');
+    visual.group.position.set(display.position[0], 0.42, display.position[2]);
+    visual.group.rotation.y = display.rotation;
+    scene.add(visual.group);
+    visuals.push(visual);
+
+    pushCircleCollider(colliders, display.position[0], display.position[2], 0.88);
+  }
+
+  const foxStation = createReviewDisplayPlinth('#ffc57b');
+  foxStation.position.set(0, 0, -8.4);
+  scene.add(foxStation);
+
+  const cage = createMeadowCageProp('#ffb56c');
+  cage.group.position.set(0, 0.18, -8.4);
+  cage.group.scale.setScalar(0.72);
+  scene.add(cage.group);
+
+  const foxLeft = createFoxVisual('#ffc57b');
+  foxLeft.position.set(-0.42, 0.22, -8.35);
+  foxLeft.rotation.y = 0.46;
+  foxLeft.scale.setScalar(1.08);
+  scene.add(foxLeft);
+
+  const foxRight = createFoxVisual('#ffc57b');
+  foxRight.position.set(0.45, 0.22, -8.48);
+  foxRight.rotation.y = -0.52;
+  foxRight.scale.setScalar(1.02);
+  scene.add(foxRight);
+  pushCircleCollider(colliders, 0, -8.4, 1.1);
+
+  const archPlinth = createReviewDisplayPlinth('#9fe6ff');
+  archPlinth.position.set(-8.7, 0, 5.8);
+  scene.add(archPlinth);
+  const reviewPortal = buildBloomArch('#9fe6ff');
+  reviewPortal.position.set(-8.7, 0.18, 5.8);
+  const reviewWindow = createPortalSurface('#9fe6ff');
+  reviewPortal.add(reviewWindow);
+  const reviewSparkles = new Sparkles({
+    count: 20,
+    scale: [2.4, 3.2, 2.4],
+    size: 5,
+    speed: 0.48,
+    opacity: 0.88,
+    color: '#b9f0ff',
+    noise: [1.2, 1.6, 1.2],
+  });
+  reviewSparkles.position.set(0, 1.72, 0);
+  reviewPortal.add(reviewSparkles);
+  scene.add(reviewPortal);
+  portalSurfaces.push(reviewWindow);
+  pushCircleCollider(colliders, -8.7, 5.8, 1.1);
+
+  const beaconPlinth = createReviewDisplayPlinth('#ffe29a');
+  beaconPlinth.position.set(0, 0, 9.9);
+  scene.add(beaconPlinth);
+  const beacon = createPathBeaconProp('#ffe29a');
+  beacon.group.position.set(-0.8, 0.18, 9.7);
+  scene.add(beacon.group);
+  const lantern = createBloomLanternProp('#bff2dc');
+  lantern.group.position.set(0.8, 0.42, 10.05);
+  scene.add(lantern.group);
+  const charm = createBloomCharmProp('#ffb8c7');
+  charm.group.position.set(0, 0.72, 9.55);
+  scene.add(charm.group);
+  pushCircleCollider(colliders, 0, 9.9, 0.95);
+
+  const defaultSpawn = new Vector3(0, 1.1, 8.4);
+  const portalSpawn = defaultSpawn.clone();
+
+  return {
+    scene,
+    interactables,
+    npcs,
+    defaultSpawn,
+    portalSpawn,
+    portalSurfaces,
+    colliders,
+    applyRegion() {
+      reviewDecorMaterials.forEach((material) => {
+        material.emissiveIntensity = 0.1;
+      });
+    },
+    getActiveRegionId() {
+      return 'heart_grove';
+    },
+    tick(delta, elapsed, camera) {
+      void delta;
+      void camera;
+      for (const tick of tickers) {
+        tick(delta, elapsed, camera);
+      }
+      visuals.forEach((visual) => {
+        visual.setSpeaking(false);
+        visual.updateMotion(elapsed, 0, true, false);
+      });
+      reviewPortal.rotation.y += 0.004;
+      reviewSparkles.update(elapsed);
+      beacon.seed.position.y =
+        (beacon.seed.userData.baseY as number) + Math.sin(elapsed * 1.6) * 0.06;
+      lantern.group.rotation.y += 0.008;
+      foxLeft.rotation.y = 0.46 + Math.sin(elapsed * 1.8) * 0.08;
+      foxRight.rotation.y = -0.52 + Math.sin(elapsed * 1.7 + 0.8) * 0.08;
+      foxLeft.position.y = 0.22 + Math.sin(elapsed * 2.2) * 0.04;
+      foxRight.position.y = 0.22 + Math.sin(elapsed * 2 + 0.7) * 0.04;
+      cage.doorHinge.rotation.y = Math.sin(elapsed * 0.9) * 0.12;
+      charm.group.rotation.y += 0.01;
+      charm.group.position.y = 0.72 + Math.sin(elapsed * 1.8) * 0.08;
+    },
+  };
+}
+
+function createReviewDisplayPlinth(accentColor: string): Group {
+  const group = new Group();
+  const stoneMaterial = new MeshStandardMaterial({
+    color: '#817060',
+    roughness: 0.88,
+  });
+  const trimMaterial = new MeshStandardMaterial({
+    color: '#f8edd4',
+    emissive: new Color(accentColor),
+    emissiveIntensity: 0.18,
+    roughness: 0.24,
+  });
+
+  const base = new Mesh(new CylinderGeometry(0.98, 1.12, 0.32, 18), stoneMaterial);
+  base.position.y = 0.16;
+  group.add(base);
+
+  const top = new Mesh(new CylinderGeometry(0.86, 0.94, 0.16, 18), stoneMaterial.clone());
+  top.position.y = 0.38;
+  group.add(top);
+
+  const ring = new Mesh(new TorusGeometry(0.72, 0.04, 8, 28), trimMaterial);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 0.49;
+  group.add(ring);
+
+  applyShadowPolicy(group);
+  return group;
 }
 
 function getRegionOffset(regionId: keyof typeof REGION_LAYOUTS): Vector3 {

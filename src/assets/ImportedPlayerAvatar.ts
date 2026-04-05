@@ -60,6 +60,9 @@ export function createImportedPlayerAvatar(
       importedRoot.visible = false;
       importedRoot.name = 'poly-pizza-player';
       normalizePlayerModel(importedRoot);
+      if (countRenderableMeshes(importedRoot) < 4) {
+        throw new Error('Imported player avatar did not expose enough renderable meshes.');
+      }
       applyShadowPolicy(importedRoot);
       group.add(importedRoot);
 
@@ -202,10 +205,10 @@ async function loadPlayerAsset(): Promise<{
 
   const loaded = await playerAssetPromise;
   return {
-    // This model only has one live instance. A regular deep clone preserves
-    // sane bounds, while SkeletonUtils.clone inflates this rig's effective
-    // bounds and collapses the avatar to a dot after normalization.
-    scene: loaded.scene.clone(true) as Group,
+    // This scene is only mounted once for the live player avatar. Keeping the
+    // original loaded rig intact is more reliable than cloning a skinned mesh
+    // hierarchy for this particular asset.
+    scene: loaded.scene,
     clips: loaded.clips,
   };
 }
@@ -224,7 +227,7 @@ function resolveMovementClip(kind: 'idle' | 'walk' | 'run'): string {
 function normalizePlayerModel(root: Group): void {
   const nodesToRemove: Object3D[] = [];
   root.traverse((child) => {
-    if (child.name.startsWith('NurbsPath')) {
+    if (child.name.startsWith('NurbsPath') || child.name === 'Rogue001') {
       nodesToRemove.push(child);
     }
     if (child instanceof Mesh) {
@@ -268,6 +271,16 @@ function getCharacterBounds(root: Group, target: Box3): Box3 {
   }
 
   return target;
+}
+
+function countRenderableMeshes(root: Group): number {
+  let count = 0;
+  root.traverse((child) => {
+    if (child instanceof SkinnedMesh || child instanceof Mesh) {
+      count += 1;
+    }
+  });
+  return count;
 }
 
 function createAccentOrnaments(

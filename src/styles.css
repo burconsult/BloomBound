@@ -805,11 +805,13 @@ canvas {
 
 .intro-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   margin-top: 22px;
 }
 
 .intro-actions button {
+  flex: 1 1 150px;
   appearance: none;
   min-height: 44px;
   border: 1px solid rgba(255, 241, 207, 0.14);
@@ -834,6 +836,10 @@ canvas {
 
 .intro-actions button[type='submit'] {
   background: linear-gradient(135deg, rgba(240, 197, 107, 0.28), rgba(110, 165, 143, 0.22));
+}
+
+.intro-review-button {
+  background: linear-gradient(135deg, rgba(139, 205, 191, 0.18), rgba(113, 156, 206, 0.16));
 }
 
 .farewell-overlay {

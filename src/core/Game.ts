@@ -24,6 +24,16 @@ import { WorldState } from '../world/WorldState';
 import type { Interactable, PortalTransitionKind } from '../entities/Interactable';
 import type { RegionStage } from '../world/types';
 import { WORLD_HALF_EXTENT } from '../content/layout/worldLayout';
+import type { GameWorldMode } from '../render/SceneFactory';
+
+function resolveWorldMode(): GameWorldMode {
+  if (typeof window === 'undefined') {
+    return 'valley';
+  }
+
+  const mode = new URL(window.location.href).searchParams.get('world');
+  return mode === 'review' ? 'review' : 'valley';
+}
 
 export class Game {
   private readonly time = new Time();
@@ -37,7 +47,12 @@ export class Game {
   private readonly audio = new AudioManager(this.settingsStore);
   private readonly portal = new PortalSystem(this.savedProfile);
   private readonly world = new WorldState(this.events);
-  private readonly sceneRuntime = createSceneRuntime(this.world, this.portal);
+  private readonly worldMode = resolveWorldMode();
+  private readonly sceneRuntime = createSceneRuntime(
+    this.world,
+    this.portal,
+    this.worldMode,
+  );
   private readonly traversal = new TraversalCollisionSystem(
     this.sceneRuntime.colliders,
     WORLD_HALF_EXTENT,
@@ -92,8 +107,13 @@ export class Game {
         },
         isMuted: () => this.audio.muted,
       },
-      (profile) => {
+      this.worldMode,
+      (profile, mode) => {
         this.applyProfile(profile);
+        if (mode !== this.worldMode) {
+          this.switchWorldMode(mode);
+          return;
+        }
         root.classList.remove('intro-open');
       },
     );
@@ -121,7 +141,11 @@ export class Game {
     this.syncHud();
     this.syncRendererMood();
     this.syncAudioWorldState();
-    this.hud.setPortalMessage(this.portal.getGreeting());
+    this.hud.setPortalMessage(
+      this.worldMode === 'review'
+        ? 'Review Garden: inspect the player avatar, guides, foxes, portals, and prop silhouettes in isolation.'
+        : this.portal.getGreeting(),
+    );
     this.hud.setMuted(this.audio.muted);
     this.hud.setExperimentalVoiceEnabled(this.audio.experimentalVoice);
     this.hud.setExperimentalFxEnabled(this.audio.experimentalFx);
@@ -399,6 +423,22 @@ export class Game {
   }
 
   private buildHudPanel(): HudPanelState {
+    if (this.worldMode === 'review') {
+      return {
+        title: 'Review Garden',
+        stageLabel: 'inspection',
+        copy:
+          'Use this isolated scene to check player scale, NPC silhouettes, fox/cage staging, portal readability, and prop proportions before carrying changes back into the valley.',
+        progressRatio: 1,
+        progressLabel: 'Standalone asset review world',
+        lines: [
+          { text: 'Player avatar at live gameplay scale', tone: 'done' },
+          { text: 'Guide NPC silhouettes grouped by role', tone: 'active' },
+          { text: 'Fox, cage, lantern, beacon, charm, and portal displays', tone: 'active' },
+        ],
+      };
+    }
+
     const charmSummary = this.world.getBloomCharmSummary();
     if (this.activeRegionId === 'heart_grove') {
       const heart = this.world.getRegionSnapshot('heart_grove');
@@ -459,6 +499,10 @@ export class Game {
   }
 
   private getAmbientPrompt(): string {
+    if (this.worldMode === 'review') {
+      return 'Review Garden: circle the plinths and check asset scale, silhouette, and spacing.';
+    }
+
     if (this.activeRegionId === 'heart_grove') {
       const summary = this.world.getValleySummary();
       return summary.thrivingRegions === summary.totalRegions
@@ -479,6 +523,16 @@ export class Game {
     this.hud.setPlayerInfo(profile.username, profile.color);
     const charmSummary = this.world.getBloomCharmSummary();
     this.hud.setCharmCount(charmSummary.collected, charmSummary.total);
+  }
+
+  private switchWorldMode(mode: GameWorldMode): void {
+    const url = new URL(window.location.href);
+    if (mode === 'review') {
+      url.searchParams.set('world', 'review');
+    } else {
+      url.searchParams.delete('world');
+    }
+    window.location.href = url.toString();
   }
 
   private captureRegionStages(): void {

@@ -1,4 +1,5 @@
 import type { PlayerProfile } from '../core/ProfileStore';
+import type { GameWorldMode } from '../render/SceneFactory';
 
 interface IntroNarrationControls {
   preloadNarration(): void;
@@ -27,6 +28,7 @@ export class IntroOverlay {
   private readonly playNarrationButton = document.createElement('button');
   private readonly stopNarrationButton = document.createElement('button');
   private readonly skipButton = document.createElement('button');
+  private readonly reviewButton = document.createElement('button');
   private readonly startButton = document.createElement('button');
   private readonly swatches: HTMLButtonElement[] = [];
   private open = false;
@@ -36,7 +38,8 @@ export class IntroOverlay {
     parent: HTMLElement,
     profile: PlayerProfile,
     private readonly narration: IntroNarrationControls,
-    onStart: (profile: PlayerProfile) => void,
+    currentMode: GameWorldMode,
+    onStart: (profile: PlayerProfile, mode: GameWorldMode) => void,
   ) {
     this.overlay.className = 'intro-overlay is-hidden';
     this.form.className = 'intro-panel';
@@ -147,9 +150,13 @@ export class IntroOverlay {
 
     this.skipButton.type = 'button';
     this.skipButton.textContent = 'Use Saved Profile';
+    this.reviewButton.type = 'button';
+    this.reviewButton.textContent =
+      currentMode === 'review' ? 'Stay In Review Garden' : 'Open Review Garden';
+    this.reviewButton.className = 'intro-review-button';
     this.startButton.type = 'submit';
     this.startButton.textContent = 'Enter Grove';
-    buttons.append(this.skipButton, this.startButton);
+    buttons.append(this.skipButton, this.reviewButton, this.startButton);
 
     this.form.append(
       eyebrow,
@@ -190,14 +197,20 @@ export class IntroOverlay {
 
     this.skipButton.addEventListener('click', () => {
       this.stopNarration();
-      onStart(this.readProfile());
+      onStart(this.readProfile(), 'valley');
+      this.hide();
+    });
+
+    this.reviewButton.addEventListener('click', () => {
+      this.stopNarration();
+      onStart(this.readProfile(), 'review');
       this.hide();
     });
 
     this.form.addEventListener('submit', (event) => {
       event.preventDefault();
       this.stopNarration();
-      onStart(this.readProfile());
+      onStart(this.readProfile(), 'valley');
       this.hide();
     });
   }
