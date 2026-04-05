@@ -629,10 +629,10 @@ function buildHeartGrove(
   finaleGroup.visible = false;
   scene.add(finaleGroup);
 
-  const portalSpawn = new Vector3(-7.1, 1.1, 7.4);
+  const portalSpawn = new Vector3(-17.2, 1.1, 2.8);
   const portalSurfaces: Mesh[] = [];
   const arrivalPortal = buildBloomArch('#9fe6ff');
-  arrivalPortal.position.copy(portalSpawn.clone().add(new Vector3(0, 0, -1.35)));
+  arrivalPortal.position.copy(portalSpawn.clone().add(new Vector3(0, 0, -1.6)));
   arrivalPortal.visible = portal.context.fromPortal || portal.hasReturnPortal();
   const arrivalWindow = createPortalSurface('#9fe6ff');
   arrivalPortal.add(arrivalWindow);
@@ -650,6 +650,38 @@ function buildHeartGrove(
   portalSurfaces.push(arrivalWindow);
   applyShadowPolicy(arrivalPortal);
   scene.add(arrivalPortal);
+
+  const arrivalApproach = createWindingPath(
+    scene,
+    [
+      [-17.1, 4.9],
+      [-13.8, 4.3],
+      [-10.2, 3.8],
+      [-6.4, 3.1],
+      [-2.8, 2.4],
+    ],
+    '#57724d',
+    '#9fe6ff',
+    2.3,
+  );
+  heartPathMaterials.push(...arrivalApproach.pathMaterials);
+  heartTrimMaterials.push(...arrivalApproach.trimMaterials);
+
+  for (const cluster of [
+    { position: [-17.6, 0, 1.1], accent: '#9fe6ff', scale: 0.82, blooms: 6 },
+    { position: [-16.6, 0, 5.8], accent: '#bff2dc', scale: 0.9, blooms: 7 },
+    { position: [-14.8, 0, 4.9], accent: '#f8dca2', scale: 0.76, blooms: 5 },
+  ]) {
+    const flowers = createFlowerPatch(
+      '#fff4de',
+      cluster.accent,
+      cluster.scale,
+      cluster.blooms,
+    );
+    flowers.position.set(cluster.position[0], cluster.position[1], cluster.position[2]);
+    scene.add(flowers);
+    festivalFlowerBeds.push(flowers);
+  }
 
   const exitPortal = buildBloomArch('#ffd98e');
   exitPortal.position.set(7.6, 0, 6.2);

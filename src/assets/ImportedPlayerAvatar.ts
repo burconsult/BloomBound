@@ -7,13 +7,13 @@ import {
   LoopRepeat,
   Mesh,
   MeshStandardMaterial,
+  Object3D,
   SkinnedMesh,
   SphereGeometry,
   TorusGeometry,
   Vector3,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { applyShadowPolicy } from './PrefabFactory';
 import {
   createGardenerCharacter,
@@ -202,7 +202,10 @@ async function loadPlayerAsset(): Promise<{
 
   const loaded = await playerAssetPromise;
   return {
-    scene: cloneSkeleton(loaded.scene) as Group,
+    // This model only has one live instance. A regular deep clone preserves
+    // sane bounds, while SkeletonUtils.clone inflates this rig's effective
+    // bounds and collapses the avatar to a dot after normalization.
+    scene: loaded.scene.clone(true) as Group,
     clips: loaded.clips,
   };
 }
@@ -219,44 +222,52 @@ function resolveMovementClip(kind: 'idle' | 'walk' | 'run'): string {
 }
 
 function normalizePlayerModel(root: Group): void {
+  const nodesToRemove: Object3D[] = [];
   root.traverse((child) => {
+    if (child.name.startsWith('NurbsPath')) {
+      nodesToRemove.push(child);
+    }
     if (child instanceof Mesh) {
       child.frustumCulled = false;
-      if (child.name.startsWith('NurbsPath')) {
-        child.visible = false;
-      }
     }
   });
+  nodesToRemove.forEach((child) => child.removeFromParent());
 
-  BOX.makeEmpty();
-  root.traverse((child) => {
-    if (!(child instanceof SkinnedMesh)) {
-      return;
-    }
-
-    TEMP_BOX.setFromObject(child);
-    if (TEMP_BOX.isEmpty()) {
-      return;
-    }
-
-    BOX.union(TEMP_BOX);
-  });
-
-  if (BOX.isEmpty()) {
-    BOX.setFromObject(root);
-  }
-
+  root.updateMatrixWorld(true);
+  getCharacterBounds(root, BOX);
   BOX.getSize(SIZE);
   BOX.getCenter(CENTER);
   const scale = TARGET_HEIGHT / Math.max(SIZE.y, 0.001);
   root.scale.setScalar(scale);
   root.userData.baseScale = scale;
 
-  BOX.setFromObject(root);
+  root.updateMatrixWorld(true);
+  getCharacterBounds(root, BOX);
   BOX.getCenter(CENTER);
   root.position.x -= CENTER.x;
   root.position.z -= CENTER.z;
   root.position.y -= BOX.min.y;
+  root.updateMatrixWorld(true);
+}
+
+function getCharacterBounds(root: Group, target: Box3): Box3 {
+  target.makeEmpty();
+  root.traverse((child) => {
+    if (!(child instanceof SkinnedMesh)) {
+      return;
+    }
+
+    TEMP_BOX.setFromObject(child);
+    if (!TEMP_BOX.isEmpty()) {
+      target.union(TEMP_BOX);
+    }
+  });
+
+  if (target.isEmpty()) {
+    target.setFromObject(root);
+  }
+
+  return target;
 }
 
 function createAccentOrnaments(
