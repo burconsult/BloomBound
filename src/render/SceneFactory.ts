@@ -29,16 +29,6 @@ import {
 import { createGardenerCharacter } from '../assets/CharacterFactory';
 import { createFoxVisual } from '../assets/AnimalFactory';
 import { createImportedReviewFigure } from '../assets/ImportedReviewFigure';
-import {
-  type ImportedCharacterTheme,
-  type ImportedMaterialRole,
-  type ImportedMeshTweak,
-  EMBER_VIKING_MATERIAL_ROLES,
-  EMBER_VIKING_THEME,
-  EMBER_VIKING_TWEAKS,
-  LUMEN_WITCH_MATERIAL_ROLES,
-  LUMEN_WITCH_THEME,
-} from '../assets/ImportedCharacterThemes';
 import { BloomCharm } from '../entities/BloomCharm';
 import { NPC } from '../entities/NPC';
 import type { Interactable } from '../entities/Interactable';
@@ -57,6 +47,11 @@ import { plantForestZones } from './regions/forest';
 import { createTerrainRise } from './regions/regionPrimitives';
 import { createTerrainBreakup, createTerrainBreakupPatch } from './regions/terrainBreakup';
 import type { RegionBundle, SceneRuntime } from './regions/types';
+import {
+  REVIEW_GARDEN_CHARACTER_DISPLAYS,
+  type ReviewGardenDisplaySpec,
+} from './review/catalog';
+import { createReviewPlacard } from './review/createReviewPlacard';
 
 interface BuiltHeartGrove {
   bundle: RegionBundle;
@@ -79,24 +74,6 @@ const REGION_GUIDES: Record<string, string> = {
 };
 
 export type GameWorldMode = 'valley' | 'review';
-
-interface ReviewGardenDisplaySpec {
-  variant: 'ferrin' | 'ember' | 'lumen' | 'tavi';
-  accent: string;
-  position: [number, number, number];
-  rotation: number;
-  reviewModel?: {
-    url: string;
-    targetHeight: number;
-    yaw?: number;
-    idleClipMatchers?: string[];
-    rootScale?: [number, number, number];
-    rootOffset?: [number, number, number];
-    materialRoles?: Record<string, ImportedMaterialRole>;
-    theme?: ImportedCharacterTheme;
-    meshTweaks?: ImportedMeshTweak[];
-  };
-}
 
 export function createSceneRuntime(
   world: WorldState,
@@ -262,41 +239,7 @@ function createReviewGardenRuntime(
   const tickers: Array<
     (delta: number, elapsed: number, camera: PerspectiveCamera) => void
   > = [];
-  const characterDisplays: ReviewGardenDisplaySpec[] = [
-    { variant: 'ferrin', accent: '#8de3d0', position: [-8.2, 0, -2.8], rotation: 0.5 },
-    {
-      variant: 'ember',
-      accent: '#ffb56c',
-      position: [-3.4, 0, -7.6],
-      rotation: 0.16,
-      reviewModel: {
-        url: '/models/poly-pizza-viking.glb',
-        targetHeight: 1.82,
-        yaw: 0.06,
-        rootScale: [0.86, 1, 0.98],
-        rootOffset: [0, 0.1, 0],
-        materialRoles: EMBER_VIKING_MATERIAL_ROLES,
-        theme: EMBER_VIKING_THEME,
-        meshTweaks: EMBER_VIKING_TWEAKS,
-      },
-    },
-    {
-      variant: 'lumen',
-      accent: '#8ff0b2',
-      position: [3.8, 0, -7.4],
-      rotation: -0.1,
-      reviewModel: {
-        url: '/models/poly-pizza-witch.glb',
-        targetHeight: 1.88,
-        rootScale: [1.04, 1, 1.02],
-        rootOffset: [0, 0.04, 0],
-        idleClipMatchers: ['idle_neutral', '|idle', 'wave'],
-        materialRoles: LUMEN_WITCH_MATERIAL_ROLES,
-        theme: LUMEN_WITCH_THEME,
-      },
-    },
-    { variant: 'tavi', accent: '#b0d6ff', position: [8.3, 0, -2.6], rotation: -0.5 },
-  ];
+  const characterDisplays = REVIEW_GARDEN_CHARACTER_DISPLAYS;
   const visuals: Array<ReturnType<typeof createGardenerCharacter>> = [];
   const importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>> = [];
   createValleyBackdrop(scene, tickers);
@@ -352,10 +295,12 @@ function createReviewGardenRuntime(
   const ringPath = createWindingPath(
     scene,
     [
-      [-7.8, -2.6],
-      [-4.2, -7],
-      [4.2, -7],
-      [7.9, -2.5],
+      [-11.2, -1.6],
+      [-7.1, -7.2],
+      [-1.8, -10.2],
+      [4, -9.2],
+      [9.4, -5.4],
+      [12.1, 0.8],
     ],
     '#617f55',
     '#ffe49c',
@@ -387,11 +332,11 @@ function createReviewGardenRuntime(
   }
 
   for (const cluster of [
-    { position: [-10.8, 0, 6.8], accent: '#9fe6ff', scale: 0.82, blooms: 6 },
-    { position: [-7.1, 0, -8.8], accent: '#ffb8c7', scale: 0.9, blooms: 7 },
-    { position: [0, 0, 10.4], accent: '#b8f3c6', scale: 0.96, blooms: 7 },
-    { position: [7.2, 0, -8.9], accent: '#ffe29a', scale: 0.9, blooms: 7 },
-    { position: [10.9, 0, 6.5], accent: '#b9d7ff', scale: 0.82, blooms: 6 },
+    { position: [-11.3, 0, 4.2], accent: '#9fe6ff', scale: 0.82, blooms: 6 },
+    { position: [-8.2, 0, -8.6], accent: '#ffb8c7', scale: 0.9, blooms: 7 },
+    { position: [-0.2, 0, 10.4], accent: '#b8f3c6', scale: 0.96, blooms: 7 },
+    { position: [4.5, 0, -11.0], accent: '#ffe29a', scale: 0.9, blooms: 7 },
+    { position: [11.3, 0, 4.4], accent: '#b9d7ff', scale: 0.82, blooms: 6 },
   ]) {
     const flowers = createFlowerPatch('#fff4dd', cluster.accent, cluster.scale, cluster.blooms);
     flowers.position.set(cluster.position[0], cluster.position[1], cluster.position[2]);
@@ -399,8 +344,9 @@ function createReviewGardenRuntime(
   }
 
   for (const display of characterDisplays) {
+    const displayPosition = new Vector3().fromArray(display.position);
     const plinth = createReviewDisplayPlinth(display.accent);
-    plinth.position.set(display.position[0], 0, display.position[2]);
+    plinth.position.copy(displayPosition);
     scene.add(plinth);
 
     const visual = createGardenerCharacter({
@@ -429,29 +375,56 @@ function createReviewGardenRuntime(
     }
 
     pushCircleCollider(colliders, display.position[0], display.position[2], 0.88);
+
+    const placardDirection = displayPosition.clone().setY(0);
+    if (placardDirection.lengthSq() === 0) {
+      placardDirection.set(0, 0, 1);
+    } else {
+      placardDirection.normalize();
+    }
+    const placard = createReviewPlacard(
+      display.title,
+      display.subtitle,
+      display.accent,
+    );
+    placard.group.position.copy(
+      displayPosition.clone().sub(placardDirection.multiplyScalar(1.48)),
+    );
+    placard.group.rotation.y = Math.atan2(
+      displayPosition.x - placard.group.position.x,
+      displayPosition.z - placard.group.position.z,
+    );
+    scene.add(placard.group);
+    interactables.push(
+      createReviewDisplayInteractable(
+        display,
+        placard.group,
+        placard.focusTarget,
+      ),
+    );
   }
 
   const foxStation = createReviewDisplayPlinth('#ffc57b');
-  foxStation.position.set(0, 0, -8.4);
+  foxStation.position.set(0.3, 0, -4.8);
   scene.add(foxStation);
 
   const cage = createMeadowCageProp('#ffb56c');
-  cage.group.position.set(0, 0.18, -8.4);
+  cage.group.position.set(0.3, 0.18, -4.8);
   cage.group.scale.setScalar(0.72);
   scene.add(cage.group);
 
   const foxLeft = createFoxVisual('#ffc57b');
-  foxLeft.position.set(-0.42, 0.22, -8.35);
+  foxLeft.position.set(-0.12, 0.22, -4.75);
   foxLeft.rotation.y = 0.46;
   foxLeft.scale.setScalar(1.08);
   scene.add(foxLeft);
 
   const foxRight = createFoxVisual('#ffc57b');
-  foxRight.position.set(0.45, 0.22, -8.48);
+  foxRight.position.set(0.75, 0.22, -4.88);
   foxRight.rotation.y = -0.52;
   foxRight.scale.setScalar(1.02);
   scene.add(foxRight);
-  pushCircleCollider(colliders, 0, -8.4, 1.1);
+  pushCircleCollider(colliders, 0.3, -4.8, 1.1);
 
   const archPlinth = createReviewDisplayPlinth('#9fe6ff');
   archPlinth.position.set(-8.7, 0, 5.8);
@@ -565,6 +538,37 @@ function createReviewDisplayPlinth(accentColor: string): Group {
 
   applyShadowPolicy(group);
   return group;
+}
+
+function createReviewDisplayInteractable(
+  display: ReviewGardenDisplaySpec,
+  placard: Group,
+  focusOffset: Vector3,
+): Interactable {
+  const primaryNote = display.notes[0] ?? display.title;
+  const secondaryNotes = display.notes.slice(1);
+  return {
+    id: display.id,
+    object: placard,
+    isActive: () => true,
+    getPrompt: () => 'E Inspect candidate notes',
+    getFocusTarget: () => placard.position.clone().add(focusOffset),
+    getFocusStrength: () => 0.74,
+    interact(context) {
+      context.audio.playPulseTone();
+      context.dialogue.show(
+        display.title,
+        primaryNote,
+        {
+          accent: display.accent,
+          subtitle: display.subtitle,
+        },
+      );
+      if (secondaryNotes.length > 0) {
+        context.hud.setToast(secondaryNotes.join(' '));
+      }
+    },
+  };
 }
 
 function getRegionOffset(regionId: keyof typeof REGION_LAYOUTS): Vector3 {

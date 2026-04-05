@@ -44,6 +44,22 @@ Open the preview URL in Chrome, Safari, or Firefox on a desktop machine with Web
    - Reload the page and confirm the save restores your progress.
    - Use the HUD reset button and confirm the world returns to the initial state.
 
+## Review Garden
+
+From the intro screen, open `Review Garden` instead of `Enter Grove`.
+
+1. Imported cast candidates
+   - Walk the plinth ring and confirm each imported character reads cleanly at gameplay distance.
+   - Press `E` at each placard and read the fit notes.
+   - Compare the imported figures against the live player and the procedural fallback silhouette.
+2. Cohesion checks
+   - Check whether the imported family feels consistent with Bloombound's pastel/kawaii tone.
+   - Check whether recoloring and material treatment are enough, or whether the source model still feels too foreign.
+   - Pay attention to hands, heads, clothing volume, and idle motion from a normal gameplay camera rather than from very close up.
+3. Shared prop checks
+   - Inspect the fox station, bloom arch, beacon, lantern, and charm props in the same space.
+   - Confirm the imported characters do not visually overpower the procedural landmarks.
+
 ## Portal Pass
 
 Try a manual portal-style launch:

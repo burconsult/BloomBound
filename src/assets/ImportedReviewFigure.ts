@@ -9,6 +9,7 @@ import {
   SkinnedMesh,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { applyShadowPolicy } from './PrefabFactory';
 import type {
   ImportedCharacterTheme,
@@ -154,7 +155,7 @@ async function loadImportedAsset(
 
   const loaded = await assetPromises.get(url)!;
   return {
-    scene: loaded.scene,
+    scene: clone(loaded.scene) as Group,
     clips: loaded.clips,
   };
 }

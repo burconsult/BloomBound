@@ -7,7 +7,8 @@ export type ImportedMaterialRole =
   | 'trim'
   | 'hair'
   | 'boots'
-  | 'neutral';
+  | 'neutral'
+  | 'eyes';
 
 export interface ImportedCharacterTheme {
   palette: Record<ImportedMaterialRole, string>;
@@ -21,60 +22,118 @@ export interface ImportedMeshTweak {
   visible?: boolean;
 }
 
-export const EMBER_VIKING_THEME: ImportedCharacterTheme = {
-  palette: {
-    skin: '#ebc7a8',
-    primary: '#8b5f4e',
-    secondary: '#d7b996',
-    accent: '#ffb56c',
-    metal: '#c9b28b',
-    trim: '#fff0cc',
-    hair: '#6f4f42',
-    boots: '#6d4b37',
-    neutral: '#8a7b68',
-  },
-};
-
-export const LUMEN_WITCH_THEME: ImportedCharacterTheme = {
-  palette: {
-    skin: '#ecdcc3',
-    primary: '#6f8d74',
-    secondary: '#b9c9a2',
-    accent: '#8ff0b2',
-    metal: '#d4cb9f',
-    trim: '#ecf8d8',
-    hair: '#46564a',
-    boots: '#5a463b',
-    neutral: '#7f7d6b',
-  },
-};
-
-export const EMBER_VIKING_MATERIAL_ROLES: Record<string, ImportedMaterialRole> = {
-  Boots: 'boots',
+export const QUATERNIUS_ANIMATED_HUMAN_ROLES: Record<string, ImportedMaterialRole> = {
   Skin: 'skin',
-  Metal: 'metal',
-  Metal_2: 'metal',
-  Horn: 'trim',
-  Leather: 'primary',
-  'Leather.001': 'secondary',
-  'Leather.002': 'secondary',
-  'Leather.003': 'primary',
-  Gold: 'accent',
-  Material: 'hair',
-};
-
-export const LUMEN_WITCH_MATERIAL_ROLES: Record<string, ImportedMaterialRole> = {
-  Purple: 'primary',
-  Skin: 'skin',
-  Gold: 'accent',
-  Brown2: 'secondary',
+  Eye: 'eyes',
+  Eyes: 'eyes',
+  Eyebrows: 'hair',
+  Hair: 'hair',
   Hair_Black: 'hair',
+  Hair_Brown: 'hair',
   Brown: 'boots',
+  Brown2: 'secondary',
+  Brown_02: 'secondary',
+  Black: 'boots',
+  Grey: 'metal',
+  Gold: 'accent',
+  White: 'trim',
+  Beige: 'trim',
+  LightBrown: 'secondary',
+  DarkBrown: 'primary',
+  Green: 'primary',
+  LightGreen: 'trim',
+  LightBlue: 'trim',
+  Red: 'accent',
+  LimeGreen: 'trim',
+  Worker_Yellow: 'accent',
+  Worker_Vest: 'trim',
+  Moustache: 'hair',
+  Metal: 'metal',
+  Metal_Dark: 'metal',
 };
 
-export const EMBER_VIKING_TWEAKS: ImportedMeshTweak[] = [
-  { match: 'Body_Cylinder', scale: [0.82, 1, 1] },
-  { match: 'Gloves_Cylinder008-Mesh', scale: [0.48, 1, 1] },
-  { match: 'Gloves_Cylinder008-Mesh_1', scale: [0.58, 1, 1] },
-  { match: 'Shoulder_Cylinder003', scale: [0.78, 1, 1] },
+export const ROLE_THEMES = {
+  ferrin: createTheme({
+    skin: '#e9d9c3',
+    primary: '#6f8f77',
+    secondary: '#b9c7a2',
+    accent: '#8de3d0',
+    metal: '#c7c4a8',
+    trim: '#edf6dd',
+    hair: '#5e6d5c',
+    boots: '#615046',
+    neutral: '#80816f',
+    eyes: '#2e3d35',
+  }),
+  ember: createTheme({
+    skin: '#eccab1',
+    primary: '#9b6a54',
+    secondary: '#d9b58c',
+    accent: '#ffb56c',
+    metal: '#ceb183',
+    trim: '#fff0cf',
+    hair: '#7b5544',
+    boots: '#694b3b',
+    neutral: '#897667',
+    eyes: '#3f2c22',
+  }),
+  lumen: createTheme({
+    skin: '#efe1cb',
+    primary: '#6e8c73',
+    secondary: '#afc49b',
+    accent: '#8ff0b2',
+    metal: '#cdd0a8',
+    trim: '#eef9d9',
+    hair: '#4c5e4f',
+    boots: '#54463d',
+    neutral: '#7f8270',
+    eyes: '#2d4035',
+  }),
+  tavi: createTheme({
+    skin: '#e7d5bd',
+    primary: '#67829a',
+    secondary: '#b7ccd9',
+    accent: '#b0d6ff',
+    metal: '#c7cfd7',
+    trim: '#eef7ff',
+    hair: '#5b6573',
+    boots: '#4b5560',
+    neutral: '#7a8390',
+    eyes: '#2d3942',
+  }),
+  juniper: createTheme({
+    skin: '#f0dcc8',
+    primary: '#a96f7a',
+    secondary: '#efd3b0',
+    accent: '#ffbdd2',
+    metal: '#d6c7a7',
+    trim: '#fff3df',
+    hair: '#815d64',
+    boots: '#6b5148',
+    neutral: '#8d7c72',
+    eyes: '#3f3032',
+  }),
+  rowan: createTheme({
+    skin: '#ead8c4',
+    primary: '#8d7967',
+    secondary: '#d7c39f',
+    accent: '#f3d58d',
+    metal: '#c3c2b6',
+    trim: '#fff2d8',
+    hair: '#615448',
+    boots: '#57493e',
+    neutral: '#7e7468',
+    eyes: '#372d27',
+  }),
+} as const;
+
+export const HOODED_ADVENTURER_TWEAKS: ImportedMeshTweak[] = [
+  { match: 'Hooded_Adventurer_Bow', visible: false },
+  { match: 'Hooded_Adventurer_Arrow', visible: false },
 ];
+
+function createTheme(
+  palette: Record<ImportedMaterialRole, string>,
+): ImportedCharacterTheme {
+  return { palette };
+}
