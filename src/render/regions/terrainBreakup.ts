@@ -12,6 +12,7 @@ import {
 } from 'three';
 import { applyShadowPolicy } from '../../assets/PrefabFactory';
 import { getTerrainBreakupSpecs, type TerrainBreakupSpec } from '../../content/layout/terrainBreakup';
+import type { WorldState } from '../../world/WorldState';
 import { createFlower, createRockCluster, createShrubCluster } from './regionPrimitives';
 
 export interface TerrainBreakupRig {
@@ -38,16 +39,21 @@ export interface TerrainBreakupPatch {
   accentMaterials: MeshStandardMaterial[];
 }
 
-export function createTerrainBreakup(scene: Scene): TerrainBreakupRig {
+export function createTerrainBreakup(
+  scene: Scene,
+  world: WorldState,
+): TerrainBreakupRig {
   const groups: Group[] = [];
   const materials: MeshStandardMaterial[] = [];
   const accentMaterials: MeshStandardMaterial[] = [];
+  const entries: Array<{ group: Group; spec: TerrainBreakupSpec }> = [];
 
   for (const spec of getTerrainBreakupSpecs()) {
     const group = createTerrainBreakupGroup(spec);
     group.position.set(spec.center[0], spec.center[1], spec.center[2]);
     scene.add(group);
     groups.push(group);
+    entries.push({ group, spec });
     materials.push(...group.userData.terrainMaterials);
     accentMaterials.push(...group.userData.accentMaterials);
   }
@@ -57,7 +63,10 @@ export function createTerrainBreakup(scene: Scene): TerrainBreakupRig {
     materials,
     accentMaterials,
     tick(elapsed: number) {
-      groups.forEach((group, index) => {
+      entries.forEach(({ group, spec }, index) => {
+        const ratio = getRegionRatio(world, spec.regionId);
+        const visibility = lerp(spec.baseVisibility, spec.peakVisibility, ratio);
+        group.userData.setVisibility?.(visibility, ratio);
         const sway = Math.sin(elapsed * 0.5 + index * 0.8) * 0.02;
         group.rotation.z = sway;
       });
@@ -168,32 +177,16 @@ function createTerrainBreakupPatchFromSpec(
   }
 
   applyShadowPolicy(group);
+  const trackedMaterials = collectBreakupMaterials(group);
   return {
     group,
-    baseMaterials,
-    accentMaterials,
+    baseMaterials: trackedMaterials.baseMaterials,
+    accentMaterials: trackedMaterials.accentMaterials,
   };
 }
 
 function createTerrainBreakupGroup(spec: TerrainBreakupSpec): Group {
   const group = new Group();
-  const terrainMaterials: MeshStandardMaterial[] = [];
-  const accentMaterials: MeshStandardMaterial[] = [];
-
-  const patchMaterial = new MeshStandardMaterial({
-    color: spec.baseColor,
-    roughness: 0.96,
-  });
-  terrainMaterials.push(patchMaterial);
-  const glowMaterial = new MeshStandardMaterial({
-    color: spec.glowColor,
-    emissive: new Color(spec.glowColor),
-    emissiveIntensity: 0.12,
-    roughness: 0.28,
-    transparent: true,
-    opacity: 0.84,
-  });
-  accentMaterials.push(glowMaterial);
 
   for (let index = 0; index < spec.count; index += 1) {
     const t = index / Math.max(1, spec.count - 1);
@@ -203,37 +196,74 @@ function createTerrainBreakupGroup(spec: TerrainBreakupSpec): Group {
     const x = Math.cos(angle) * radius;
     const z = Math.sin(angle + sway) * radius;
     const scale = lerp(spec.scaleRange[0], spec.scaleRange[1], (index % 5) / 4);
+    const patchMaterial = new MeshStandardMaterial({
+      color: spec.baseColor,
+      roughness: 0.96,
+    });
+    patchMaterial.userData.baseColor = patchMaterial.color.clone();
+    const glowMaterial = new MeshStandardMaterial({
+      color: spec.glowColor,
+      emissive: new Color(spec.glowColor),
+      emissiveIntensity: 0.12,
+      roughness: 0.28,
+      transparent: true,
+      opacity: 0.84,
+    });
+    glowMaterial.userData.baseOpacity = glowMaterial.opacity;
+    glowMaterial.userData.baseEmissiveIntensity = glowMaterial.emissiveIntensity;
 
     switch (spec.kind) {
       case 'moss':
-        group.add(buildMossPatch(scale, spec, patchMaterial.clone(), glowMaterial.clone(), x, z));
+        group.add(buildMossPatch(scale, spec, patchMaterial, glowMaterial, x, z));
         break;
       case 'petal':
-        group.add(buildPetalPatch(scale, spec, patchMaterial.clone(), glowMaterial.clone(), x, z));
+        group.add(buildPetalPatch(scale, spec, patchMaterial, glowMaterial, x, z));
         break;
       case 'ash':
-        group.add(buildAshPatch(scale, spec, patchMaterial.clone(), glowMaterial.clone(), x, z));
+        group.add(buildAshPatch(scale, spec, patchMaterial, glowMaterial, x, z));
         break;
       case 'reed':
-        group.add(buildReedPatch(scale, spec, patchMaterial.clone(), glowMaterial.clone(), x, z));
+        group.add(buildReedPatch(scale, spec, patchMaterial, glowMaterial, x, z));
         break;
       case 'stone':
-        group.add(buildStonePatch(scale, spec, patchMaterial.clone(), glowMaterial.clone(), x, z));
+        group.add(buildStonePatch(scale, spec, patchMaterial, glowMaterial, x, z));
         break;
       case 'wetbank':
-        group.add(buildWetBank(scale, spec, patchMaterial.clone(), glowMaterial.clone(), x, z));
+        group.add(buildWetBank(scale, spec, patchMaterial, glowMaterial, x, z));
         break;
       case 'ridge':
-        group.add(buildRidgePatch(scale, spec, patchMaterial.clone(), glowMaterial.clone(), x, z));
+        group.add(buildRidgePatch(scale, spec, patchMaterial, glowMaterial, x, z));
         break;
       case 'root':
-        group.add(buildRootPatch(scale, spec, patchMaterial.clone(), glowMaterial.clone(), x, z));
+        group.add(buildRootPatch(scale, spec, patchMaterial, glowMaterial, x, z));
         break;
     }
   }
 
+  const { baseMaterials: terrainMaterials, accentMaterials } =
+    collectBreakupMaterials(group);
+
   group.userData.terrainMaterials = terrainMaterials;
   group.userData.accentMaterials = accentMaterials;
+  group.userData.setVisibility = (visibility: number, ratio: number) => {
+    const clamped = clamp(visibility, 0.08, 1);
+    const activeCount = Math.max(1, Math.round(group.children.length * clamped));
+    group.children.forEach((child, index) => {
+      child.visible = index < activeCount;
+    });
+    terrainMaterials.forEach((material) => {
+      const baseColor = material.userData.baseColor as Color | undefined;
+      if (baseColor) {
+        material.color.copy(baseColor).offsetHSL(0, 0, ratio * 0.06);
+      }
+    });
+    accentMaterials.forEach((material) => {
+      material.opacity = (material.userData.baseOpacity as number) * lerp(0.34, 1, clamped);
+      material.emissiveIntensity =
+        (material.userData.baseEmissiveIntensity as number) * lerp(0.24, 1.18, ratio);
+    });
+    group.scale.setScalar(0.92 + clamped * 0.16);
+  };
   applyShadowPolicy(group);
   return group;
 }
@@ -487,6 +517,61 @@ function buildRootPatch(
 
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+function getRegionRatio(world: WorldState, regionId: string): number {
+  return world.getRegionSnapshot(regionId).completionRatio;
+}
+
+function collectBreakupMaterials(root: Group): {
+  baseMaterials: MeshStandardMaterial[];
+  accentMaterials: MeshStandardMaterial[];
+} {
+  const baseMaterials = new Set<MeshStandardMaterial>();
+  const accentMaterials = new Set<MeshStandardMaterial>();
+
+  root.traverse((child) => {
+    if (!(child instanceof Mesh)) {
+      return;
+    }
+
+    const materials = Array.isArray(child.material)
+      ? child.material
+      : child.material
+        ? [child.material]
+        : [];
+
+    for (const material of materials) {
+      if (!(material instanceof MeshStandardMaterial)) {
+        continue;
+      }
+
+      if (!material.userData.baseColor) {
+        material.userData.baseColor = material.color.clone();
+      }
+      if (material.userData.baseOpacity === undefined) {
+        material.userData.baseOpacity = material.opacity;
+      }
+      if (material.userData.baseEmissiveIntensity === undefined) {
+        material.userData.baseEmissiveIntensity = material.emissiveIntensity;
+      }
+
+      if (material.emissiveIntensity > 0 || material.opacity < 1) {
+        accentMaterials.add(material);
+      } else {
+        baseMaterials.add(material);
+      }
+    }
+  });
+
+  return {
+    baseMaterials: [...baseMaterials],
+    accentMaterials: [...accentMaterials],
+  };
 }
 
 function getPatchAccents(

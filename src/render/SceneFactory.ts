@@ -82,8 +82,8 @@ export function createSceneRuntime(
     metalness: 0.02,
   });
   const backdrop = createValleyBackdrop(scene, tickers);
-  const terrainBreakup = createTerrainBreakup(scene);
-  const ambientScenery = createAmbientScenery(scene);
+  const terrainBreakup = createTerrainBreakup(scene, world);
+  const ambientScenery = createAmbientScenery(scene, world);
 
   const terrain = new Mesh(
     new PlaneGeometry(WORLD_HALF_EXTENT * 2.2, WORLD_HALF_EXTENT * 2.2),
@@ -344,6 +344,9 @@ function buildHeartGrove(
   const routeTrimMaterials: MeshStandardMaterial[] = [];
   const routeBeaconMaterials: MeshStandardMaterial[] = [];
   const routeBeacons: Mesh[] = [];
+  const routePostMaterials: MeshStandardMaterial[] = [];
+  const routePennants: Mesh[] = [];
+  const routePostLanterns: Mesh[] = [];
   const pathMarkers: Mesh[] = [];
   const festivalCanopies: Group[] = [];
   const festivalFabricMaterials: MeshStandardMaterial[] = [];
@@ -421,6 +424,9 @@ function buildHeartGrove(
     routeTrimMaterials.push(...travelRoute.trimMaterials);
     routeBeaconMaterials.push(...travelRoute.beaconMaterials);
     routeBeacons.push(...travelRoute.beacons);
+    routePostMaterials.push(...travelRoute.postMaterials);
+    routePennants.push(...travelRoute.pennants);
+    routePostLanterns.push(...travelRoute.lanterns);
   }
 
   const groveTrees = [
@@ -763,6 +769,12 @@ function buildHeartGrove(
       beacon.position.y =
         (beacon.userData.baseY as number) + Math.sin(elapsed * 1.2 + index * 0.7) * 0.08;
     });
+    routePennants.forEach((pennant, index) => {
+      pennant.rotation.z = Math.sin(elapsed * 1.4 + index * 0.8) * 0.08;
+    });
+    routePostLanterns.forEach((lantern, index) => {
+      lantern.position.y = 1.64 + Math.sin(elapsed * 1.7 + index * 0.6) * 0.05;
+    });
     festivalCanopies.forEach((canopy, index) => {
       canopy.rotation.z = Math.sin(elapsed * 0.45 + index * 0.9) * 0.025;
     });
@@ -863,6 +875,12 @@ function buildHeartGrove(
         });
         routeBeaconMaterials.forEach((material, index) => {
           material.emissiveIntensity = 0.28 + ratio * 0.78 + (index % 4) * 0.04;
+        });
+        routePostMaterials.forEach((material, index) => {
+          material.emissiveIntensity = 0.14 + ratio * 0.58 + (index % 3) * 0.03;
+          material.color.copy(
+            new Color('#d8b774').lerp(new Color('#fff1cf'), ratio * 0.18),
+          );
         });
         festivalFabricMaterials.forEach((material, index) => {
           material.emissiveIntensity = 0.12 + ratio * 0.52 + (index % 3) * 0.03;
@@ -3673,11 +3691,17 @@ function createTravelRoute(
   trimMaterials: MeshStandardMaterial[];
   beaconMaterials: MeshStandardMaterial[];
   beacons: Mesh[];
+  postMaterials: MeshStandardMaterial[];
+  pennants: Mesh[];
+  lanterns: Mesh[];
 } {
   const pathMaterials: MeshStandardMaterial[] = [];
   const trimMaterials: MeshStandardMaterial[] = [];
   const beaconMaterials: MeshStandardMaterial[] = [];
   const beacons: Mesh[] = [];
+  const postMaterials: MeshStandardMaterial[] = [];
+  const pennants: Mesh[] = [];
+  const lanterns: Mesh[] = [];
 
   for (let index = 0; index < points.length - 1; index += 1) {
     const [startX, startZ] = points[index];
@@ -3693,8 +3717,9 @@ function createTravelRoute(
       color: baseColor,
       roughness: 0.92,
     });
+    const pathWidth = 3.8 - index * 0.1;
     const pathPiece = new Mesh(
-      new BoxGeometry(length + 0.72, 0.1, 3.1 - index * 0.14),
+      new BoxGeometry(length + 0.82, 0.12, pathWidth),
       pathPieceMaterial,
     );
     pathPiece.position.set(midX, 0.03, midZ);
@@ -3703,22 +3728,62 @@ function createTravelRoute(
     scene.add(pathPiece);
     pathMaterials.push(pathPieceMaterial);
 
-    const trimMaterial = new MeshStandardMaterial({
-      color: '#efe2b8',
-      emissive: new Color(accentColor),
-      emissiveIntensity: 0.08,
-      roughness: 0.28,
-      transparent: true,
-      opacity: 0.58,
+    const packedMaterial = new MeshStandardMaterial({
+      color: '#b89972',
+      roughness: 0.9,
     });
-    const trim = new Mesh(
-      new BoxGeometry(Math.max(length - 0.22, 1.1), 0.03, 0.38),
-      trimMaterial,
+    const packedTrack = new Mesh(
+      new BoxGeometry(Math.max(length - 0.18, 1.2), 0.04, pathWidth * 0.62),
+      packedMaterial,
     );
-    trim.position.set(midX, 0.08, midZ);
-    trim.rotation.y = angle;
-    scene.add(trim);
-    trimMaterials.push(trimMaterial);
+    packedTrack.position.set(midX, 0.09, midZ);
+    packedTrack.rotation.y = angle;
+    packedTrack.receiveShadow = true;
+    scene.add(packedTrack);
+    pathMaterials.push(packedMaterial);
+
+    for (const side of [-1, 1]) {
+      const trimMaterial = new MeshStandardMaterial({
+        color: '#efe2b8',
+        emissive: new Color(accentColor),
+        emissiveIntensity: 0.08,
+        roughness: 0.28,
+        transparent: true,
+        opacity: 0.58,
+      });
+      const trim = new Mesh(
+        new BoxGeometry(Math.max(length - 0.22, 1.1), 0.03, 0.28),
+        trimMaterial,
+      );
+      trim.position.set(
+        midX + Math.cos(angle) * side * (pathWidth * 0.42),
+        0.1,
+        midZ - Math.sin(angle) * side * (pathWidth * 0.42),
+      );
+      trim.rotation.y = angle;
+      scene.add(trim);
+      trimMaterials.push(trimMaterial);
+    }
+
+    for (const t of [0.22, 0.5, 0.78]) {
+      const stoneMaterial = new MeshStandardMaterial({
+        color: '#c6b197',
+        roughness: 0.94,
+      });
+      const stone = new Mesh(
+        new SphereGeometry(0.18 + (index % 2) * 0.03, 10, 10),
+        stoneMaterial,
+      );
+      stone.scale.set(1.5, 0.28, 1.1);
+      stone.position.set(
+        startX + deltaX * t,
+        0.08,
+        startZ + deltaZ * t,
+      );
+      stone.receiveShadow = true;
+      scene.add(stone);
+      pathMaterials.push(stoneMaterial);
+    }
 
     for (let pebbleIndex = 1; pebbleIndex <= 2; pebbleIndex += 1) {
       const t = pebbleIndex / 3;
@@ -3739,6 +3804,8 @@ function createTravelRoute(
 
   for (let index = 1; index < points.length; index += 1) {
     const [x, z] = points[index];
+    const [prevX, prevZ] = points[index - 1];
+    const heading = Math.atan2(x - prevX, z - prevZ);
     const postMaterial = new MeshStandardMaterial({
       color: '#7f6a55',
       roughness: 0.82,
@@ -3772,6 +3839,19 @@ function createTravelRoute(
         material.emissiveIntensity = 0.44;
       });
     }, { accent: accentColor, glow: accentColor });
+
+    const pennantPost = createPennantPost(accentColor);
+    const side = index % 2 === 0 ? 1 : -1;
+    pennantPost.group.position.set(
+      x + Math.cos(heading) * side * 2.24,
+      0,
+      z - Math.sin(heading) * side * 2.24,
+    );
+    pennantPost.group.rotation.y = heading + (side > 0 ? -0.26 : Math.PI + 0.26);
+    scene.add(pennantPost.group);
+    postMaterials.push(...pennantPost.accentMaterials);
+    pennants.push(pennantPost.pennant);
+    lanterns.push(pennantPost.lantern);
     beacons.push(orb);
     beaconMaterials.push(trimMaterial);
   }
@@ -3781,6 +3861,9 @@ function createTravelRoute(
     trimMaterials,
     beaconMaterials,
     beacons,
+    postMaterials,
+    pennants,
+    lanterns,
   };
 }
 
@@ -4519,7 +4602,7 @@ function createWindingPath(
   points: Array<[number, number]>,
   baseColor: string,
   accentColor: string,
-  width = 2.4,
+  width = 2.8,
 ): {
   pathMaterials: MeshStandardMaterial[];
   trimMaterials: MeshStandardMaterial[];
@@ -4541,8 +4624,9 @@ function createWindingPath(
       color: baseColor,
       roughness: 0.94,
     });
+    const segmentWidth = width - index * 0.08;
     const pathPiece = new Mesh(
-      new BoxGeometry(length + 0.56, 0.08, width - index * 0.08),
+      new BoxGeometry(length + 0.68, 0.1, segmentWidth),
       pathMaterial,
     );
     pathPiece.position.set(midX, 0.04, midZ);
@@ -4550,6 +4634,20 @@ function createWindingPath(
     pathPiece.receiveShadow = true;
     scene.add(pathPiece);
     pathMaterials.push(pathMaterial);
+
+    const trackMaterial = new MeshStandardMaterial({
+      color: '#b89a74',
+      roughness: 0.9,
+    });
+    const track = new Mesh(
+      new BoxGeometry(Math.max(length - 0.12, 0.9), 0.03, segmentWidth * 0.56),
+      trackMaterial,
+    );
+    track.position.set(midX, 0.09, midZ);
+    track.rotation.y = angle;
+    track.receiveShadow = true;
+    scene.add(track);
+    pathMaterials.push(trackMaterial);
 
     for (const side of [-1, 1]) {
       const trimMaterial = new MeshStandardMaterial({
@@ -4565,22 +4663,37 @@ function createWindingPath(
         trimMaterial,
       );
       trim.position.set(
-        midX + Math.cos(angle) * side * (width * 0.42),
+        midX + Math.cos(angle) * side * (segmentWidth * 0.42),
         0.09,
-        midZ - Math.sin(angle) * side * (width * 0.42),
+        midZ - Math.sin(angle) * side * (segmentWidth * 0.42),
       );
       trim.rotation.y = angle;
       scene.add(trim);
       trimMaterials.push(trimMaterial);
     }
 
-    const patch = createFlowerPatch('#fff4d8', accentColor, 0.42 + index * 0.04, 4);
-    patch.position.set(
-      midX + Math.cos(angle + Math.PI / 2) * (width * 0.56),
-      0,
-      midZ + Math.sin(angle + Math.PI / 2) * (width * 0.56),
-    );
-    scene.add(patch);
+    for (const t of [0.3, 0.7]) {
+      const stepMaterial = new MeshStandardMaterial({
+        color: '#cab59b',
+        roughness: 0.95,
+      });
+      const step = new Mesh(new SphereGeometry(0.16, 10, 10), stepMaterial);
+      step.scale.set(1.4, 0.24, 1.08);
+      step.position.set(startX + deltaX * t, 0.08, startZ + deltaZ * t);
+      step.receiveShadow = true;
+      scene.add(step);
+      pathMaterials.push(stepMaterial);
+    }
+
+    for (const side of [-1, 1]) {
+      const patch = createFlowerPatch('#fff4d8', accentColor, 0.42 + index * 0.04, 4);
+      patch.position.set(
+        midX + Math.cos(angle + Math.PI / 2) * (segmentWidth * 0.56) * side,
+        0,
+        midZ + Math.sin(angle + Math.PI / 2) * (segmentWidth * 0.56) * side,
+      );
+      scene.add(patch);
+    }
   }
 
   return {

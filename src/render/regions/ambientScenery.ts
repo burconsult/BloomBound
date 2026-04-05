@@ -19,6 +19,7 @@ import {
   type AmbientScenerySpec,
   type DistantSetDressingSpec,
 } from '../../content/layout/ambientScenery';
+import type { WorldState } from '../../world/WorldState';
 
 export interface AmbientSceneryRig {
   groups: Group[];
@@ -29,15 +30,19 @@ export interface AmbientSceneryRig {
 
 export function createAmbientScenery(
   scene: Scene,
+  world: WorldState,
 ): AmbientSceneryRig {
   const groups: Group[] = [];
   const accentMaterials: MeshStandardMaterial[] = [];
   const glowMaterials: MeshStandardMaterial[] = [];
+  const ambientEntries: Array<{ group: Group; spec: AmbientScenerySpec }> = [];
+  const dressingEntries: Array<{ group: Group; spec: DistantSetDressingSpec }> = [];
 
   for (const spec of AMBIENT_SCENERY_SPECS) {
     const group = createAmbientZone(spec);
     scene.add(group);
     groups.push(group);
+    ambientEntries.push({ group, spec });
     accentMaterials.push(...group.userData.accentMaterials);
     glowMaterials.push(...group.userData.glowMaterials);
   }
@@ -46,6 +51,7 @@ export function createAmbientScenery(
     const group = createDistantSetDressing(spec);
     scene.add(group);
     groups.push(group);
+    dressingEntries.push({ group, spec });
     accentMaterials.push(...group.userData.accentMaterials);
     glowMaterials.push(...group.userData.glowMaterials);
   }
@@ -55,6 +61,24 @@ export function createAmbientScenery(
     accentMaterials,
     glowMaterials,
     tick(_delta: number, elapsed: number, _camera: PerspectiveCamera) {
+      for (const entry of ambientEntries) {
+        const ratio = getRegionRatio(world, entry.spec.regionId);
+        const visibility = lerp(
+          entry.spec.baseVisibility,
+          entry.spec.peakVisibility,
+          ratio,
+        );
+        entry.group.userData.setVisibility?.(visibility, ratio);
+      }
+      for (const entry of dressingEntries) {
+        const ratio = getRegionRatio(world, entry.spec.regionId);
+        const opacity = lerp(
+          entry.spec.opacity,
+          entry.spec.peakOpacity ?? entry.spec.opacity,
+          ratio,
+        );
+        entry.group.userData.setOpacity?.(opacity, ratio);
+      }
       for (const group of groups) {
         group.userData.tick?.(_delta, elapsed, _camera);
       }
@@ -83,8 +107,31 @@ function createAmbientZone(spec: AmbientScenerySpec): Group {
   group.position.set(spec.center[0], spec.center[1], spec.center[2]);
   group.userData.accentMaterials = accentMaterials;
   group.userData.glowMaterials = glowMaterials;
+  group.userData.setVisibility = (visibility: number) => {
+    const clamped = clamp(visibility, 0.08, 1);
+    const activeCount = Math.max(1, Math.round(group.children.length * clamped));
+    group.children.forEach((child, index) => {
+      child.visible = index < activeCount;
+    });
+    const opacityFactor = lerp(0.28, 1, clamped);
+    const glowFactor = lerp(0.22, 1.08, clamped);
+    for (const material of accentMaterials) {
+      material.opacity = (material.userData.baseOpacity as number) * opacityFactor;
+      material.emissiveIntensity =
+        (material.userData.baseEmissiveIntensity as number) * glowFactor;
+    }
+    for (const material of glowMaterials) {
+      material.opacity = (material.userData.baseOpacity as number) * opacityFactor;
+      material.emissiveIntensity =
+        (material.userData.baseEmissiveIntensity as number) * glowFactor;
+    }
+    group.scale.setScalar(0.88 + clamped * 0.18);
+  };
   group.userData.tick = (_delta: number, elapsed: number) => {
     group.children.forEach((child, index) => {
+      if (!child.visible) {
+        return;
+      }
       const node = child as Mesh;
       const phase = elapsed * (spec.speed[0] + index * 0.03) + index * 0.7;
       const radius = lerp(spec.radius[0], spec.radius[1], (index % 7) / 6);
@@ -114,6 +161,8 @@ function createAmbientParticle(
     opacity: spec.opacity,
     side: DoubleSide,
   });
+  glowMaterial.userData.baseOpacity = glowMaterial.opacity;
+  glowMaterial.userData.baseEmissiveIntensity = glowMaterial.emissiveIntensity;
   const accentMaterial = new MeshStandardMaterial({
     color: spec.accent,
     emissive: new Color(spec.glow),
@@ -122,6 +171,8 @@ function createAmbientParticle(
     transparent: true,
     opacity: spec.opacity,
   });
+  accentMaterial.userData.baseOpacity = accentMaterial.opacity;
+  accentMaterial.userData.baseEmissiveIntensity = accentMaterial.emissiveIntensity;
   const size = lerp(spec.size[0], spec.size[1], randomValue);
 
   let mesh: Mesh;
@@ -186,6 +237,19 @@ function createDistantSetDressing(spec: DistantSetDressingSpec): Group {
   group.position.set(spec.position[0], spec.position[1], spec.position[2]);
   group.userData.accentMaterials = accentMaterials;
   group.userData.glowMaterials = glowMaterials;
+  group.userData.setOpacity = (opacity: number, ratio: number) => {
+    const clamped = clamp(opacity, 0.06, 0.68);
+    for (const material of [...accentMaterials, ...glowMaterials]) {
+      material.opacity = clamped;
+      material.emissiveIntensity =
+        (material.userData.baseEmissiveIntensity as number) * lerp(0.8, 1.2, ratio);
+    }
+    group.scale.set(
+      lerp(spec.scale[0] * 0.92, spec.scale[0], ratio),
+      lerp(spec.scale[1] * 0.88, spec.scale[1], ratio),
+      lerp(spec.scale[2] * 0.92, spec.scale[2], ratio),
+    );
+  };
   group.userData.tick = (_delta: number, elapsed: number) => {
     group.rotation.y = Math.sin(elapsed * 0.02) * 0.06;
     group.children.forEach((child, index) => {
@@ -211,25 +275,35 @@ function addArchSilhouette(
     opacity: spec.opacity,
     roughness: 0.96,
   });
+  stone.userData.baseEmissiveIntensity = stone.emissiveIntensity;
   accentMaterials.push(stone);
 
   const base = new Mesh(new CylinderGeometry(1.8, 2.2, 0.28, 8), stone);
   base.position.y = 0.14;
   group.add(base);
 
-  const arch = new Mesh(new TorusGeometry(1.9, 0.18, 8, 20, Math.PI), stone.clone());
+  const archMaterial = stone.clone();
+  archMaterial.userData.baseEmissiveIntensity = archMaterial.emissiveIntensity;
+  accentMaterials.push(archMaterial);
+  const arch = new Mesh(new TorusGeometry(1.9, 0.18, 8, 20, Math.PI), archMaterial);
   arch.position.y = 2.2;
   arch.rotation.z = Math.PI;
   group.add(arch);
 
-  const crown = new Mesh(new SphereGeometry(0.36, 8, 8), stone.clone());
+  const crownMaterial = stone.clone();
+  crownMaterial.userData.baseEmissiveIntensity = crownMaterial.emissiveIntensity;
+  accentMaterials.push(crownMaterial);
+  const crown = new Mesh(new SphereGeometry(0.36, 8, 8), crownMaterial);
   crown.position.y = 4.2;
   group.add(crown);
 
   for (const x of [-1.2, -0.34, 0.34, 1.2]) {
+    const pillarMaterial = stone.clone();
+    pillarMaterial.userData.baseEmissiveIntensity = pillarMaterial.emissiveIntensity;
+    accentMaterials.push(pillarMaterial);
     const pillar = new Mesh(
       new CylinderGeometry(0.16, 0.22, 4.4, 6),
-      stone.clone(),
+      pillarMaterial,
     );
     pillar.position.set(x, 2.2, 0);
     group.add(pillar);
@@ -249,21 +323,31 @@ function addRidgeSails(
     opacity: spec.opacity,
     roughness: 0.84,
   });
+  postMaterial.userData.baseEmissiveIntensity = postMaterial.emissiveIntensity;
   accentMaterials.push(postMaterial);
 
   for (const x of [-1.6, 0, 1.6]) {
-    const post = new Mesh(new CylinderGeometry(0.1, 0.14, 5.8, 8), postMaterial.clone());
+    const postClone = postMaterial.clone();
+    postClone.userData.baseEmissiveIntensity = postClone.emissiveIntensity;
+    accentMaterials.push(postClone);
+    const post = new Mesh(new CylinderGeometry(0.1, 0.14, 5.8, 8), postClone);
     post.position.set(x, 2.9, 0);
     group.add(post);
 
-    const sail = new Mesh(new PlaneGeometry(1.28, 3.6), postMaterial.clone());
+    const sailMaterial = postMaterial.clone();
+    sailMaterial.userData.baseEmissiveIntensity = sailMaterial.emissiveIntensity;
+    accentMaterials.push(sailMaterial);
+    const sail = new Mesh(new PlaneGeometry(1.28, 3.6), sailMaterial);
     sail.position.set(x + 0.36, 3.2, 0.08);
     sail.rotation.y = x < 0 ? 0.2 : -0.2;
     sail.rotation.z = x < 0 ? -0.08 : 0.08;
     group.add(sail);
   }
 
-  const cap = new Mesh(new TorusGeometry(1.24, 0.08, 8, 20), postMaterial.clone());
+  const capMaterial = postMaterial.clone();
+  capMaterial.userData.baseEmissiveIntensity = capMaterial.emissiveIntensity;
+  accentMaterials.push(capMaterial);
+  const cap = new Mesh(new TorusGeometry(1.24, 0.08, 8, 20), capMaterial);
   cap.position.y = 6.1;
   cap.rotation.x = Math.PI / 2;
   group.add(cap);
@@ -282,13 +366,17 @@ function addDistantSpire(
     opacity: spec.opacity,
     roughness: 0.92,
   });
+  material.userData.baseEmissiveIntensity = material.emissiveIntensity;
   accentMaterials.push(material);
 
   const spire = new Mesh(new ConeGeometry(0.92, 6.2, 7), material);
   spire.position.y = 3.1;
   group.add(spire);
 
-  const ring = new Mesh(new TorusGeometry(1.1, 0.06, 8, 20), material.clone());
+  const ringMaterial = material.clone();
+  ringMaterial.userData.baseEmissiveIntensity = ringMaterial.emissiveIntensity;
+  accentMaterials.push(ringMaterial);
+  const ring = new Mesh(new TorusGeometry(1.1, 0.06, 8, 20), ringMaterial);
   ring.rotation.x = Math.PI / 2;
   ring.position.y = 5.2;
   group.add(ring);
@@ -305,16 +393,23 @@ function addTreeLine(
     transparent: true,
     opacity: spec.opacity,
   });
+  trunkMaterial.userData.baseEmissiveIntensity = trunkMaterial.emissiveIntensity;
   accentMaterials.push(trunkMaterial);
 
   for (const x of [-2.4, -1.4, -0.2, 1.2, 2.3]) {
-    const trunk = new Mesh(new CylinderGeometry(0.12, 0.18, 3.6, 6), trunkMaterial.clone());
+    const trunkClone = trunkMaterial.clone();
+    trunkClone.userData.baseEmissiveIntensity = trunkClone.emissiveIntensity;
+    accentMaterials.push(trunkClone);
+    const trunk = new Mesh(new CylinderGeometry(0.12, 0.18, 3.6, 6), trunkClone);
     trunk.position.set(x, 1.8, 0);
     group.add(trunk);
 
+    const canopyMaterial = trunkMaterial.clone();
+    canopyMaterial.userData.baseEmissiveIntensity = canopyMaterial.emissiveIntensity;
+    accentMaterials.push(canopyMaterial);
     const canopy = new Mesh(
       new SphereGeometry(0.72, 10, 10),
-      trunkMaterial.clone(),
+      canopyMaterial,
     );
     canopy.position.set(x, 3.4, 0.06);
     canopy.scale.set(1.1, 0.74, 0.9);
@@ -342,4 +437,17 @@ function mulberry32(seed: number): () => number {
 
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+function getRegionRatio(world: WorldState, regionId?: string): number {
+  if (regionId) {
+    return world.getRegionSnapshot(regionId).completionRatio;
+  }
+
+  const summary = world.getValleySummary();
+  return summary.totalTasks > 0 ? summary.completedTasks / summary.totalTasks : 0;
 }

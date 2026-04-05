@@ -109,7 +109,10 @@ export function createGardenerCharacter({
   modelHolder.add(fallback.group);
   group.add(modelHolder);
 
-  const accessory = createAccessoryVariant(variant, accent);
+  const guideHero = !isPlayer ? getGuideNpcHeroSpec(variant) : undefined;
+  const accessory = isPlayer || !guideHero
+    ? createAccessoryVariant(variant, accent)
+    : createEmptyAccessoryVariant();
   accessory.group.name = isPlayer ? 'player-accent-root' : 'npc-accessory-root';
   group.add(accessory.group);
   accentMaterials.push(...accessory.accentMaterials);
@@ -125,7 +128,6 @@ export function createGardenerCharacter({
 
   applyShadowPolicy(group);
 
-  const guideHero = !isPlayer ? getGuideNpcHeroSpec(variant) : undefined;
   const modelId = isPlayer ? 'playerFairy' : guideHero?.modelId ?? 'gardenerBase';
   const paletteBindings = isPlayer || guideHero
     ? { accent, glow: accent }
@@ -398,6 +400,18 @@ function createFallbackBody(variant: Exclude<CharacterVariant, 'player'>): Chara
     bodyMaterials,
     accentMaterials,
     glowMaterials,
+  };
+}
+
+function createEmptyAccessoryVariant(): {
+  group: Group;
+  accentMaterials: MeshStandardMaterial[];
+  glowMaterials: MeshStandardMaterial[];
+} {
+  return {
+    group: new Group(),
+    accentMaterials: [],
+    glowMaterials: [],
   };
 }
 

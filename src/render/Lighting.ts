@@ -28,15 +28,16 @@ export function createLighting(scene: Scene): LightingRig {
   const sun = new DirectionalLight(makeColor('#d8e0ef'), 0.95);
   sun.position.set(18, 22, 10);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(3072, 3072);
   sun.shadow.camera.near = 4;
-  sun.shadow.camera.far = 92;
-  sun.shadow.camera.left = -42;
-  sun.shadow.camera.right = 42;
-  sun.shadow.camera.top = 42;
-  sun.shadow.camera.bottom = -42;
+  sun.shadow.camera.far = 110;
+  sun.shadow.camera.left = -52;
+  sun.shadow.camera.right = 52;
+  sun.shadow.camera.top = 50;
+  sun.shadow.camera.bottom = -50;
   sun.shadow.bias = -0.0002;
   sun.shadow.normalBias = 0.02;
+  sun.shadow.radius = 3;
 
   const heartGlow = new PointLight(makeColor(Palette.heartGlow), 1.25, 24, 2);
   heartGlow.position.set(0, 6, 0);
