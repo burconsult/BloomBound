@@ -1,44 +1,12 @@
 import {
-  Group,
   Material,
   Mesh,
   MeshStandardMaterial,
   Object3D,
   Vector3,
 } from 'three';
-import type { ModelSpec } from './AssetCatalog';
 
 const SCALE = new Vector3();
-
-export type PaletteBindings = Partial<Record<'accent' | 'primary' | 'secondary' | 'glow', string>>;
-
-export function applyPaletteSlots(root: Object3D, bindings: PaletteBindings): void {
-  root.traverse((child) => {
-    const mesh = child as Mesh;
-    const childMaterials = mesh.material as Material | Material[] | undefined;
-    if (!childMaterials) {
-      return;
-    }
-
-    const materials = Array.isArray(childMaterials) ? childMaterials : [childMaterials];
-    for (const material of materials) {
-      if (!(material instanceof MeshStandardMaterial)) {
-        continue;
-      }
-
-      const slot = getPaletteSlot(material);
-      const color = slot ? bindings[slot] : undefined;
-      if (!color) {
-        continue;
-      }
-
-      material.color.set(color);
-      if (slot === 'accent' || slot === 'glow') {
-        material.emissive.set(color);
-      }
-    }
-  });
-}
 
 export function applyShadowPolicy(root: Object3D): void {
   root.traverse((child) => {
@@ -64,34 +32,26 @@ export function applyShadowPolicy(root: Object3D): void {
   });
 }
 
-export function applyModelSpec(root: Group, spec: ModelSpec, bindings?: PaletteBindings): void {
-  root.scale.setScalar(spec.defaultScale);
-  if (bindings) {
-    applyPaletteSlots(root, bindings);
-  }
+export function collectEmissiveMaterials(root: Object3D): MeshStandardMaterial[] {
+  const materials = new Set<MeshStandardMaterial>();
 
   root.traverse((child) => {
-    if (!(child instanceof Mesh)) {
+    const mesh = child as Mesh;
+    const childMaterials = mesh.material as Material | Material[] | undefined;
+    if (!childMaterials) {
       return;
     }
-    child.castShadow = spec.castShadow;
-    child.receiveShadow = spec.receiveShadow;
+
+    const bucket = Array.isArray(childMaterials) ? childMaterials : [childMaterials];
+    bucket.forEach((material) => {
+      if (
+        material instanceof MeshStandardMaterial &&
+        material.emissiveIntensity > 0
+      ) {
+        materials.add(material);
+      }
+    });
   });
-}
 
-function getPaletteSlot(material: MeshStandardMaterial): keyof PaletteBindings | null {
-  const slot =
-    (material.userData.paletteSlot as string | undefined) ??
-    material.name.match(/^slot:(accent|primary|secondary|glow)$/)?.[1];
-
-  if (
-    slot === 'accent' ||
-    slot === 'primary' ||
-    slot === 'secondary' ||
-    slot === 'glow'
-  ) {
-    return slot;
-  }
-
-  return null;
+  return [...materials];
 }

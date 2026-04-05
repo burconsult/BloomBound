@@ -9,6 +9,7 @@ import {
   SphereGeometry,
   TorusGeometry,
 } from 'three';
+import { FOREST_TREE_RECIPES } from '../../assets/SceneryRecipes';
 import { applyShadowPolicy } from '../../assets/PrefabFactory';
 import {
   FOREST_ZONES,
@@ -81,7 +82,9 @@ function createForestTree(
   zone: ForestZoneDefinition,
   scale: number,
 ): Group {
+  const recipe = FOREST_TREE_RECIPES[variant];
   const tree = new Group();
+  tree.name = recipe.id;
   tree.userData.treeScale = scale;
   tree.userData.windPhase = Math.random() * Math.PI * 2;
 
@@ -107,14 +110,14 @@ function createForestTree(
   });
 
   const trunk = new Mesh(
-    new CylinderGeometry(0.16 * scale, 0.24 * scale, 1.8 * scale, 8),
+    new CylinderGeometry(0.16 * scale, 0.24 * scale, recipe.trunkHeight * scale, 8),
     trunkMaterial,
   );
   trunk.position.y = 0.9 * scale;
   tree.add(trunk);
 
   const roots = new Mesh(
-    new TorusGeometry(0.32 * scale, 0.05 * scale, 6, 14),
+    new TorusGeometry(recipe.rootsRadius * scale, 0.05 * scale, 6, 14),
     trunkMaterial.clone(),
   );
   roots.rotation.x = Math.PI / 2;

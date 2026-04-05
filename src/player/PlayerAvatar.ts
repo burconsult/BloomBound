@@ -1,4 +1,3 @@
-import type { ModelLibrary } from '../assets/ModelLibrary';
 import {
   createGardenerCharacter,
   type GardenerCharacterVisual,
@@ -6,11 +5,9 @@ import {
 
 export function buildPlayerAvatar(
   accent: string,
-  models: ModelLibrary,
 ): GardenerCharacterVisual {
   return createGardenerCharacter({
     accent,
-    models,
     variant: 'player',
   });
 }

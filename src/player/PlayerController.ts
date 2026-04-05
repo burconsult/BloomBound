@@ -2,7 +2,6 @@ import { Group, MathUtils, Vector3 } from 'three';
 import { buildPlayerAvatar } from './PlayerAvatar';
 import type { Input } from '../core/Input';
 import { TraversalCollisionSystem } from './TraversalCollisionSystem';
-import type { ModelLibrary } from '../assets/ModelLibrary';
 import type { GardenerCharacterVisual } from '../assets/CharacterFactory';
 
 const FORWARD = new Vector3();
@@ -27,12 +26,11 @@ export class PlayerController {
     spawnPoint: Vector3,
     accent: string,
     private readonly collisionSystem: TraversalCollisionSystem,
-    models: ModelLibrary,
     private readonly boundsHalfExtent = 52,
   ) {
     this.group = new Group();
     this.group.position.copy(spawnPoint);
-    this.avatarVisual = buildPlayerAvatar(accent, models);
+    this.avatarVisual = buildPlayerAvatar(accent);
     this.group.add(this.avatarVisual.group);
   }
 

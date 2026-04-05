@@ -18,5 +18,7 @@ Bloombound is a restoration adventure where every helpful action makes the valle
 - Small dependency surface
 - No blocking title screen or loader
 - No heavy art downloads
-- Local JSON content and procedural placeholder art
+- Fully procedural runtime art built from shared recipe modules
+- No imported 3D model pipeline in the jam baseline
+- Small reference-only design docs for style locking
 - Single-player first, with portal behavior already integrated

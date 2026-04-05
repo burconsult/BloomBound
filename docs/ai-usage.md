@@ -63,3 +63,23 @@
 - `npm run build` completed successfully on April 3, 2026.
 - Human review should use a normal desktop browser with WebGL enabled.
 - Browser automation on this machine still could not complete a true WebGL smoke test because headless Chrome failed during `WebGLRenderer` creation inside the sandbox.
+
+## 2026-04-05
+
+- Tooling: Codex in the local workspace
+- Direction change:
+  - retired the imported `.glb` pipeline from the jam baseline
+  - replaced it with a fully procedural recipe-driven art system
+
+### Scope Completed
+
+- Removed runtime model loading and all `/public/models` dependencies
+- Added typed procedural recipe families for characters, animals, props, landmarks, scenery, and barriers
+- Rewired player, NPC, fox, Bloom Charm, path beacon, lantern, and meadow cage visuals to procedural builders
+- Shifted scenery helpers to recipe-backed forms and documented the style/reference rules for future art passes
+
+### Manual Judgement / Non-Generated Decisions
+
+- Kept AI involvement on the art side as documentation and style guidance only, not runtime assets
+- Chose a procedural-only pipeline to preserve instant startup and avoid import/compression complexity during the competition phase
+- Preserved existing lore-specific NPC identities while moving them onto one shared chibi-fairy body grammar

@@ -20,6 +20,10 @@ import {
 } from 'three';
 import { Cloud, Clouds } from '@pmndrs/vanilla/core/Cloud.js';
 import { Sparkles } from '@pmndrs/vanilla/core/Sparkles.js';
+import {
+  createBloomLanternProp,
+  createPathBeaconProp,
+} from '../assets/PropFactory';
 import { BloomCharm } from '../entities/BloomCharm';
 import { NPC } from '../entities/NPC';
 import type { Interactable } from '../entities/Interactable';
@@ -27,10 +31,6 @@ import { createLighting, type LightingRig } from './Lighting';
 import { Palette } from './Materials';
 import type { PortalSystem } from '../world/PortalSystem';
 import type { WorldState } from '../world/WorldState';
-import {
-  collectEmissiveMaterials,
-  type ModelLibrary,
-} from '../assets/ModelLibrary';
 import { applyShadowPolicy } from '../assets/PrefabFactory';
 import type { TraversalCollider } from '../player/TraversalCollisionSystem';
 import { BLOOM_CHARMS, REGION_LAYOUTS, WORLD_HALF_EXTENT } from '../content/layout/worldLayout';
@@ -66,7 +66,6 @@ const REGION_GUIDES: Record<string, string> = {
 export function createSceneRuntime(
   world: WorldState,
   portal: PortalSystem,
-  models: ModelLibrary,
 ): SceneRuntime {
   const scene = new Scene();
   const lighting = createLighting(scene);
@@ -99,7 +98,6 @@ export function createSceneRuntime(
     scene,
     world,
     portal,
-    models,
     interactables,
     tickers,
     colliders,
@@ -123,7 +121,7 @@ export function createSceneRuntime(
   );
   bundles.set(
     'cinder_meadow',
-    buildCinderMeadowRegion(scene, world, models, interactables, tickers, colliders),
+    buildCinderMeadowRegion(scene, world, interactables, tickers, colliders),
   );
   bundles.set(
     'mosslight_hollow',
@@ -147,7 +145,7 @@ export function createSceneRuntime(
   const forestRig = plantForestZones(scene, colliders);
 
   for (const npcDefinition of world.getNpcDefinitions()) {
-    const npc = new NPC(offsetNpcDefinition(npcDefinition), models);
+    const npc = new NPC(offsetNpcDefinition(npcDefinition));
     npcs.push(npc);
     interactables.push(npc);
     scene.add(npc.object);
@@ -159,7 +157,6 @@ export function createSceneRuntime(
       charm.position,
       charm.accent,
       world,
-      models,
       charm.unlock === 'all_regions_thriving'
         ? (currentWorld) => {
             const summary = currentWorld.getValleySummary();
@@ -245,7 +242,6 @@ function buildHeartGrove(
   scene: Scene,
   world: WorldState,
   portal: PortalSystem,
-  models: ModelLibrary,
   interactables: Interactable[],
   tickers: Array<
     (delta: number, elapsed: number, camera: PerspectiveCamera) => void
@@ -424,7 +420,6 @@ function buildHeartGrove(
   for (const route of routeBlueprints) {
     const travelRoute = createTravelRoute(
       scene,
-      models,
       route.points,
       route.baseColor,
       route.accentColor,
@@ -680,7 +675,7 @@ function buildHeartGrove(
     holder: Group;
     previewMaterial: MeshStandardMaterial;
     accentMaterials: MeshStandardMaterial[];
-    glowMaterials: Set<MeshStandardMaterial>;
+    glowMaterials: MeshStandardMaterial[];
     orbiters: Mesh[];
     spinner: Group | null;
   }> = [];
@@ -727,17 +722,8 @@ function buildHeartGrove(
 
     const holder = new Group();
     holder.position.y = 0.3;
-    const previewMaterial = new MeshStandardMaterial({
-      color: '#d6cfbf',
-      emissive: new Color(lantern.color),
-      emissiveIntensity: 0.12,
-      roughness: 0.24,
-    });
-    const preview = new Mesh(
-      new SphereGeometry(0.16, 12, 12),
-      previewMaterial,
-    );
-    holder.add(preview);
+    const lanternProp = createBloomLanternProp(lantern.color);
+    holder.add(lanternProp.group);
     placement.add(holder);
     applyShadowPolicy(placement);
     scene.add(placement);
@@ -748,19 +734,12 @@ function buildHeartGrove(
       0.52 * lantern.scale,
     );
 
-    const glowMaterials = new Set<MeshStandardMaterial>();
-    models.swapIn('bloomLantern', holder, (instance) => {
-      collectEmissiveMaterials(instance).forEach((material) => {
-        glowMaterials.add(material);
-      });
-    }, { glow: lantern.color });
-
     regionLanternDisplays.push({
       regionId: lantern.regionId,
       holder,
-      previewMaterial,
+      previewMaterial: lanternProp.coreMaterial,
       accentMaterials: signature.materials,
-      glowMaterials,
+      glowMaterials: lanternProp.glowMaterials,
       orbiters: signature.orbiters,
       spinner: signature.spinner,
     });
@@ -4449,7 +4428,6 @@ function createPortalSurface(color: string): Mesh {
 
 function createTravelRoute(
   scene: Scene,
-  models: ModelLibrary,
   points: number[][],
   baseColor: string,
   accentColor: string,
@@ -4598,14 +4576,12 @@ function createTravelRoute(
     orb.userData.baseY = orb.position.y;
     scene.add(orb);
 
-    const beaconHolder = new Group();
-    beaconHolder.position.set(x, 0.02, z);
-    scene.add(beaconHolder);
-    models.swapIn('pathBeacon', beaconHolder, (instance) => {
-      collectEmissiveMaterials(instance).forEach((material) => {
-        material.emissiveIntensity = 0.44;
-      });
-    }, { accent: accentColor, glow: accentColor });
+    const beaconProp = createPathBeaconProp(accentColor);
+    beaconProp.group.position.set(x, 0, z);
+    scene.add(beaconProp.group);
+    beaconProp.glowMaterials.forEach((material) => {
+      material.emissiveIntensity = 0.44;
+    });
 
     const pennantPost = createPennantPost(accentColor);
     const side = index % 2 === 0 ? 1 : -1;

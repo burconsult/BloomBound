@@ -1,5 +1,4 @@
 import {
-  BoxGeometry,
   Color,
   CylinderGeometry,
   Group,
@@ -10,9 +9,8 @@ import {
   SphereGeometry,
   Vector3,
 } from 'three';
-import type { ModelLibrary } from '../../assets/ModelLibrary';
 import { createFoxVisual } from '../../assets/AnimalFactory';
-import { applyShadowPolicy } from '../../assets/PrefabFactory';
+import { createMeadowCageProp } from '../../assets/PropFactory';
 import { AnimalActor } from '../../entities/AnimalActor';
 import type { Interactable } from '../../entities/Interactable';
 import type { TraversalCollider } from '../../player/TraversalCollisionSystem';
@@ -42,7 +40,6 @@ const FOX_IDLE_OFFSETS = [
 export function buildCinderMeadowRegion(
   scene: Scene,
   world: WorldState,
-  models: ModelLibrary,
   interactables: Interactable[],
   tickers: Array<(delta: number, elapsed: number, camera: PerspectiveCamera) => void>,
   colliders: TraversalCollider[],
@@ -264,18 +261,12 @@ export function buildCinderMeadowRegion(
     scene.add(tuft);
   }
 
-  const fallbackCage = createFallbackFoxCage();
-  const cageHolder = new Group();
-  cageHolder.add(fallbackCage.group);
-  foxCageAnchor.add(cageHolder);
-  let cageDoorHinge: Group | null = fallbackCage.doorHinge;
-  models.swapIn('meadowCage', cageHolder, (instance) => {
-    const hinge = instance.getObjectByName('cage-door-hinge');
-    cageDoorHinge = hinge instanceof Group ? hinge : fallbackCage.doorHinge;
-  }, { accent: '#ffc57b' });
+  const cageProp = createMeadowCageProp('#ffc57b');
+  foxCageAnchor.add(cageProp.group);
+  let cageDoorHinge: Group | null = cageProp.doorHinge;
 
   const foxActors = FOX_IDLE_OFFSETS.map((offset, index) => {
-    const actor = new AnimalActor(createFoxVisual(models), 2.2, 0.045 + index * 0.008);
+    const actor = new AnimalActor(createFoxVisual('#ffc57b'), 2.2, 0.045 + index * 0.008);
     actor.setPosition(
       new Vector3(layout.landmarks.foxCage[0], 0.32, layout.landmarks.foxCage[2]).add(offset),
     );
@@ -474,59 +465,5 @@ function createStandardTaskInteractable(
       context.audio.playDialogueLine(guideNpcId, line);
       context.hud.setToast(options.toast);
     },
-  };
-}
-
-function createFallbackFoxCage(): { group: Group; doorHinge: Group } {
-  const group = new Group();
-  const frameMaterial = new MeshStandardMaterial({
-    color: '#876950',
-    roughness: 0.78,
-  });
-  const barMaterial = new MeshStandardMaterial({
-    color: '#d8c59d',
-    emissive: new Color('#ffc57b'),
-    emissiveIntensity: 0.12,
-    roughness: 0.26,
-  });
-
-  const floor = new Mesh(new BoxGeometry(2.2, 0.12, 1.6), frameMaterial);
-  floor.position.y = 0.06;
-  group.add(floor);
-
-  for (const [x, z] of [
-    [-1.02, -0.72],
-    [1.02, -0.72],
-    [-1.02, 0.72],
-    [1.02, 0.72],
-  ]) {
-    const post = new Mesh(new CylinderGeometry(0.05, 0.06, 1.34, 8), frameMaterial);
-    post.position.set(x, 0.7, z);
-    group.add(post);
-  }
-
-  const roof = new Mesh(new BoxGeometry(2.2, 0.12, 1.6), frameMaterial);
-  roof.position.y = 1.35;
-  group.add(roof);
-
-  for (const z of [-0.54, -0.18, 0.18, 0.54]) {
-    const bar = new Mesh(new CylinderGeometry(0.025, 0.025, 1.18, 6), barMaterial);
-    bar.position.set(0, 0.68, z);
-    bar.rotation.z = Math.PI / 2;
-    group.add(bar);
-  }
-
-  const doorHinge = new Group();
-  doorHinge.name = 'cage-door-hinge';
-  doorHinge.position.set(1.02, 0.08, 0);
-  const door = new Mesh(new BoxGeometry(0.06, 1.22, 1.46), barMaterial);
-  door.position.set(0, 0.61, 0);
-  doorHinge.add(door);
-  group.add(doorHinge);
-
-  applyShadowPolicy(group);
-  return {
-    group,
-    doorHinge,
   };
 }

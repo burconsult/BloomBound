@@ -2,7 +2,6 @@ import { Group } from 'three';
 import type { Interactable, InteractionContext } from './Interactable';
 import type { NpcDefinition, RegionStage } from '../world/types';
 import type { WorldState } from '../world/WorldState';
-import type { ModelLibrary } from '../assets/ModelLibrary';
 import {
   createGardenerCharacter,
   type GardenerCharacterVisual,
@@ -17,13 +16,12 @@ export class NPC implements Interactable {
   private readonly hoverAmplitude: number;
   private speaking = false;
 
-  constructor(private readonly definition: NpcDefinition, models: ModelLibrary) {
+  constructor(private readonly definition: NpcDefinition) {
     this.id = definition.id;
     this.object = new Group();
     this.object.position.fromArray(definition.position);
     this.visual = createGardenerCharacter({
       accent: definition.accent,
-      models,
       variant: mapNpcVariant(definition.id),
     });
     this.object.add(this.visual.group);

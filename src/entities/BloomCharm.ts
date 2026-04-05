@@ -1,6 +1,5 @@
-import { Group, Mesh, MeshStandardMaterial, OctahedronGeometry, Color } from 'three';
-import type { ModelLibrary } from '../assets/ModelLibrary';
-import { applyShadowPolicy } from '../assets/PrefabFactory';
+import { Group } from 'three';
+import { createBloomCharmProp } from '../assets/PropFactory';
 import type { Interactable, InteractionContext } from './Interactable';
 import type { WorldState } from '../world/WorldState';
 
@@ -13,31 +12,13 @@ export class BloomCharm implements Interactable {
     position: [number, number, number],
     accent: string,
     private readonly world: WorldState,
-    private readonly models: ModelLibrary,
     private readonly unlocksWhen?: (world: WorldState) => boolean,
   ) {
     this.object = new Group();
     this.object.position.set(position[0], position[1], position[2]);
     this.object.add(this.holder);
 
-    const preview = new Mesh(
-      new OctahedronGeometry(0.24, 1),
-      new MeshStandardMaterial({
-        color: '#fff3d2',
-        emissive: new Color(accent),
-        emissiveIntensity: 1.1,
-        roughness: 0.18,
-      }),
-    );
-    preview.scale.set(0.92, 1.42, 0.92);
-    preview.userData.forceShadow = true;
-    this.holder.add(preview);
-    applyShadowPolicy(this.object);
-
-    this.models.swapIn('bloomCharm', this.holder, {
-      accent,
-      glow: accent,
-    });
+    this.holder.add(createBloomCharmProp(accent).group);
     this.syncVisibility();
   }
 

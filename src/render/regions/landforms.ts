@@ -1,4 +1,6 @@
 import { Group, Scene } from 'three';
+import { BOUNDARY_BARRIER_RECIPES } from '../../assets/BarrierRecipes';
+import { LANDFORM_PATTERN_RECIPES } from '../../assets/SceneryRecipes';
 import { LANDFORM_SPECS } from '../../content/layout/landformLayout';
 import type { TraversalCollider } from '../../player/TraversalCollisionSystem';
 import {
@@ -22,6 +24,9 @@ export function createLandformRig(
 
   for (const spec of LANDFORM_SPECS) {
     const group = new Group();
+    const barrierRecipe = BOUNDARY_BARRIER_RECIPES[spec.biome];
+    const patternRecipe = LANDFORM_PATTERN_RECIPES[spec.biome];
+    group.name = barrierRecipe.id;
     group.position.set(spec.position[0], spec.position[1], spec.position[2]);
     group.userData.windPhase = Math.random() * Math.PI * 2;
 
@@ -39,19 +44,19 @@ export function createLandformRig(
       group.add(shoulder);
     }
 
-    for (const [x, z, scale] of rockPattern(spec.biome)) {
+    for (const [x, z, scale] of patternRecipe.rocks) {
       const rocks = createRockCluster(spec.rockColor, spec.shrubColor, scale);
       rocks.position.set(x, 0, z);
       group.add(rocks);
     }
 
-    for (const [x, z, scale] of shrubPattern(spec.biome)) {
+    for (const [x, z, scale] of patternRecipe.shrubs) {
       const shrub = createShrubCluster(spec.shrubColor, spec.accentColor, scale);
       shrub.position.set(x, 0, z);
       group.add(shrub);
     }
 
-    for (const [x, z, scale] of flowerPattern(spec.biome)) {
+    for (const [x, z, scale] of patternRecipe.flowers) {
       const flower = createFlower(spec.flowerColor, spec.accentColor, scale);
       flower.position.set(x, 0, z);
       group.add(flower);
@@ -80,79 +85,4 @@ export function createLandformRig(
       });
     },
   };
-}
-
-function rockPattern(biome: string): Array<[number, number, number]> {
-  switch (biome) {
-    case 'ridge':
-      return [
-        [-2.2, 1.4, 1.16],
-        [2.1, 0.9, 1.02],
-        [0.6, -1.8, 0.92],
-      ];
-    case 'cinder':
-      return [
-        [-2, -0.8, 1.04],
-        [1.8, -1.2, 0.96],
-        [0.4, 1.5, 0.82],
-      ];
-    default:
-      return [
-        [-1.8, 1.2, 1],
-        [1.7, 0.8, 0.94],
-        [0.2, -1.5, 0.8],
-      ];
-  }
-}
-
-function shrubPattern(biome: string): Array<[number, number, number]> {
-  switch (biome) {
-    case 'garden':
-      return [
-        [-2.5, -0.4, 0.96],
-        [2.2, 1.6, 0.92],
-        [0.8, 2.1, 0.76],
-      ];
-    case 'hollow':
-      return [
-        [-2.2, 1.1, 0.98],
-        [2.3, -0.5, 0.84],
-        [0.4, 2.2, 0.8],
-      ];
-    case 'ridge':
-      return [
-        [-2.6, -0.6, 0.88],
-        [2.4, 1.4, 0.9],
-        [0.6, 2.2, 0.74],
-      ];
-    default:
-      return [
-        [-2.3, 0.4, 0.9],
-        [2.2, -0.8, 0.88],
-        [0.9, 1.9, 0.74],
-      ];
-  }
-}
-
-function flowerPattern(biome: string): Array<[number, number, number]> {
-  switch (biome) {
-    case 'cinder':
-      return [
-        [-1.1, 2, 0.44],
-        [1.5, 1.7, 0.48],
-        [2.4, -0.1, 0.42],
-      ];
-    case 'ridge':
-      return [
-        [-0.8, 2.2, 0.42],
-        [1.7, 1.9, 0.46],
-        [2.5, -0.2, 0.38],
-      ];
-    default:
-      return [
-        [-1.2, 2.1, 0.46],
-        [1.4, 1.8, 0.48],
-        [2.3, -0.2, 0.4],
-      ];
-  }
 }

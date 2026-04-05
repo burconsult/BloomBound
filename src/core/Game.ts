@@ -21,7 +21,6 @@ import { PortalSystem } from '../world/PortalSystem';
 import { RegionController } from '../world/RegionController';
 import { WorldState } from '../world/WorldState';
 import type { Interactable } from '../entities/Interactable';
-import { ModelLibrary } from '../assets/ModelLibrary';
 import type { RegionStage } from '../world/types';
 import { WORLD_HALF_EXTENT } from '../content/layout/worldLayout';
 
@@ -36,8 +35,7 @@ export class Game {
   private readonly audio = new AudioManager(this.settingsStore);
   private readonly portal = new PortalSystem(this.savedProfile);
   private readonly world = new WorldState(this.events);
-  private readonly models = new ModelLibrary();
-  private readonly sceneRuntime = createSceneRuntime(this.world, this.portal, this.models);
+  private readonly sceneRuntime = createSceneRuntime(this.world, this.portal);
   private readonly traversal = new TraversalCollisionSystem(
     this.sceneRuntime.colliders,
     WORLD_HALF_EXTENT,
@@ -60,8 +58,6 @@ export class Game {
     this.renderer = new Renderer(root);
     this.renderer.attachScene(this.sceneRuntime.scene);
     this.renderer.setPortalSurfaces(this.sceneRuntime.portalSurfaces);
-    this.models.preloadShared();
-    this.models.primeRegion('heart_grove');
     this.input = new Input(this.renderer.canvas);
     this.cameraRig = new CameraRig(this.renderer.camera);
     this.player = new PlayerController(
@@ -71,7 +67,6 @@ export class Game {
       ),
       this.portal.getPlayerAccent(),
       this.traversal,
-      this.models,
       WORLD_HALF_EXTENT,
     );
     this.sceneRuntime.scene.add(this.player.group);
@@ -353,7 +348,6 @@ export class Game {
     }
 
     this.activeRegionId = nextRegionId;
-    this.models.primeRegion(nextRegionId);
     this.audio.applyStage(this.world.getRegionStage(nextRegionId));
     this.syncAudioWorldState();
     this.syncHud();

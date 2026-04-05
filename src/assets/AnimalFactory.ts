@@ -7,20 +7,18 @@ import {
   MeshStandardMaterial,
   SphereGeometry,
 } from 'three';
-import type { ModelLibrary } from './ModelLibrary';
+import { FOX_RECIPE } from './AnimalRecipes';
 import { applyShadowPolicy } from './PrefabFactory';
 
-export function createFoxVisual(models: ModelLibrary, accent = '#ffc57b'): Group {
+export function createFoxVisual(accent = '#ffc57b'): Group {
   const group = new Group();
-  const holder = new Group();
-  group.add(holder);
 
   const furMaterial = new MeshStandardMaterial({
-    color: '#f6a35a',
+    color: FOX_RECIPE.furColor,
     roughness: 0.34,
   });
   const creamMaterial = new MeshStandardMaterial({
-    color: '#fff0d4',
+    color: FOX_RECIPE.creamColor,
     roughness: 0.4,
   });
   const accentMaterial = new MeshStandardMaterial({
@@ -30,7 +28,7 @@ export function createFoxVisual(models: ModelLibrary, accent = '#ffc57b'): Group
     roughness: 0.24,
   });
   const eyeMaterial = new MeshStandardMaterial({
-    color: '#4d3e3b',
+    color: FOX_RECIPE.eyeColor,
     roughness: 0.72,
   });
 
@@ -118,10 +116,18 @@ export function createFoxVisual(models: ModelLibrary, accent = '#ffc57b'): Group
   collar.position.set(0, 0.18, 0.24);
   body.add(collar);
 
-  holder.add(body, head, tailRoot);
-  applyShadowPolicy(holder);
+  const nose = new Mesh(
+    new BoxGeometry(0.04, 0.04, 0.04),
+    new MeshStandardMaterial({
+      color: '#382a29',
+      roughness: 0.48,
+    }),
+  );
+  nose.position.set(0, -0.03, 0.23);
+  head.add(nose);
 
-  models.swapIn('meadowFox', holder, { accent });
+  group.add(body, head, tailRoot);
+  applyShadowPolicy(group);
 
   return group;
 }

@@ -7,7 +7,7 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 - Vite + TypeScript + Three.js runtime with no React in the game loop
 - Third-person movement, dash, jump, mouse-look, and contextual interaction
 - Collision-aware traversal around major landmark props and blockers
-- Shared asset catalog, authored region layout specs, and per-region builder modules for future level growth
+- Shared procedural recipe libraries, authored region layout specs, and per-region builder modules for future level growth
 - Valley-wide forest zones with diverse whimsical tree silhouettes framing the play space
 - Color-rich HUD and intro presentation pass with stronger portal/profile theming
 - Optional intro screen for player name and accent color on normal launches
@@ -17,7 +17,7 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 - Wider valley routes, terrain relief, and guide beacons linking Heart Grove to the four outer regions
 - Renderer-level postprocessing for bloom, contrast, saturation, and vignette tuning
 - `@pmndrs/vanilla` atmosphere helpers for volumetric cloud layers, portal sparkles, and portal-surface vistas
-- Hybrid `.glb` + procedural prop pipeline for characters, animals, landmarks, path markers, and collectibles
+- Fully procedural art pipeline with typed recipes for characters, animals, props, landmarks, flora, and barriers
 - Four compact playable regions:
   - Sunken Garden
   - Cinder Meadow
@@ -38,7 +38,6 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 - Save data in `localStorage` with non-destructive version 2 migration for collectibles
 - Procedural Web Audio fallback for ambience and SFX
 - Optional ElevenLabs dialogue and task-FX pass with HUD toggles for direct synth-vs-sample review
-- Reusable `.glb` model pipeline with generated and optimized character, fox, cage, path beacon, charm, and lantern assets
 - Jam badge integrated in the HTML shell
 
 ## Repo Layout
@@ -47,6 +46,8 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 docs/
   ai-usage.md
   lore-book.md
+  procedural-reference-sheets.md
+  procedural-style-bible.md
   vision.md
 prompts/
   codex-master.md
@@ -69,7 +70,7 @@ src/
 ## Architecture
 
 - `src/core`: boot, loop timing, input, settings, and event wiring
-- `src/assets`: runtime model loading, asset catalog metadata, palette bindings, and reusable imported-asset helpers
+- `src/assets`: typed procedural recipes and reusable builders for characters, animals, props, landmarks, scenery, and barriers
 - `src/content/layout`: authored world layout specs, travel routes, relief mounds, landmarks, and Bloom Charm placement
 - `src/render`: WebGL renderer, scene assembly, lighting, bloom reaction VFX, and per-region builders under `src/render/regions`
 - `src/player`: avatar, movement controller, follow camera, and interaction sensor
@@ -105,12 +106,6 @@ npm run build
 npm run preview
 ```
 
-To regenerate and optimize the shipped `.glb` models:
-
-```bash
-npm run models:build
-```
-
 ## Human Review
 
 For the cleanest review pass:
@@ -139,6 +134,8 @@ Suggested review path:
 There is also a short checklist in [docs/review-guide.md](/Users/john/Developer/Bloombound/docs/review-guide.md).
 
 Story canon and future narrative hooks are tracked in [docs/lore-book.md](/Users/john/Developer/Bloombound/docs/lore-book.md).
+
+Procedural art rules and reference targets are tracked in [docs/procedural-style-bible.md](/Users/john/Developer/Bloombound/docs/procedural-style-bible.md) and [docs/procedural-reference-sheets.md](/Users/john/Developer/Bloombound/docs/procedural-reference-sheets.md).
 
 ## Portal Notes
 

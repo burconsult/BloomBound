@@ -10,6 +10,11 @@ import {
   SphereGeometry,
   TorusGeometry,
 } from 'three';
+import {
+  FLOWER_RECIPE,
+  ROCK_CLUSTER_RECIPE,
+  SHRUB_RECIPE,
+} from '../../assets/SceneryRecipes';
 import type { TraversalCollider } from '../../player/TraversalCollisionSystem';
 import { applyShadowPolicy } from '../../assets/PrefabFactory';
 
@@ -160,12 +165,13 @@ export function createFlower(color: string, glow: string, scale = 1): Group {
   const flower = new Group();
 
   const stem = new Mesh(
-    new CylinderGeometry(0.05, 0.06, 0.75 * scale, 8),
+    new CylinderGeometry(0.05, 0.06, FLOWER_RECIPE.stemHeight * scale, 8),
     new MeshStandardMaterial({
       color: '#87b56a',
       roughness: 0.78,
     }),
   );
+  stem.name = 'flower-stem';
   stem.position.y = 0.38 * scale;
   markWindReactive(stem, {
     amplitude: 0.05 * scale,
@@ -175,7 +181,7 @@ export function createFlower(color: string, glow: string, scale = 1): Group {
   });
 
   const bloom = new Mesh(
-    new SphereGeometry(0.16 * scale, 10, 10),
+    new SphereGeometry(FLOWER_RECIPE.bloomScale * scale, 10, 10),
     new MeshStandardMaterial({
       color,
       emissive: new Color(glow),
@@ -183,6 +189,7 @@ export function createFlower(color: string, glow: string, scale = 1): Group {
       roughness: 0.32,
     }),
   );
+  bloom.name = 'flower-bloom';
   bloom.scale.y = 0.7;
   bloom.position.y = 0.74 * scale;
   markWindReactive(bloom, {
@@ -192,35 +199,29 @@ export function createFlower(color: string, glow: string, scale = 1): Group {
     twist: 0.016,
   });
 
-  const petalA = new Mesh(
-    new SphereGeometry(0.08 * scale, 8, 8),
-    new MeshStandardMaterial({
-      color: '#fff7d8',
-      emissive: new Color(glow),
-      emissiveIntensity: 0.2,
-      roughness: 0.22,
-    }),
-  );
-  petalA.scale.set(1.4, 0.42, 0.7);
-  petalA.position.set(-0.08 * scale, 0.72 * scale, 0.02 * scale);
-  markWindReactive(petalA, {
-    amplitude: 0.06 * scale,
-    speed: 2,
-    lift: 0.01 * scale,
-    twist: 0.018,
+  const petalMaterial = new MeshStandardMaterial({
+    color: '#fff7d8',
+    emissive: new Color(glow),
+    emissiveIntensity: 0.2,
+    roughness: 0.22,
   });
 
-  const petalB = petalA.clone();
-  petalB.position.set(0.08 * scale, 0.72 * scale, -0.02 * scale);
-  petalB.rotation.y = 1.2;
-  markWindReactive(petalB, {
-    amplitude: 0.055 * scale,
-    speed: 2.05,
-    lift: 0.01 * scale,
-    twist: 0.018,
+  flower.add(stem, bloom);
+  FLOWER_RECIPE.petalOffsets.forEach(([x, y, z], index) => {
+    const petal = new Mesh(new SphereGeometry(0.08 * scale, 8, 8), petalMaterial.clone());
+    petal.scale.set(1.4, 0.42, 0.7);
+    petal.position.set(x * scale, y * scale, z * scale);
+    if (index === 1) {
+      petal.rotation.y = 1.2;
+    }
+    markWindReactive(petal, {
+      amplitude: (0.055 + (index === 0 ? 0.005 : 0)) * scale,
+      speed: 2 + index * 0.05,
+      lift: 0.01 * scale,
+      twist: 0.018,
+    });
+    flower.add(petal);
   });
-
-  flower.add(stem, petalA, petalB, bloom);
   applyShadowPolicy(flower);
   return flower;
 }
@@ -238,16 +239,12 @@ export function createShrubCluster(color: string, bloomColor: string, scale = 1)
     roughness: 0.34,
   });
 
-  for (const [x, y, z, size] of [
-    [-0.34, 0, -0.12, 0.34],
-    [0.14, 0.08, -0.16, 0.44],
-    [0.3, 0.02, 0.14, 0.38],
-    [-0.04, 0.14, 0.2, 0.42],
-  ]) {
+  for (const [x, y, z, size] of SHRUB_RECIPE.puffs) {
     const puff = new Mesh(
       new SphereGeometry(size * scale, 10, 10),
       baseMaterial,
     );
+    puff.name = 'shrub-puff';
     puff.position.set(x * scale, y * scale + size * scale * 0.5, z * scale);
     puff.scale.y = 0.7;
     markWindReactive(puff, {
@@ -259,12 +256,9 @@ export function createShrubCluster(color: string, bloomColor: string, scale = 1)
     group.add(puff);
   }
 
-  for (const [x, y, z] of [
-    [-0.18, 0.3, -0.06],
-    [0.18, 0.34, 0.04],
-    [0.02, 0.42, 0.14],
-  ]) {
+  for (const [x, y, z] of SHRUB_RECIPE.blossoms) {
     const bloom = new Mesh(new SphereGeometry(0.08 * scale, 8, 8), bloomMaterial);
+    bloom.name = 'shrub-bloom';
     bloom.position.set(x * scale, y * scale, z * scale);
     bloom.scale.set(1.2, 0.55, 1);
     markWindReactive(bloom, {
@@ -291,11 +285,7 @@ export function createRockCluster(color: string, mossColor: string, scale = 1): 
     roughness: 0.84,
   });
 
-  for (const [x, y, z, size] of [
-    [-0.38, 0, 0, 0.42],
-    [0.06, 0.08, -0.16, 0.34],
-    [0.42, 0.03, 0.12, 0.29],
-  ]) {
+  for (const [x, y, z, size] of ROCK_CLUSTER_RECIPE.stones) {
     const rock = new Mesh(
       new SphereGeometry(size * scale, 8, 8),
       stoneMaterial,
@@ -309,7 +299,11 @@ export function createRockCluster(color: string, mossColor: string, scale = 1): 
     new SphereGeometry(0.14 * scale, 8, 8),
     mossMaterial,
   );
-  moss.position.set(0.04 * scale, 0.3 * scale, -0.02 * scale);
+  moss.position.set(
+    ROCK_CLUSTER_RECIPE.mossOffset[0] * scale,
+    ROCK_CLUSTER_RECIPE.mossOffset[1] * scale,
+    ROCK_CLUSTER_RECIPE.mossOffset[2] * scale,
+  );
   moss.scale.set(1.6, 0.34, 1.2);
   group.add(moss);
 
