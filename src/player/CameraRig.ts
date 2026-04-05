@@ -11,7 +11,8 @@ export class CameraRig {
   pitch = -0.34;
   private readonly distance = 7.2;
   private readonly height = 2.6;
-  private conversationFocus: Vector3 | null = null;
+  private focusTarget: Vector3 | null = null;
+  private desiredFocusStrength = 0;
   private focusStrength = 0;
 
   constructor(private readonly camera: PerspectiveCamera) {}
@@ -25,18 +26,19 @@ export class CameraRig {
     this.pitch = MathUtils.clamp(this.pitch - delta.y * 0.0016, -1.1, -0.12);
   }
 
-  setConversationFocus(target: Vector3 | null): void {
-    this.conversationFocus = target ? target.clone() : null;
+  setFocus(target: Vector3 | null, strength = 0): void {
+    this.focusTarget = target ? target.clone() : null;
+    this.desiredFocusStrength = target ? strength : 0;
   }
 
   update(targetPosition: Vector3): void {
     this.focusStrength = MathUtils.lerp(
       this.focusStrength,
-      this.conversationFocus ? 1 : 0,
+      this.desiredFocusStrength,
       0.08,
     );
-    const activeDistance = MathUtils.lerp(this.distance, this.distance - 0.7, this.focusStrength);
-    const activeHeight = MathUtils.lerp(this.height, this.height + 0.18, this.focusStrength);
+    const activeDistance = MathUtils.lerp(this.distance, this.distance - 1, this.focusStrength);
+    const activeHeight = MathUtils.lerp(this.height, this.height + 0.26, this.focusStrength);
 
     CAMERA_OFFSET.set(
       Math.sin(this.yaw) * Math.cos(this.pitch) * activeDistance,
@@ -51,10 +53,13 @@ export class CameraRig {
 
     LOOK_TARGET.copy(targetPosition);
     LOOK_TARGET.y += 1.5;
-    if (this.conversationFocus) {
-      FOCUS_POINT.copy(this.conversationFocus);
-      FOCUS_POINT.y += 1.3;
-      BLENDED_TARGET.copy(LOOK_TARGET).lerp(FOCUS_POINT, 0.28 * this.focusStrength);
+    if (this.focusTarget && this.focusStrength > 0.02) {
+      FOCUS_POINT.copy(this.focusTarget);
+      FOCUS_POINT.y += 1.15 + this.focusStrength * 0.45;
+      BLENDED_TARGET.copy(LOOK_TARGET).lerp(
+        FOCUS_POINT,
+        0.14 + 0.34 * this.focusStrength,
+      );
       this.camera.lookAt(BLENDED_TARGET);
       return;
     }

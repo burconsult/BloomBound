@@ -1,4 +1,4 @@
-import type { Object3D } from 'three';
+import type { Object3D, Vector3 } from 'three';
 import type { AudioManager } from '../audio/AudioManager';
 import type { BloomReactionSystem } from '../render/BloomReactionSystem';
 import type { DialoguePanel } from '../ui/DialoguePanel';
@@ -22,5 +22,7 @@ export interface Interactable {
   isActive(world: WorldState): boolean;
   getPrompt(world: WorldState): string | null;
   interact(context: InteractionContext): void;
+  getFocusTarget?(): Vector3 | null;
+  getFocusStrength?(): number;
   update?(elapsed: number): void;
 }

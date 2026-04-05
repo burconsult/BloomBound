@@ -73,6 +73,14 @@ export class NPC implements Interactable {
     this.visual.applyStage(stage);
   }
 
+  getFocusTarget(): Group['position'] {
+    return this.object.position;
+  }
+
+  getFocusStrength(): number {
+    return this.speaking ? 1 : 0.7;
+  }
+
   setSpeaking(active: boolean): void {
     this.speaking = active;
     this.visual.setSpeaking(active);

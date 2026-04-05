@@ -24,7 +24,6 @@ import type { Interactable } from '../entities/Interactable';
 import { ModelLibrary } from '../assets/ModelLibrary';
 import type { RegionStage } from '../world/types';
 import { WORLD_HALF_EXTENT } from '../content/layout/worldLayout';
-import { NPC } from '../entities/NPC';
 
 export class Game {
   private readonly time = new Time();
@@ -293,8 +292,8 @@ export class Game {
       this.world,
     );
 
-    const focusTarget = this.resolveConversationFocus();
-    this.cameraRig.setConversationFocus(focusTarget);
+    const focus = this.resolveCameraFocus();
+    this.cameraRig.setFocus(focus.target, focus.strength);
     this.cameraRig.update(this.player.position);
 
     this.hud.setPrompt(
@@ -449,20 +448,34 @@ export class Game {
     }
   }
 
-  private resolveConversationFocus(): Vector3 | null {
+  private resolveCameraFocus(): {
+    target: Vector3 | null;
+    strength: number;
+  } {
     const activeSpeakerId = this.dialogue.getActiveSpeakerId();
     if (activeSpeakerId) {
       const speaker = this.sceneRuntime.npcs.find((npc) => npc.id === activeSpeakerId);
       if (speaker) {
-        return speaker.object.position;
+        return {
+          target: speaker.getFocusTarget?.() ?? speaker.object.position,
+          strength: 1,
+        };
       }
     }
 
-    if (this.currentInteractable instanceof NPC) {
-      return this.currentInteractable.object.position;
+    if (this.currentInteractable) {
+      return {
+        target:
+          this.currentInteractable.getFocusTarget?.() ??
+          this.currentInteractable.object.position,
+        strength: this.currentInteractable.getFocusStrength?.() ?? 0.46,
+      };
     }
 
-    return null;
+    return {
+      target: null,
+      strength: 0,
+    };
   }
 
   destroy(): void {
