@@ -1,12 +1,20 @@
 import {
-  AnimationAction,
   AnimationClip,
   AnimationMixer,
   Group,
   LoopRepeat,
+  MathUtils,
+  Mesh,
+  MeshStandardMaterial,
+  SkinnedMesh,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { applyShadowPolicy } from './PrefabFactory';
+import type {
+  ImportedCharacterTheme,
+  ImportedMaterialRole,
+  ImportedMeshTweak,
+} from './ImportedCharacterThemes';
 import {
   countRenderableMeshes,
   normalizeImportedFigure,
@@ -20,6 +28,11 @@ interface ImportedReviewFigureOptions {
   bobSpeed?: number;
   idleClipMatchers?: string[];
   hiddenNodeNames?: string[];
+  rootScale?: [number, number, number];
+  rootOffset?: [number, number, number];
+  materialRoles?: Record<string, ImportedMaterialRole>;
+  theme?: ImportedCharacterTheme;
+  meshTweaks?: ImportedMeshTweak[];
   fallback?: Group;
 }
 
@@ -44,29 +57,41 @@ export function createImportedReviewFigure(
 
   let importedRoot: Group | null = null;
   let mixer: AnimationMixer | null = null;
-  let activeAction: AnimationAction | null = null;
   let lastElapsed = 0;
+  let basePositionY = 0;
 
   void loadImportedAsset(options.url)
     .then(({ scene, clips }) => {
       importedRoot = scene;
       importedRoot.visible = false;
       importedRoot.name = `review-figure:${options.url}`;
+      applyMeshTweaks(importedRoot, options.meshTweaks ?? []);
       normalizeImportedFigure(
         importedRoot,
         options.targetHeight,
         options.hiddenNodeNames,
       );
+      applyImportedTheme(
+        importedRoot,
+        options.materialRoles ?? {},
+        options.theme,
+      );
       if (countRenderableMeshes(importedRoot) < 2) {
         throw new Error(`Imported review figure ${options.url} did not expose enough meshes.`);
       }
       applyShadowPolicy(importedRoot);
+      if (options.rootOffset) {
+        importedRoot.position.x += options.rootOffset[0];
+        importedRoot.position.y += options.rootOffset[1];
+        importedRoot.position.z += options.rootOffset[2];
+      }
+      basePositionY = importedRoot.position.y;
       group.add(importedRoot);
 
       const idleClip = findIdleClip(clips, options.idleClipMatchers ?? []);
       if (idleClip) {
         mixer = new AnimationMixer(importedRoot);
-        activeAction = mixer.clipAction(idleClip as never);
+        const activeAction = mixer.clipAction(idleClip as never);
         activeAction.enabled = true;
         activeAction.loop = LoopRepeat;
         activeAction.play();
@@ -98,11 +123,18 @@ export function createImportedReviewFigure(
       }
 
       const baseScale = importedRoot.userData.baseScale as number | undefined;
-      importedRoot.scale.setScalar(baseScale ?? 1);
+      const rootScale = options.rootScale ?? [1, 1, 1];
+      const resolvedBaseScale = baseScale ?? 1;
+      importedRoot.scale.set(
+        resolvedBaseScale * rootScale[0],
+        resolvedBaseScale * rootScale[1],
+        resolvedBaseScale * rootScale[2],
+      );
       importedRoot.rotation.y = options.yaw ?? 0;
       importedRoot.position.y =
+        basePositionY +
         Math.sin(elapsed * (options.bobSpeed ?? 1.5)) *
-        (options.bobAmplitude ?? 0.018);
+          (options.bobAmplitude ?? 0.018);
     },
   };
 }
@@ -146,4 +178,85 @@ function findIdleClip(
     clips.find((clip) => clip.name.toLowerCase().includes('idle')) ??
     null
   );
+}
+
+function applyImportedTheme(
+  root: Group,
+  materialRoles: Record<string, ImportedMaterialRole>,
+  theme?: ImportedCharacterTheme,
+): void {
+  if (!theme) {
+    return;
+  }
+
+  root.traverse((child) => {
+    if (!(child instanceof Mesh || child instanceof SkinnedMesh)) {
+      return;
+    }
+
+    const materials = Array.isArray(child.material) ? child.material : [child.material];
+    const styled = materials.map((material) => {
+      const role = materialRoles[material.name] ?? 'neutral';
+      const next = material.clone();
+      if (next instanceof MeshStandardMaterial) {
+        next.color.set(theme.palette[role]);
+        next.roughness =
+          role === 'metal' || role === 'accent'
+            ? 0.34
+            : role === 'skin'
+              ? 0.62
+              : 0.74;
+        next.metalness = role === 'metal' ? 0.22 : role === 'accent' ? 0.08 : 0.02;
+        next.flatShading = true;
+        if (role === 'accent' || role === 'trim') {
+          next.emissive.set(theme.palette.accent);
+          next.emissiveIntensity = role === 'accent' ? 0.16 : 0.08;
+        } else {
+          next.emissive.set(theme.palette[role]);
+          next.emissiveIntensity = 0;
+        }
+        next.needsUpdate = true;
+      }
+      return next;
+    });
+    child.material = Array.isArray(child.material) ? styled : styled[0];
+  });
+}
+
+function applyMeshTweaks(root: Group, tweaks: ImportedMeshTweak[]): void {
+  if (tweaks.length === 0) {
+    return;
+  }
+
+  root.traverse((child) => {
+    const tweak = tweaks.find((entry) => child.name === entry.match);
+    if (!tweak) {
+      return;
+    }
+
+    if (typeof tweak.visible === 'boolean') {
+      child.visible = tweak.visible;
+    }
+    if (tweak.scale) {
+      child.scale.set(
+        child.scale.x * tweak.scale[0],
+        child.scale.y * tweak.scale[1],
+        child.scale.z * tweak.scale[2],
+      );
+    }
+    if (tweak.position) {
+      child.position.set(
+        child.position.x + tweak.position[0],
+        child.position.y + tweak.position[1],
+        child.position.z + tweak.position[2],
+      );
+    }
+    if (tweak.rotation) {
+      child.rotation.set(
+        child.rotation.x + MathUtils.degToRad(tweak.rotation[0]),
+        child.rotation.y + MathUtils.degToRad(tweak.rotation[1]),
+        child.rotation.z + MathUtils.degToRad(tweak.rotation[2]),
+      );
+    }
+  });
 }

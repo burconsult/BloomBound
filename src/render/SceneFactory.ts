@@ -29,6 +29,16 @@ import {
 import { createGardenerCharacter } from '../assets/CharacterFactory';
 import { createFoxVisual } from '../assets/AnimalFactory';
 import { createImportedReviewFigure } from '../assets/ImportedReviewFigure';
+import {
+  type ImportedCharacterTheme,
+  type ImportedMaterialRole,
+  type ImportedMeshTweak,
+  EMBER_VIKING_MATERIAL_ROLES,
+  EMBER_VIKING_THEME,
+  EMBER_VIKING_TWEAKS,
+  LUMEN_WITCH_MATERIAL_ROLES,
+  LUMEN_WITCH_THEME,
+} from '../assets/ImportedCharacterThemes';
 import { BloomCharm } from '../entities/BloomCharm';
 import { NPC } from '../entities/NPC';
 import type { Interactable } from '../entities/Interactable';
@@ -80,6 +90,11 @@ interface ReviewGardenDisplaySpec {
     targetHeight: number;
     yaw?: number;
     idleClipMatchers?: string[];
+    rootScale?: [number, number, number];
+    rootOffset?: [number, number, number];
+    materialRoles?: Record<string, ImportedMaterialRole>;
+    theme?: ImportedCharacterTheme;
+    meshTweaks?: ImportedMeshTweak[];
   };
 }
 
@@ -256,8 +271,13 @@ function createReviewGardenRuntime(
       rotation: 0.16,
       reviewModel: {
         url: '/models/poly-pizza-viking.glb',
-        targetHeight: 1.74,
-        yaw: 0.08,
+        targetHeight: 1.82,
+        yaw: 0.06,
+        rootScale: [0.86, 1, 0.98],
+        rootOffset: [0, 0.1, 0],
+        materialRoles: EMBER_VIKING_MATERIAL_ROLES,
+        theme: EMBER_VIKING_THEME,
+        meshTweaks: EMBER_VIKING_TWEAKS,
       },
     },
     {
@@ -267,8 +287,12 @@ function createReviewGardenRuntime(
       rotation: -0.1,
       reviewModel: {
         url: '/models/poly-pizza-witch.glb',
-        targetHeight: 1.7,
+        targetHeight: 1.88,
+        rootScale: [1.04, 1, 1.02],
+        rootOffset: [0, 0.04, 0],
         idleClipMatchers: ['idle_neutral', '|idle', 'wave'],
+        materialRoles: LUMEN_WITCH_MATERIAL_ROLES,
+        theme: LUMEN_WITCH_THEME,
       },
     },
     { variant: 'tavi', accent: '#b0d6ff', position: [8.3, 0, -2.6], rotation: -0.5 },
