@@ -11,6 +11,7 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 - Valley-wide forest zones with diverse whimsical tree silhouettes framing the play space
 - Color-rich HUD and intro presentation pass with stronger portal/profile theming
 - Optional intro screen for player name and accent color on normal launches, now with skippable narration
+- Optional Review Garden launch from the intro for isolated asset and scale inspection
 - Heart Grove hub with a reactive central tree, returning portal support, and finale bloom arch
 - Four Heart Grove region lanterns that visually represent the outer biomes and fully ignite when those regions thrive
 - Healing-driven atmosphere pass that shifts the valley from dim and cloudy toward brighter sky and sun
@@ -18,6 +19,7 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 - Renderer-level postprocessing for bloom, contrast, saturation, and vignette tuning
 - `@pmndrs/vanilla` atmosphere helpers for volumetric cloud layers, portal sparkles, and portal-surface vistas
 - Procedural-first art pipeline with typed recipes for characters, animals, props, landmarks, flora, and barriers, plus a bundled CC0 GLB pilot for the player avatar with procedural fallback
+- Two additional imported Poly Pizza NPC pilots in the Review Garden for style comparison before broader cast changes
 - Four compact playable regions:
   - Sunken Garden
   - Cinder Meadow
@@ -46,6 +48,7 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 ```text
 docs/
   ai-usage.md
+  credits.md
   lore-book.md
   procedural-reference-sheets.md
   procedural-style-bible.md
@@ -126,20 +129,23 @@ Suggested review path:
 
 1. Start in Heart Grove and confirm movement, mouse-look, and HUD updates.
 2. On a normal launch, confirm the optional intro can set the player name and color.
-3. Restore one full region and verify it visibly changes from blighted to thriving.
-4. In Cinder Meadow, verify the fox cage is visible before completion and that two foxes actually run to the burrow when released.
-5. Gather a Bloom Charm and confirm the HUD counter updates and the collectible stays gone after reload.
-6. Watch the valley atmosphere brighten as more outer regions recover.
-7. Toggle `Voices` and `FX` in the HUD corner to compare ElevenLabs samples against the synth fallback.
-8. Use `Q` to pulse toward the next unfinished task.
-9. Complete all four regions and return to Heart Grove.
-10. Confirm the bloom arch unlocks only after the whole valley is thriving.
+3. Use `Open Review Garden` from the intro when you want to inspect player/NPC asset scale without the full valley layout.
+4. Restore one full region and verify it visibly changes from blighted to thriving.
+5. In Cinder Meadow, verify the fox cage is visible before completion and that two foxes actually run to the burrow when released.
+6. Gather a Bloom Charm and confirm the HUD counter updates and the collectible stays gone after reload.
+7. Watch the valley atmosphere brighten as more outer regions recover.
+8. Toggle `Voices` and `FX` in the HUD corner to compare ElevenLabs samples against the synth fallback.
+9. Use `Q` to pulse toward the next unfinished task.
+10. Complete all four regions and return to Heart Grove.
+11. Confirm the bloom arch unlocks only after the whole valley is thriving.
 
 There is also a short checklist in [docs/review-guide.md](/Users/john/Developer/Bloombound/docs/review-guide.md).
 
 Story canon and future narrative hooks are tracked in [docs/lore-book.md](/Users/john/Developer/Bloombound/docs/lore-book.md).
 
 Procedural art rules and reference targets are tracked in [docs/procedural-style-bible.md](/Users/john/Developer/Bloombound/docs/procedural-style-bible.md) and [docs/procedural-reference-sheets.md](/Users/john/Developer/Bloombound/docs/procedural-reference-sheets.md).
+
+Imported model attribution is tracked in [docs/credits.md](/Users/john/Developer/Bloombound/docs/credits.md).
 
 ## Portal Notes
 

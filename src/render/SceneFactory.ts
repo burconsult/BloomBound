@@ -28,6 +28,7 @@ import {
 } from '../assets/PropFactory';
 import { createGardenerCharacter } from '../assets/CharacterFactory';
 import { createFoxVisual } from '../assets/AnimalFactory';
+import { createImportedReviewFigure } from '../assets/ImportedReviewFigure';
 import { BloomCharm } from '../entities/BloomCharm';
 import { NPC } from '../entities/NPC';
 import type { Interactable } from '../entities/Interactable';
@@ -68,6 +69,19 @@ const REGION_GUIDES: Record<string, string> = {
 };
 
 export type GameWorldMode = 'valley' | 'review';
+
+interface ReviewGardenDisplaySpec {
+  variant: 'ferrin' | 'ember' | 'lumen' | 'tavi';
+  accent: string;
+  position: [number, number, number];
+  rotation: number;
+  reviewModel?: {
+    url: string;
+    targetHeight: number;
+    yaw?: number;
+    idleClipMatchers?: string[];
+  };
+}
 
 export function createSceneRuntime(
   world: WorldState,
@@ -233,13 +247,34 @@ function createReviewGardenRuntime(
   const tickers: Array<
     (delta: number, elapsed: number, camera: PerspectiveCamera) => void
   > = [];
-  const characterDisplays = [
+  const characterDisplays: ReviewGardenDisplaySpec[] = [
     { variant: 'ferrin', accent: '#8de3d0', position: [-8.2, 0, -2.8], rotation: 0.5 },
-    { variant: 'ember', accent: '#ffb56c', position: [-3.4, 0, -7.6], rotation: 0.22 },
-    { variant: 'lumen', accent: '#8ff0b2', position: [3.8, 0, -7.4], rotation: -0.18 },
+    {
+      variant: 'ember',
+      accent: '#ffb56c',
+      position: [-3.4, 0, -7.6],
+      rotation: 0.16,
+      reviewModel: {
+        url: '/models/poly-pizza-viking.glb',
+        targetHeight: 1.74,
+        yaw: 0.08,
+      },
+    },
+    {
+      variant: 'lumen',
+      accent: '#8ff0b2',
+      position: [3.8, 0, -7.4],
+      rotation: -0.1,
+      reviewModel: {
+        url: '/models/poly-pizza-witch.glb',
+        targetHeight: 1.7,
+        idleClipMatchers: ['idle_neutral', '|idle', 'wave'],
+      },
+    },
     { variant: 'tavi', accent: '#b0d6ff', position: [8.3, 0, -2.6], rotation: -0.5 },
-  ] as const;
+  ];
   const visuals: Array<ReturnType<typeof createGardenerCharacter>> = [];
+  const importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>> = [];
   createValleyBackdrop(scene, tickers);
 
   scene.background = new Color('#8ec8e8');
@@ -349,10 +384,25 @@ function createReviewGardenRuntime(
       variant: display.variant,
     });
     visual.applyStage('thriving');
-    visual.group.position.set(display.position[0], 0.42, display.position[2]);
-    visual.group.rotation.y = display.rotation;
-    scene.add(visual.group);
     visuals.push(visual);
+
+    if (display.reviewModel) {
+      visual.group.position.set(0, 0, 0);
+      visual.group.rotation.y = display.rotation;
+      const imported = createImportedReviewFigure({
+        ...display.reviewModel,
+        bobAmplitude: 0.012,
+        bobSpeed: 1.35,
+        fallback: visual.group,
+      });
+      imported.group.position.set(display.position[0], 0.42, display.position[2]);
+      scene.add(imported.group);
+      importedDisplays.push(imported);
+    } else {
+      visual.group.position.set(display.position[0], 0.42, display.position[2]);
+      visual.group.rotation.y = display.rotation;
+      scene.add(visual.group);
+    }
 
     pushCircleCollider(colliders, display.position[0], display.position[2], 0.88);
   }
@@ -443,6 +493,9 @@ function createReviewGardenRuntime(
       visuals.forEach((visual) => {
         visual.setSpeaking(false);
         visual.updateMotion(elapsed, 0, true, false);
+      });
+      importedDisplays.forEach((display) => {
+        display.update(elapsed);
       });
       reviewPortal.rotation.y += 0.004;
       reviewSparkles.update(elapsed);

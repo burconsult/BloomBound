@@ -2,16 +2,12 @@ import {
   AnimationAction,
   AnimationClip,
   AnimationMixer,
-  Box3,
   Group,
   LoopRepeat,
   Mesh,
   MeshStandardMaterial,
-  Object3D,
-  SkinnedMesh,
   SphereGeometry,
   TorusGeometry,
-  Vector3,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { applyShadowPolicy } from './PrefabFactory';
@@ -19,15 +15,15 @@ import {
   createGardenerCharacter,
   type GardenerCharacterVisual,
 } from './CharacterFactory';
+import {
+  countRenderableMeshes,
+  normalizeImportedFigure,
+} from './ImportedFigureUtils';
 import type { RegionStage } from '../world/types';
 
 const PLAYER_MODEL_URL = '/models/poly-pizza-player.glb';
 const TARGET_HEIGHT = 1.62;
-const BOX = new Box3();
-const SIZE = new Vector3();
-const CENTER = new Vector3();
-const TEMP_BOX = new Box3();
-const MODEL_FORWARD_ROTATION = Math.PI;
+const MODEL_FORWARD_ROTATION = 0;
 
 const loader = new GLTFLoader();
 let playerAssetPromise: Promise<{ scene: Group; clips: AnimationClip[] }> | null = null;
@@ -59,7 +55,7 @@ export function createImportedPlayerAvatar(
       importedRoot = scene;
       importedRoot.visible = false;
       importedRoot.name = 'poly-pizza-player';
-      normalizePlayerModel(importedRoot);
+      normalizeImportedFigure(importedRoot, TARGET_HEIGHT, ['Rogue001']);
       if (countRenderableMeshes(importedRoot) < 4) {
         throw new Error('Imported player avatar did not expose enough renderable meshes.');
       }
@@ -222,65 +218,6 @@ function resolveMovementClip(kind: 'idle' | 'walk' | 'run'): string {
     default:
       return 'idle';
   }
-}
-
-function normalizePlayerModel(root: Group): void {
-  const nodesToRemove: Object3D[] = [];
-  root.traverse((child) => {
-    if (child.name.startsWith('NurbsPath') || child.name === 'Rogue001') {
-      nodesToRemove.push(child);
-    }
-    if (child instanceof Mesh) {
-      child.frustumCulled = false;
-    }
-  });
-  nodesToRemove.forEach((child) => child.removeFromParent());
-
-  root.updateMatrixWorld(true);
-  getCharacterBounds(root, BOX);
-  BOX.getSize(SIZE);
-  BOX.getCenter(CENTER);
-  const scale = TARGET_HEIGHT / Math.max(SIZE.y, 0.001);
-  root.scale.setScalar(scale);
-  root.userData.baseScale = scale;
-
-  root.updateMatrixWorld(true);
-  getCharacterBounds(root, BOX);
-  BOX.getCenter(CENTER);
-  root.position.x -= CENTER.x;
-  root.position.z -= CENTER.z;
-  root.position.y -= BOX.min.y;
-  root.updateMatrixWorld(true);
-}
-
-function getCharacterBounds(root: Group, target: Box3): Box3 {
-  target.makeEmpty();
-  root.traverse((child) => {
-    if (!(child instanceof SkinnedMesh)) {
-      return;
-    }
-
-    TEMP_BOX.setFromObject(child);
-    if (!TEMP_BOX.isEmpty()) {
-      target.union(TEMP_BOX);
-    }
-  });
-
-  if (target.isEmpty()) {
-    target.setFromObject(root);
-  }
-
-  return target;
-}
-
-function countRenderableMeshes(root: Group): number {
-  let count = 0;
-  root.traverse((child) => {
-    if (child instanceof SkinnedMesh || child instanceof Mesh) {
-      count += 1;
-    }
-  });
-  return count;
 }
 
 function createAccentOrnaments(
