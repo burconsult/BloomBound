@@ -5829,7 +5829,7 @@ function createTaskInteractable(
         return;
       }
 
-      context.audio.playTaskCue(result.kind);
+      context.audio.playTaskCue(result.kind, result.taskId);
       context.bloom.spawnBurst(object.position.clone(), color, 1.5);
 
       const stage = context.world.getRegionStage(result.regionId);

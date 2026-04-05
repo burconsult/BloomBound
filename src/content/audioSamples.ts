@@ -66,6 +66,8 @@ export const taskFxSamples = {
   repair: '/audio/sfx/bloom-repair.mp3',
   release: '/audio/sfx/bloom-release.mp3',
   pulse: '/audio/sfx/bloom-pulse.mp3',
+  lanternAwaken: '/audio/sfx/lantern-awaken.mp3',
+  restorationCue: '/audio/sfx/restoration-cue.mp3',
 } as const;
 
 export const movementFxSamples = {

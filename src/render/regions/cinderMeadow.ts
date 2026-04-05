@@ -405,7 +405,7 @@ export function buildCinderMeadowRegion(
 
         foxesReleased = true;
         foxReleaseStarted = false;
-        context.audio.playTaskCue(result.kind);
+        context.audio.playTaskCue(result.kind, result.taskId);
         context.bloom.spawnBurst(foxCageAnchor.position.clone(), '#ffc57b', 1.8);
 
         const npc = context.world.getNpcDefinition(regionGuide);
@@ -451,7 +451,7 @@ function createStandardTaskInteractable(
         return;
       }
 
-      context.audio.playTaskCue(result.kind);
+      context.audio.playTaskCue(result.kind, result.taskId);
       context.bloom.spawnBurst(object.position.clone(), color, 1.5);
 
       const stage = world.getRegionStage(result.regionId);
