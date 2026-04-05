@@ -13,7 +13,12 @@ import {
 import { applyShadowPolicy } from '../../assets/PrefabFactory';
 import { getTerrainBreakupSpecs, type TerrainBreakupSpec } from '../../content/layout/terrainBreakup';
 import type { WorldState } from '../../world/WorldState';
-import { createFlower, createRockCluster, createShrubCluster } from './regionPrimitives';
+import {
+  animateWindReactiveObject,
+  createFlower,
+  createRockCluster,
+  createShrubCluster,
+} from './regionPrimitives';
 
 export interface TerrainBreakupRig {
   groups: Group[];
@@ -69,6 +74,7 @@ export function createTerrainBreakup(
         group.userData.setVisibility?.(visibility, ratio);
         const sway = Math.sin(elapsed * 0.5 + index * 0.8) * 0.02;
         group.rotation.z = sway;
+        animateWindReactiveObject(group, elapsed, 0.86 + ratio * 0.24);
       });
     },
   };

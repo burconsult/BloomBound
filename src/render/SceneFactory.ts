@@ -36,6 +36,7 @@ import type { TraversalCollider } from '../player/TraversalCollisionSystem';
 import { BLOOM_CHARMS, REGION_LAYOUTS, WORLD_HALF_EXTENT } from '../content/layout/worldLayout';
 import { createAmbientScenery } from './regions/ambientScenery';
 import { buildCinderMeadowRegion } from './regions/cinderMeadow';
+import { createLandformRig } from './regions/landforms';
 import { buildShiftedLegacyRegion } from './regions/legacyShift';
 import { plantForestZones } from './regions/forest';
 import { createTerrainRise } from './regions/regionPrimitives';
@@ -84,6 +85,7 @@ export function createSceneRuntime(
   const backdrop = createValleyBackdrop(scene, tickers);
   const terrainBreakup = createTerrainBreakup(scene, world);
   const ambientScenery = createAmbientScenery(scene, world);
+  const landforms = createLandformRig(scene, colliders);
 
   const terrain = new Mesh(
     new PlaneGeometry(WORLD_HALF_EXTENT * 2.2, WORLD_HALF_EXTENT * 2.2),
@@ -142,7 +144,7 @@ export function createSceneRuntime(
     ),
   );
 
-  plantForestZones(scene, colliders);
+  const forestRig = plantForestZones(scene, colliders);
 
   for (const npcDefinition of world.getNpcDefinitions()) {
     const npc = new NPC(offsetNpcDefinition(npcDefinition), models);
@@ -200,6 +202,8 @@ export function createSceneRuntime(
     },
     tick(delta, elapsed, camera) {
       terrainBreakup.tick(elapsed);
+      landforms.tick(elapsed);
+      forestRig.tick(elapsed);
       ambientScenery.tick(delta, elapsed, camera);
       for (const tick of tickers) {
         tick(delta, elapsed, camera);

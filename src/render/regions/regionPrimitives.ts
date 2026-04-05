@@ -6,11 +6,85 @@ import {
   Group,
   Mesh,
   MeshStandardMaterial,
+  Object3D,
   SphereGeometry,
   TorusGeometry,
 } from 'three';
 import type { TraversalCollider } from '../../player/TraversalCollisionSystem';
 import { applyShadowPolicy } from '../../assets/PrefabFactory';
+
+type WindAxis = 'x' | 'z';
+
+interface WindReactiveSettings {
+  axis: WindAxis;
+  amplitude: number;
+  speed: number;
+  lift: number;
+  twist: number;
+  phase: number;
+  baseRotationX: number;
+  baseRotationY: number;
+  baseRotationZ: number;
+  basePositionY: number;
+}
+
+export interface WindReactiveOptions {
+  axis?: WindAxis;
+  amplitude?: number;
+  speed?: number;
+  lift?: number;
+  twist?: number;
+  phase?: number;
+}
+
+export function markWindReactive(
+  object: Object3D,
+  options: WindReactiveOptions = {},
+): void {
+  object.userData.windReactive = {
+    axis: options.axis ?? 'z',
+    amplitude: options.amplitude ?? 0.04,
+    speed: options.speed ?? 1.2,
+    lift: options.lift ?? 0.02,
+    twist: options.twist ?? 0.02,
+    phase: options.phase ?? Math.random() * Math.PI * 2,
+    baseRotationX: object.rotation.x,
+    baseRotationY: object.rotation.y,
+    baseRotationZ: object.rotation.z,
+    basePositionY: object.position.y,
+  } satisfies WindReactiveSettings;
+}
+
+export function animateWindReactiveObject(
+  root: Object3D,
+  elapsed: number,
+  intensity = 1,
+): void {
+  root.traverse((child) => {
+    const settings = child.userData.windReactive as WindReactiveSettings | undefined;
+    if (!settings) {
+      return;
+    }
+
+    const wave = Math.sin(elapsed * settings.speed + settings.phase);
+    const gust = Math.cos(elapsed * (settings.speed * 0.56) + settings.phase * 0.7);
+    child.position.y =
+      settings.basePositionY + Math.max(0, wave) * settings.lift * intensity;
+    child.rotation.y =
+      settings.baseRotationY + gust * settings.twist * intensity;
+
+    if (settings.axis === 'x') {
+      child.rotation.x =
+        settings.baseRotationX + wave * settings.amplitude * intensity;
+      child.rotation.z = settings.baseRotationZ;
+      return;
+    }
+
+    child.rotation.z =
+      settings.baseRotationZ + wave * settings.amplitude * intensity;
+    child.rotation.x = settings.baseRotationX;
+  });
+}
 
 export function createTaskAnchor(
   position: [number, number, number],
@@ -93,6 +167,12 @@ export function createFlower(color: string, glow: string, scale = 1): Group {
     }),
   );
   stem.position.y = 0.38 * scale;
+  markWindReactive(stem, {
+    amplitude: 0.05 * scale,
+    speed: 1.8,
+    lift: 0.012 * scale,
+    twist: 0.01,
+  });
 
   const bloom = new Mesh(
     new SphereGeometry(0.16 * scale, 10, 10),
@@ -105,6 +185,12 @@ export function createFlower(color: string, glow: string, scale = 1): Group {
   );
   bloom.scale.y = 0.7;
   bloom.position.y = 0.74 * scale;
+  markWindReactive(bloom, {
+    amplitude: 0.04 * scale,
+    speed: 1.8,
+    lift: 0.016 * scale,
+    twist: 0.016,
+  });
 
   const petalA = new Mesh(
     new SphereGeometry(0.08 * scale, 8, 8),
@@ -117,10 +203,22 @@ export function createFlower(color: string, glow: string, scale = 1): Group {
   );
   petalA.scale.set(1.4, 0.42, 0.7);
   petalA.position.set(-0.08 * scale, 0.72 * scale, 0.02 * scale);
+  markWindReactive(petalA, {
+    amplitude: 0.06 * scale,
+    speed: 2,
+    lift: 0.01 * scale,
+    twist: 0.018,
+  });
 
   const petalB = petalA.clone();
   petalB.position.set(0.08 * scale, 0.72 * scale, -0.02 * scale);
   petalB.rotation.y = 1.2;
+  markWindReactive(petalB, {
+    amplitude: 0.055 * scale,
+    speed: 2.05,
+    lift: 0.01 * scale,
+    twist: 0.018,
+  });
 
   flower.add(stem, petalA, petalB, bloom);
   applyShadowPolicy(flower);
@@ -152,6 +250,12 @@ export function createShrubCluster(color: string, bloomColor: string, scale = 1)
     );
     puff.position.set(x * scale, y * scale + size * scale * 0.5, z * scale);
     puff.scale.y = 0.7;
+    markWindReactive(puff, {
+      amplitude: 0.035 * scale,
+      speed: 1.25,
+      lift: 0.01 * scale,
+      twist: 0.012,
+    });
     group.add(puff);
   }
 
@@ -163,6 +267,12 @@ export function createShrubCluster(color: string, bloomColor: string, scale = 1)
     const bloom = new Mesh(new SphereGeometry(0.08 * scale, 8, 8), bloomMaterial);
     bloom.position.set(x * scale, y * scale, z * scale);
     bloom.scale.set(1.2, 0.55, 1);
+    markWindReactive(bloom, {
+      amplitude: 0.05 * scale,
+      speed: 1.6,
+      lift: 0.012 * scale,
+      twist: 0.014,
+    });
     group.add(bloom);
   }
 

@@ -16,12 +16,22 @@ import {
   type ForestZoneDefinition,
 } from '../../content/layout/forestLayout';
 import type { TraversalCollider } from '../../player/TraversalCollisionSystem';
-import { createFlower, createShrubCluster } from './regionPrimitives';
+import {
+  animateWindReactiveObject,
+  createFlower,
+  createShrubCluster,
+  markWindReactive,
+} from './regionPrimitives';
+
+export interface ForestRig {
+  groups: Group[];
+  tick(elapsed: number): void;
+}
 
 export function plantForestZones(
   scene: Scene,
   colliders: TraversalCollider[],
-): Group[] {
+): ForestRig {
   const planted: Group[] = [];
 
   for (const zone of FOREST_ZONES) {
@@ -53,7 +63,17 @@ export function plantForestZones(
     }
   }
 
-  return planted;
+  return {
+    groups: planted,
+    tick(elapsed) {
+      planted.forEach((tree, index) => {
+        const scale = (tree.userData.treeScale as number | undefined) ?? 1;
+        const phase = (tree.userData.windPhase as number | undefined) ?? 0;
+        tree.rotation.z = Math.sin(elapsed * 0.55 + phase + index * 0.08) * 0.014 * scale;
+        animateWindReactiveObject(tree, elapsed, 0.9 + scale * 0.08);
+      });
+    },
+  };
 }
 
 function createForestTree(
@@ -63,6 +83,7 @@ function createForestTree(
 ): Group {
   const tree = new Group();
   tree.userData.treeScale = scale;
+  tree.userData.windPhase = Math.random() * Math.PI * 2;
 
   const trunkMaterial = new MeshStandardMaterial({
     color: zone.trunkColor,
@@ -154,6 +175,12 @@ function addPuffCanopy(
     const puff = new Mesh(new SphereGeometry(size * scale, 8, 8), canopyMaterial.clone());
     puff.position.set(x * scale, y * scale, z * scale);
     puff.scale.y = 0.84;
+    markWindReactive(puff, {
+      amplitude: 0.035 * scale * (1 + size * 0.6),
+      speed: 0.7 + size * 0.55,
+      lift: 0.012 * scale,
+      twist: 0.012,
+    });
     tree.add(puff);
   }
 
@@ -163,6 +190,13 @@ function addPuffCanopy(
   );
   halo.rotation.x = Math.PI / 2;
   halo.position.set(0, 2.24 * scale, 0);
+  markWindReactive(halo, {
+    axis: 'x',
+    amplitude: 0.02 * scale,
+    speed: 0.8,
+    lift: 0.008 * scale,
+    twist: 0.01,
+  });
   tree.add(halo);
 }
 
@@ -183,6 +217,12 @@ function addBlossomCanopy(
     const blossom = new Mesh(new SphereGeometry(0.08 * scale, 8, 8), blossomMaterial.clone());
     blossom.position.set(x * scale, y * scale, z * scale);
     blossom.scale.set(1.5, 0.4, 1);
+    markWindReactive(blossom, {
+      amplitude: 0.05 * scale,
+      speed: 1.3,
+      lift: 0.018 * scale,
+      twist: 0.018,
+    });
     tree.add(blossom);
   }
 }
@@ -203,6 +243,12 @@ function addFirCanopy(
       canopyMaterial.clone(),
     );
     cone.position.y = y * scale;
+    markWindReactive(cone, {
+      amplitude: 0.018 * scale,
+      speed: 0.72,
+      lift: 0.008 * scale,
+      twist: 0.008,
+    });
     tree.add(cone);
   }
 
@@ -211,6 +257,12 @@ function addFirCanopy(
     accentMaterial,
   );
   seed.position.y = 2.64 * scale;
+  markWindReactive(seed, {
+    amplitude: 0.03 * scale,
+    speed: 1.1,
+    lift: 0.014 * scale,
+    twist: 0.014,
+  });
   tree.add(seed);
 }
 
@@ -223,6 +275,12 @@ function addWillowCanopy(
   const crown = new Mesh(new SphereGeometry(0.62 * scale, 10, 10), canopyMaterial);
   crown.position.y = 2.02 * scale;
   crown.scale.set(1.14, 0.86, 1.02);
+  markWindReactive(crown, {
+    amplitude: 0.03 * scale,
+    speed: 0.68,
+    lift: 0.01 * scale,
+    twist: 0.01,
+  });
   tree.add(crown);
 
   for (const [x, z, length] of [
@@ -237,6 +295,12 @@ function addWillowCanopy(
     );
     drape.position.set(x * scale, 1.62 * scale, z * scale);
     drape.rotation.z = x < 0 ? 0.16 : -0.16;
+    markWindReactive(drape, {
+      amplitude: 0.075 * scale,
+      speed: 1.05,
+      lift: 0.01 * scale,
+      twist: 0.012,
+    });
     tree.add(drape);
   }
 
@@ -245,6 +309,12 @@ function addWillowCanopy(
     accentMaterial,
   );
   orb.position.set(0, 2.2 * scale, 0);
+  markWindReactive(orb, {
+    amplitude: 0.04 * scale,
+    speed: 1.2,
+    lift: 0.018 * scale,
+    twist: 0.016,
+  });
   tree.add(orb);
 }
 
@@ -266,6 +336,12 @@ function addLanternCanopy(
       accentMaterial.clone(),
     );
     cord.position.set(x * scale, y * scale, z * scale);
+    markWindReactive(cord, {
+      amplitude: 0.06 * scale,
+      speed: 1.18,
+      lift: 0.01 * scale,
+      twist: 0.012,
+    });
     tree.add(cord);
 
     const lantern = new Mesh(
@@ -274,6 +350,12 @@ function addLanternCanopy(
     );
     lantern.position.set(x * scale, (y - 0.2) * scale, z * scale);
     lantern.scale.set(0.92, 1.22, 0.92);
+    markWindReactive(lantern, {
+      amplitude: 0.05 * scale,
+      speed: 1.1,
+      lift: 0.02 * scale,
+      twist: 0.018,
+    });
     tree.add(lantern);
   }
 }
@@ -289,6 +371,12 @@ function addSpireCanopy(
     canopyMaterial,
   );
   lower.position.y = 1.5 * scale;
+  markWindReactive(lower, {
+    amplitude: 0.018 * scale,
+    speed: 0.7,
+    lift: 0.008 * scale,
+    twist: 0.008,
+  });
   tree.add(lower);
 
   const upper = new Mesh(
@@ -296,6 +384,12 @@ function addSpireCanopy(
     canopyMaterial.clone(),
   );
   upper.position.y = 2.2 * scale;
+  markWindReactive(upper, {
+    amplitude: 0.022 * scale,
+    speed: 0.84,
+    lift: 0.01 * scale,
+    twist: 0.01,
+  });
   tree.add(upper);
 
   const trim = new Mesh(
@@ -304,6 +398,13 @@ function addSpireCanopy(
   );
   trim.rotation.x = Math.PI / 2;
   trim.position.y = 1.94 * scale;
+  markWindReactive(trim, {
+    axis: 'x',
+    amplitude: 0.018 * scale,
+    speed: 0.9,
+    lift: 0.006 * scale,
+    twist: 0.01,
+  });
   tree.add(trim);
 }
 
