@@ -1,5 +1,12 @@
 import type { PlayerProfile } from '../core/ProfileStore';
 
+interface IntroNarrationControls {
+  preloadNarration(): void;
+  playNarration(onEnded: () => void): Promise<boolean>;
+  stopNarration(): void;
+  isMuted(): boolean;
+}
+
 export class IntroOverlay {
   private static readonly PRESET_COLORS = [
     { label: 'Sun Honey', value: '#f6c56d' },
@@ -16,14 +23,19 @@ export class IntroOverlay {
   private readonly colorInput = document.createElement('input');
   private readonly preview = document.createElement('div');
   private readonly previewName = document.createElement('div');
+  private readonly narrationStatus = document.createElement('p');
+  private readonly playNarrationButton = document.createElement('button');
+  private readonly stopNarrationButton = document.createElement('button');
   private readonly skipButton = document.createElement('button');
   private readonly startButton = document.createElement('button');
   private readonly swatches: HTMLButtonElement[] = [];
   private open = false;
+  private narrationPlaying = false;
 
   constructor(
     parent: HTMLElement,
     profile: PlayerProfile,
+    private readonly narration: IntroNarrationControls,
     onStart: (profile: PlayerProfile) => void,
   ) {
     this.overlay.className = 'intro-overlay is-hidden';
@@ -48,6 +60,17 @@ export class IntroOverlay {
       <span class="intro-chip">Portal-ready profile</span>
       <span class="intro-chip">Shared color trail</span>
       <span class="intro-chip">Optional setup</span>
+    `;
+
+    const story = document.createElement('div');
+    story.className = 'intro-story';
+    story.innerHTML = `
+      <div class="intro-story-kicker">Opening Note</div>
+      <p>
+        The valley has dimmed, but it has not forgotten how to answer kindness.
+        Choose your bloom name, carry your glow into Heart Grove, and let each
+        small act of care travel outward.
+      </p>
     `;
 
     const nameLabel = document.createElement('label');
@@ -101,11 +124,29 @@ export class IntroOverlay {
     tips.textContent =
       'Tip: brighter colors make your scarf, route glows, and portal carry-over easier to spot during review.';
 
+    const narrationControls = document.createElement('div');
+    narrationControls.className = 'intro-narration';
+    this.narrationStatus.className = 'intro-narration-status';
+    this.narrationStatus.setAttribute('role', 'status');
+    this.narrationStatus.textContent = 'Opening voice note ready.';
+
+    this.playNarrationButton.type = 'button';
+    this.playNarrationButton.textContent = 'Play Intro';
+
+    this.stopNarrationButton.type = 'button';
+    this.stopNarrationButton.textContent = 'Skip Voice';
+    this.stopNarrationButton.disabled = true;
+
+    const narrationButtons = document.createElement('div');
+    narrationButtons.className = 'intro-narration-actions';
+    narrationButtons.append(this.playNarrationButton, this.stopNarrationButton);
+    narrationControls.append(this.narrationStatus, narrationButtons);
+
     const buttons = document.createElement('div');
     buttons.className = 'intro-actions';
 
     this.skipButton.type = 'button';
-    this.skipButton.textContent = 'Skip';
+    this.skipButton.textContent = 'Use Saved Profile';
     this.startButton.type = 'submit';
     this.startButton.textContent = 'Enter Grove';
     buttons.append(this.skipButton, this.startButton);
@@ -115,11 +156,13 @@ export class IntroOverlay {
       title,
       copy,
       chips,
+      story,
       nameLabel,
       colorLabel,
       swatchRow,
       previewWrap,
       tips,
+      narrationControls,
       buttons,
     );
     this.overlay.appendChild(this.form);
@@ -137,13 +180,23 @@ export class IntroOverlay {
       this.updatePreview(this.nameInput.value.trim() || 'Gardener', this.colorInput.value);
     });
 
+    this.playNarrationButton.addEventListener('click', () => {
+      void this.beginNarration(false);
+    });
+
+    this.stopNarrationButton.addEventListener('click', () => {
+      this.stopNarration('Opening voice note skipped.');
+    });
+
     this.skipButton.addEventListener('click', () => {
+      this.stopNarration();
       onStart(this.readProfile());
       this.hide();
     });
 
     this.form.addEventListener('submit', (event) => {
       event.preventDefault();
+      this.stopNarration();
       onStart(this.readProfile());
       this.hide();
     });
@@ -158,11 +211,29 @@ export class IntroOverlay {
     this.overlay.classList.remove('is-hidden');
     this.nameInput.focus();
     this.nameInput.select();
+    this.narration.preloadNarration();
+    void this.beginNarration(true);
   }
 
   hide(): void {
+    this.stopNarration();
     this.open = false;
     this.overlay.classList.add('is-hidden');
+  }
+
+  syncMuteState(): void {
+    if (!this.open) {
+      return;
+    }
+
+    if (this.narration.isMuted()) {
+      this.stopNarration('Narration is muted. You can still continue.');
+      return;
+    }
+
+    if (!this.narrationPlaying) {
+      this.narrationStatus.textContent = 'Opening voice note ready.';
+    }
   }
 
   private readProfile(): PlayerProfile {
@@ -182,6 +253,53 @@ export class IntroOverlay {
       const selected = swatch.style.getPropertyValue('--swatch-color') === this.colorInput.value;
       swatch.classList.toggle('is-selected', selected);
       swatch.setAttribute('aria-pressed', String(selected));
+    }
+  }
+
+  private async beginNarration(auto: boolean): Promise<void> {
+    if (this.narrationPlaying) {
+      return;
+    }
+
+    if (this.narration.isMuted()) {
+      this.narrationStatus.textContent = 'Narration is muted. You can still continue.';
+      return;
+    }
+
+    this.playNarrationButton.disabled = true;
+    this.stopNarrationButton.disabled = false;
+    this.narrationStatus.textContent = auto
+      ? 'Opening voice note starting...'
+      : 'Playing opening voice note...';
+
+    const started = await this.narration.playNarration(() => {
+      this.narrationPlaying = false;
+      this.playNarrationButton.disabled = false;
+      this.stopNarrationButton.disabled = true;
+      this.narrationStatus.textContent = 'Opening voice note finished.';
+    });
+
+    if (!started) {
+      this.narrationPlaying = false;
+      this.playNarrationButton.disabled = false;
+      this.stopNarrationButton.disabled = true;
+      this.narrationStatus.textContent = auto
+        ? 'Press Play Intro to hear the opening note.'
+        : 'Could not start the voice note. Try Play Intro again.';
+      return;
+    }
+
+    this.narrationPlaying = true;
+    this.narrationStatus.textContent = 'Opening voice note playing. You can skip it at any time.';
+  }
+
+  private stopNarration(message?: string): void {
+    this.narration.stopNarration();
+    this.narrationPlaying = false;
+    this.playNarrationButton.disabled = false;
+    this.stopNarrationButton.disabled = true;
+    if (message) {
+      this.narrationStatus.textContent = message;
     }
   }
 }

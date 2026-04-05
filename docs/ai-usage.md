@@ -77,9 +77,11 @@
 - Added typed procedural recipe families for characters, animals, props, landmarks, scenery, and barriers
 - Rewired player, NPC, fox, Bloom Charm, path beacon, lantern, and meadow cage visuals to procedural builders
 - Shifted scenery helpers to recipe-backed forms and documented the style/reference rules for future art passes
+- Added ElevenLabs-generated UI narration for the intro setup flow and portal farewell handoff
 
 ### Manual Judgement / Non-Generated Decisions
 
 - Kept AI involvement on the art side as documentation and style guidance only, not runtime assets
 - Chose a procedural-only pipeline to preserve instant startup and avoid import/compression complexity during the competition phase
 - Preserved existing lore-specific NPC identities while moving them onto one shared chibi-fairy body grammar
+- Kept AI-generated audio limited to short UI narration notes, with the rest of the visual pipeline remaining fully procedural

@@ -17,16 +17,18 @@ import { DialoguePanel } from '../ui/DialoguePanel';
 import { Hud } from '../ui/Hud';
 import type { HudPanelState } from '../ui/Hud';
 import { IntroOverlay } from '../ui/IntroOverlay';
+import { PortalFarewellOverlay } from '../ui/PortalFarewellOverlay';
 import { PortalSystem } from '../world/PortalSystem';
 import { RegionController } from '../world/RegionController';
 import { WorldState } from '../world/WorldState';
-import type { Interactable } from '../entities/Interactable';
+import type { Interactable, PortalTransitionKind } from '../entities/Interactable';
 import type { RegionStage } from '../world/types';
 import { WORLD_HALF_EXTENT } from '../content/layout/worldLayout';
 
 export class Game {
   private readonly time = new Time();
   private readonly events = new EventBus<GameEvents>();
+  private readonly root: HTMLDivElement;
   private readonly renderer: Renderer;
   private readonly input: Input;
   private readonly settingsStore = new SettingsStore();
@@ -47,14 +49,18 @@ export class Game {
   private readonly hud: Hud;
   private readonly dialogue: DialoguePanel;
   private readonly introOverlay: IntroOverlay;
+  private readonly farewellOverlay: PortalFarewellOverlay;
   private readonly regionControllers: RegionController[];
   private currentInteractable: Interactable | null = null;
   private activeRegionId = 'heart_grove';
   private finaleAnnounced = false;
+  private pendingPortalUrl: string | null = null;
+  private portalTransitionTimer = 0;
   private rafId = 0;
   private readonly knownRegionStages = new Map<string, RegionStage>();
 
   constructor(root: HTMLDivElement) {
+    this.root = root;
     this.renderer = new Renderer(root);
     this.renderer.attachScene(this.sceneRuntime.scene);
     this.renderer.setPortalSurfaces(this.sceneRuntime.portalSurfaces);
@@ -73,10 +79,33 @@ export class Game {
 
     this.hud = new Hud(root, this.portal.context);
     this.dialogue = new DialoguePanel(root);
-    this.introOverlay = new IntroOverlay(root, this.portal.getProfile(), (profile) => {
-      this.applyProfile(profile);
-      root.classList.remove('intro-open');
-    });
+    this.introOverlay = new IntroOverlay(
+      root,
+      this.portal.getProfile(),
+      {
+        preloadNarration: () => {
+          this.audio.preloadUiNarration('intro');
+        },
+        playNarration: (onEnded) => this.audio.playUiNarration('intro', onEnded),
+        stopNarration: () => {
+          this.audio.stopUiNarration();
+        },
+        isMuted: () => this.audio.muted,
+      },
+      (profile) => {
+        this.applyProfile(profile);
+        root.classList.remove('intro-open');
+      },
+    );
+    this.farewellOverlay = new PortalFarewellOverlay(
+      root,
+      () => {
+        this.completePortalTransition();
+      },
+      () => {
+        this.cancelPortalTransition();
+      },
+    );
 
     this.regionControllers = this.world.getRegionIds().map(
       (regionId) =>
@@ -159,6 +188,7 @@ export class Game {
     this.hud.onToggleMute(() => {
       const muted = this.audio.toggleMute();
       this.hud.setMuted(muted);
+      this.syncUiNarrationState();
       this.hud.setToast(muted ? 'Audio muted.' : 'Audio restored.');
     });
 
@@ -206,6 +236,17 @@ export class Game {
       return;
     }
 
+    if (this.farewellOverlay.isOpen) {
+      if (event.code === 'Escape') {
+        this.cancelPortalTransition();
+        return;
+      }
+
+      if (event.code !== 'KeyM') {
+        return;
+      }
+    }
+
     if (this.introOverlay.isOpen && event.code !== 'KeyM') {
       return;
     }
@@ -220,6 +261,9 @@ export class Game {
           hud: this.hud,
           portal: this.portal,
           playerSpeed: this.player.speed || this.portal.context.speed,
+          beginPortalTransition: (kind, speed) => {
+            this.beginPortalTransition(kind, speed);
+          },
         });
         break;
       }
@@ -239,6 +283,7 @@ export class Game {
       case 'KeyM': {
         const muted = this.audio.toggleMute();
         this.hud.setMuted(muted);
+        this.syncUiNarrationState();
         this.hud.setToast(muted ? 'Audio muted.' : 'Audio restored.');
         break;
       }
@@ -248,7 +293,7 @@ export class Game {
   private loop = (): void => {
     this.time.tick();
 
-    if (this.introOverlay.isOpen) {
+    if (this.introOverlay.isOpen || this.farewellOverlay.isOpen) {
       this.sceneRuntime.tick(this.time.delta, this.time.elapsed, this.renderer.camera);
       this.bloom.update(this.time.delta);
       this.audio.update(this.time.delta);
@@ -472,8 +517,107 @@ export class Game {
     };
   }
 
+  private syncUiNarrationState(): void {
+    this.introOverlay.syncMuteState();
+    this.farewellOverlay.syncMuteState(this.audio.muted);
+
+    if (this.farewellOverlay.isOpen && this.audio.muted) {
+      this.audio.stopUiNarration();
+      this.schedulePortalRedirect(1200);
+    }
+  }
+
+  private beginPortalTransition(
+    kind: PortalTransitionKind,
+    speed: number,
+  ): void {
+    const target =
+      kind === 'return'
+        ? this.portal.buildReturnUrl(speed)
+        : this.portal.buildExitUrl(speed);
+
+    if (!target) {
+      this.hud.setToast('This bloom route has nowhere to return to yet.');
+      return;
+    }
+
+    const host = new URL(target).host;
+    this.pendingPortalUrl = target;
+    this.root.classList.add('farewell-open');
+    this.farewellOverlay.show({
+      title:
+        kind === 'exit'
+          ? 'Carry the Bloom Forward'
+          : 'Return Through the Bloom',
+      copy:
+        kind === 'exit'
+          ? 'Heart Grove will keep your color in its lanterns. A short note will play before the portal opens onward.'
+          : 'The grove will remember you. A short farewell note will play before the return bloom opens.',
+      destinationLabel:
+        kind === 'exit'
+          ? `Next stop: ${host}`
+          : `Returning to: ${host}`,
+      continueLabel:
+        kind === 'exit' ? 'Continue Now' : 'Return Now',
+    });
+
+    this.audio.activate();
+    this.audio.preloadUiNarration('farewell');
+    this.schedulePortalRedirect(this.audio.muted ? 1200 : 8500);
+    this.farewellOverlay.setStatus(
+      this.audio.muted
+        ? 'Audio is muted. Opening the portal in a moment.'
+        : 'A short thank-you note is playing. You can continue now or wait for the portal to open.',
+    );
+
+    void this.audio
+      .playUiNarration('farewell', () => {
+        this.farewellOverlay.setStatus('Carrying bloom onward...');
+        this.schedulePortalRedirect(220);
+      })
+      .then((started) => {
+        if (!started) {
+          this.farewellOverlay.setStatus(
+            this.audio.muted
+              ? 'Audio is muted. Opening the portal in a moment.'
+              : 'Opening the portal...',
+          );
+          this.schedulePortalRedirect(this.audio.muted ? 1200 : 1600);
+        }
+      });
+  }
+
+  private schedulePortalRedirect(delayMs: number): void {
+    window.clearTimeout(this.portalTransitionTimer);
+    this.portalTransitionTimer = window.setTimeout(() => {
+      this.completePortalTransition();
+    }, delayMs);
+  }
+
+  private completePortalTransition(): void {
+    window.clearTimeout(this.portalTransitionTimer);
+    const target = this.pendingPortalUrl;
+    if (!target) {
+      return;
+    }
+
+    this.audio.stopUiNarration();
+    window.location.href = target;
+  }
+
+  private cancelPortalTransition(): void {
+    window.clearTimeout(this.portalTransitionTimer);
+    this.pendingPortalUrl = null;
+    this.audio.stopUiNarration();
+    this.root.classList.remove('farewell-open');
+    this.farewellOverlay.hide();
+    this.hud.setToast('Stayed in Heart Grove.');
+  }
+
   destroy(): void {
     window.cancelAnimationFrame(this.rafId);
+    window.clearTimeout(this.portalTransitionTimer);
+    this.audio.stopUiNarration();
     window.removeEventListener('keydown', this.handleKeyDown);
     this.input.dispose();
     this.renderer.dispose();

@@ -89,6 +89,11 @@ export const ambienceLoopSamples = {
   hollow: '/audio/loops/hollow-loop.mp3',
 } as const;
 
+export const uiNarrationSamples = {
+  intro: '/audio/ui/intro-narration.mp3',
+  farewell: '/audio/ui/farewell-note.mp3',
+} as const;
+
 export const allDialogueSampleUrls = Object.values(dialogueVoiceSamples).flatMap((lines) =>
   Object.values(lines),
 );

@@ -6,6 +6,8 @@ import type { Hud } from '../ui/Hud';
 import type { PortalSystem } from '../world/PortalSystem';
 import type { WorldState } from '../world/WorldState';
 
+export type PortalTransitionKind = 'exit' | 'return';
+
 export interface InteractionContext {
   world: WorldState;
   bloom: BloomReactionSystem;
@@ -14,6 +16,7 @@ export interface InteractionContext {
   hud: Hud;
   portal: PortalSystem;
   playerSpeed: number;
+  beginPortalTransition(kind: PortalTransitionKind, speed: number): void;
 }
 
 export interface Interactable {

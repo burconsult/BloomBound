@@ -6,12 +6,14 @@ import {
   dialogueVoiceSamples,
   movementFxSamples,
   taskFxSamples,
+  uiNarrationSamples,
 } from '../content/audioSamples';
 import type { SettingsStore } from '../core/SettingsStore';
 import type { RegionStage, TaskKind } from '../world/types';
 
 type LoopId = keyof typeof ambienceLoopSamples;
 type MovementCueId = keyof typeof movementFxSamples;
+export type UiNarrationId = keyof typeof uiNarrationSamples;
 const MUSIC_LOOP_IDS = ['musicBed', 'musicBloom'] as const satisfies readonly LoopId[];
 type MusicLoopId = (typeof MUSIC_LOOP_IDS)[number];
 
@@ -71,6 +73,8 @@ export class AudioManager {
   private environmentLayers: EnvironmentLayers = { ...EMPTY_LAYERS };
   private footstepTimer = 0;
   private lastFootstepRight = false;
+  private readonly uiNarrationPlayers = new Map<UiNarrationId, HTMLAudioElement>();
+  private activeUiNarration: HTMLAudioElement | null = null;
 
   constructor(private readonly settingsStore: SettingsStore) {
     this.settings = this.settingsStore.load();
@@ -162,6 +166,14 @@ export class AudioManager {
 
     if (this.masterGain) {
       this.masterGain.gain.value = this.settings.muted ? 0 : 0.18;
+    }
+
+    if (this.settings.muted) {
+      this.stopUiNarration();
+    } else {
+      for (const player of this.uiNarrationPlayers.values()) {
+        player.muted = false;
+      }
     }
 
     return this.settings.muted;
@@ -389,6 +401,58 @@ export class AudioManager {
       return;
     }
     this.playPulseTone();
+  }
+
+  preloadUiNarration(kind: UiNarrationId): void {
+    const player = this.getUiNarrationElement(kind);
+    if (player.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) {
+      player.load();
+    }
+  }
+
+  async playUiNarration(
+    kind: UiNarrationId,
+    onEnded?: () => void,
+  ): Promise<boolean> {
+    if (this.settings.muted) {
+      return false;
+    }
+
+    this.stopUiNarration();
+    const player = this.getUiNarrationElement(kind);
+    player.currentTime = 0;
+    player.muted = this.settings.muted;
+    player.onended = () => {
+      if (this.activeUiNarration === player) {
+        this.activeUiNarration = null;
+      }
+      onEnded?.();
+    };
+
+    try {
+      await player.play();
+      this.activeUiNarration = player;
+      this.duckAmbience();
+      return true;
+    } catch (error) {
+      console.warn(`UI narration failed: ${kind}`, error);
+      if (this.activeUiNarration === player) {
+        this.activeUiNarration = null;
+      }
+      player.onended = null;
+      return false;
+    }
+  }
+
+  stopUiNarration(): void {
+    if (!this.activeUiNarration) {
+      return;
+    }
+
+    this.activeUiNarration.onended = null;
+    this.activeUiNarration.pause();
+    this.activeUiNarration.currentTime = 0;
+    this.activeUiNarration = null;
   }
 
   private playMovementCue(kind: MovementCueId): void {
@@ -666,6 +730,20 @@ export class AudioManager {
 
     this.sampleLoads.set(url, request);
     return request;
+  }
+
+  private getUiNarrationElement(kind: UiNarrationId): HTMLAudioElement {
+    const existing = this.uiNarrationPlayers.get(kind);
+    if (existing) {
+      return existing;
+    }
+
+    const player = new Audio(uiNarrationSamples[kind]);
+    player.preload = 'auto';
+    player.volume = kind === 'intro' ? 0.96 : 0.92;
+    player.muted = this.settings.muted;
+    this.uiNarrationPlayers.set(kind, player);
+    return player;
   }
 
   private shouldUseSyntheticBed(): boolean {

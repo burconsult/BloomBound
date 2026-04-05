@@ -10,7 +10,7 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 - Shared procedural recipe libraries, authored region layout specs, and per-region builder modules for future level growth
 - Valley-wide forest zones with diverse whimsical tree silhouettes framing the play space
 - Color-rich HUD and intro presentation pass with stronger portal/profile theming
-- Optional intro screen for player name and accent color on normal launches
+- Optional intro screen for player name and accent color on normal launches, now with skippable narration
 - Heart Grove hub with a reactive central tree, returning portal support, and finale bloom arch
 - Four Heart Grove region lanterns that visually represent the outer biomes and fully ignite when those regions thrive
 - Healing-driven atmosphere pass that shifts the valley from dim and cloudy toward brighter sky and sun
@@ -38,6 +38,7 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 - Save data in `localStorage` with non-destructive version 2 migration for collectibles
 - Procedural Web Audio fallback for ambience and SFX
 - Optional ElevenLabs dialogue and task-FX pass with HUD toggles for direct synth-vs-sample review
+- ElevenLabs intro narration and short portal farewell note for the handoff flow
 - Jam badge integrated in the HTML shell
 
 ## Repo Layout

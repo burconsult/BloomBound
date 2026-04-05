@@ -754,7 +754,7 @@ function buildHeartGrove(
     getFocusStrength: () => 0.82,
     interact(context) {
       context.audio.playReleaseTone();
-      context.portal.navigateToReturn(context.playerSpeed);
+      context.beginPortalTransition('return', context.playerSpeed);
     },
   });
 
@@ -780,7 +780,7 @@ function buildHeartGrove(
       }
 
       context.audio.playReleaseTone();
-      context.portal.navigateToExit(context.playerSpeed);
+      context.beginPortalTransition('exit', context.playerSpeed);
     },
   });
 

@@ -46,6 +46,8 @@ interface FairyMotionNode {
 
 interface FairyMotionRig {
   head: FairyMotionNode | null;
+  faceRoot: FairyMotionNode | null;
+  eyes: FairyMotionNode[];
   wingLeft: FairyMotionNode | null;
   wingRight: FairyMotionNode | null;
   skirt: FairyMotionNode | null;
@@ -55,6 +57,8 @@ interface FairyMotionRig {
 interface NpcMotionRig {
   bodyRoot: FairyMotionNode | null;
   head: FairyMotionNode | null;
+  faceRoot: FairyMotionNode | null;
+  eyes: FairyMotionNode[];
   accessoryRoot: FairyMotionNode | null;
   accessoryNodes: FairyMotionNode[];
   speakerRoot: FairyMotionNode | null;
@@ -85,6 +89,7 @@ export function createGardenerCharacter({
   const accentMaterials = [...fallback.accentMaterials];
   const bodyMaterials = [...fallback.bodyMaterials];
   const glowMaterials = [...fallback.glowMaterials];
+  const blinkOffset = isPlayer ? 0.82 : variant.length * 0.57;
   let fairyRig = isPlayer ? resolveFairyRig(fallback.group) : null;
   let speaking = false;
 
@@ -189,6 +194,16 @@ export function createGardenerCharacter({
           npcRig.head.rotation.y + Math.sin(swayPhase * 0.8) * (speaking ? 0.12 : 0.06);
         npcRig.head.node.position.y = npcRig.head.position.y + (speaking ? 0.03 : 0);
       }
+      if (npcRig.faceRoot) {
+        npcRig.faceRoot.node.position.x =
+          npcRig.faceRoot.position.x + Math.sin(elapsed * 0.8 + blinkOffset) * 0.008;
+        npcRig.faceRoot.node.position.y =
+          npcRig.faceRoot.position.y + (speaking ? 0.01 : 0);
+      }
+      applyBlinkToEyes(
+        npcRig.eyes,
+        computeBlinkOpen(elapsed, blinkOffset, speaking ? 0.28 : 0.1),
+      );
       if (npcRig.accessoryRoot) {
         npcRig.accessoryRoot.node.rotation.z =
           npcRig.accessoryRoot.rotation.z + Math.sin(swayPhase * 1.1) * profile.accessoryTilt;
@@ -263,6 +278,16 @@ export function createGardenerCharacter({
       fairyRig.head.node.rotation.z =
         fairyRig.head.rotation.z + Math.sin(elapsed * 4.2) * 0.018;
     }
+    if (fairyRig.faceRoot) {
+      fairyRig.faceRoot.node.position.x =
+        fairyRig.faceRoot.position.x + Math.sin(elapsed * 0.9 + blinkOffset) * 0.01;
+      fairyRig.faceRoot.node.position.y =
+        fairyRig.faceRoot.position.y + Math.sin(elapsed * 1.8 + blinkOffset) * 0.004;
+    }
+    applyBlinkToEyes(
+      fairyRig.eyes,
+      computeBlinkOpen(elapsed, blinkOffset, movementRatio * 0.1),
+    );
     if (fairyRig.skirt) {
       fairyRig.skirt.node.rotation.x =
         fairyRig.skirt.rotation.x + Math.sin(elapsed * 7 + movementRatio * 2) * 0.04;
@@ -334,6 +359,7 @@ function createFallbackBody(variant: Exclude<CharacterVariant, 'player'>): Chara
   aura.name = 'npc-aura';
 
   const faceFeatures = createFaceFeatures(recipe.eyeShape, recipe.blushColor);
+  faceFeatures.name = 'npc-face';
   faceFeatures.position.set(0, 1.58, 0.24);
 
   group.add(
@@ -509,6 +535,7 @@ function createFallbackFairyBody(): CharacterFallback {
   accentMaterials.push(glowRing.material as MeshStandardMaterial);
 
   const faceFeatures = createFaceFeatures(recipe.eyeShape, recipe.blushColor, true);
+  faceFeatures.name = 'fairy-face';
   faceFeatures.position.set(0, 1.56, 0.26);
   group.add(faceFeatures);
 
@@ -951,17 +978,21 @@ function addSableProps(
 
 function resolveFairyRig(root: Object3D): FairyMotionRig | null {
   const head = resolveFairyNode(root, 'fairy-head');
+  const faceRoot = resolveFairyNode(root, 'fairy-face');
+  const eyes = resolveFaceEyes(root);
   const wingLeft = resolveFairyNode(root, 'fairy-wing-left');
   const wingRight = resolveFairyNode(root, 'fairy-wing-right');
   const skirt = resolveFairyNode(root, 'fairy-skirt');
   const glow = resolveFairyNode(root, 'fairy-glow');
 
-  if (!head && !wingLeft && !wingRight && !skirt && !glow) {
+  if (!head && !faceRoot && eyes.length === 0 && !wingLeft && !wingRight && !skirt && !glow) {
     return null;
   }
 
   return {
     head,
+    faceRoot,
+    eyes,
     wingLeft,
     wingRight,
     skirt,
@@ -990,6 +1021,8 @@ function resolveFairyNode(root: Object3D, name: string): FairyMotionNode | null 
 function resolveNpcRig(root: Group): NpcMotionRig | null {
   const bodyRoot = resolveFairyNode(root, 'npc-body-root');
   const head = resolveFairyNode(root, 'npc-head');
+  const faceRoot = resolveFairyNode(root, 'npc-face');
+  const eyes = resolveFaceEyes(root);
   const accessoryRoot = resolveFairyNode(root, 'npc-accessory-root');
   const speakerRoot = resolveFairyNode(root, 'npc-speaker-marker');
   const speakerRing = resolveFairyNode(root, 'npc-speaker-ring');
@@ -1013,11 +1046,19 @@ function resolveNpcRig(root: Group): NpcMotionRig | null {
   return {
     bodyRoot,
     head,
+    faceRoot,
+    eyes,
     accessoryRoot,
     accessoryNodes,
     speakerRoot,
     speakerRing,
   };
+}
+
+function resolveFaceEyes(root: Object3D): FairyMotionNode[] {
+  return ['face-eye-left', 'face-eye-right']
+    .map((name) => resolveFairyNode(root, name))
+    .filter((node): node is FairyMotionNode => Boolean(node));
 }
 
 function getNpcMotionProfile(
@@ -1080,6 +1121,7 @@ function createFaceFeatures(
 
   for (const x of [-0.08, 0.08]) {
     const eye = new Mesh(new SphereGeometry(0.03, 10, 10), eyeMaterial);
+    eye.name = x < 0 ? 'face-eye-left' : 'face-eye-right';
     eye.position.set(x, youthful ? 0.02 : 0.01, 0);
     eye.scale.set(eyeScale[0], eyeScale[1], 0.02);
     group.add(eye);
@@ -1106,6 +1148,31 @@ function createFaceFeatures(
   }
 
   return group;
+}
+
+function computeBlinkOpen(
+  elapsed: number,
+  offset: number,
+  extraLift: number,
+): number {
+  const phase = (elapsed * 0.42 + offset) % 3.6;
+  const blink =
+    phase > 2.96 && phase < 3.06
+      ? 0.12
+      : phase > 3.06 && phase < 3.14
+        ? 0.4
+        : phase > 3.16 && phase < 3.22
+          ? 0.18
+          : 1;
+  return Math.min(1.08, blink + extraLift);
+}
+
+function applyBlinkToEyes(eyes: FairyMotionNode[], openness: number): void {
+  for (const eye of eyes) {
+    eye.node.scale.x = eye.scale.x;
+    eye.node.scale.y = eye.scale.y * openness;
+    eye.node.scale.z = eye.scale.z;
+  }
 }
 
 function createSpeakerMarker(accent: string): {
