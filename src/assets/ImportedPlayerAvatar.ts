@@ -7,6 +7,7 @@ import {
   LoopRepeat,
   Mesh,
   MeshStandardMaterial,
+  SkinnedMesh,
   SphereGeometry,
   TorusGeometry,
   Vector3,
@@ -25,6 +26,7 @@ const TARGET_HEIGHT = 1.62;
 const BOX = new Box3();
 const SIZE = new Vector3();
 const CENTER = new Vector3();
+const TEMP_BOX = new Box3();
 const MODEL_FORWARD_ROTATION = Math.PI;
 
 const loader = new GLTFLoader();
@@ -220,10 +222,30 @@ function normalizePlayerModel(root: Group): void {
   root.traverse((child) => {
     if (child instanceof Mesh) {
       child.frustumCulled = false;
+      if (child.name.startsWith('NurbsPath')) {
+        child.visible = false;
+      }
     }
   });
 
-  BOX.setFromObject(root);
+  BOX.makeEmpty();
+  root.traverse((child) => {
+    if (!(child instanceof SkinnedMesh)) {
+      return;
+    }
+
+    TEMP_BOX.setFromObject(child);
+    if (TEMP_BOX.isEmpty()) {
+      return;
+    }
+
+    BOX.union(TEMP_BOX);
+  });
+
+  if (BOX.isEmpty()) {
+    BOX.setFromObject(root);
+  }
+
   BOX.getSize(SIZE);
   BOX.getCenter(CENTER);
   const scale = TARGET_HEIGHT / Math.max(SIZE.y, 0.001);

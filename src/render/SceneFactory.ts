@@ -629,10 +629,10 @@ function buildHeartGrove(
   finaleGroup.visible = false;
   scene.add(finaleGroup);
 
-  const portalSpawn = new Vector3(-2.5, 1.1, 5.3);
+  const portalSpawn = new Vector3(-7.1, 1.1, 7.4);
   const portalSurfaces: Mesh[] = [];
   const arrivalPortal = buildBloomArch('#9fe6ff');
-  arrivalPortal.position.copy(portalSpawn.clone().add(new Vector3(0, 0, 0.9)));
+  arrivalPortal.position.copy(portalSpawn.clone().add(new Vector3(0, 0, -1.35)));
   arrivalPortal.visible = portal.context.fromPortal || portal.hasReturnPortal();
   const arrivalWindow = createPortalSurface('#9fe6ff');
   arrivalPortal.add(arrivalWindow);
@@ -652,7 +652,7 @@ function buildHeartGrove(
   scene.add(arrivalPortal);
 
   const exitPortal = buildBloomArch('#ffd98e');
-  exitPortal.position.set(5.2, 0, 4.8);
+  exitPortal.position.set(7.6, 0, 6.2);
   const exitWindow = createPortalSurface('#ffd98e');
   exitPortal.add(exitWindow);
   const exitSparkles = new Sparkles({
