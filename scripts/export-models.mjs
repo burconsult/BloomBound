@@ -52,6 +52,10 @@ const MODEL_BUILDERS = {
   'ember-guide': () => buildGuideHero('ember'),
   'lumen-guide': () => buildGuideHero('lumen'),
   'tavi-guide': () => buildGuideHero('tavi'),
+  'juniper-hero': () => buildGuideHero('juniper'),
+  'rowan-hero': () => buildGuideHero('rowan'),
+  'mira-hero': () => buildGuideHero('mira'),
+  'sable-hero': () => buildGuideHero('sable'),
   'meadow-fox': buildMeadowFox,
   'meadow-cage': buildMeadowCage,
   'path-beacon': buildPathBeacon,
@@ -122,6 +126,70 @@ const GUIDE_HERO_PROFILES = {
     armSpread: 0.22,
     badgeLabel: 'skyroute',
     badgeColor: '#b0d6ff',
+  },
+  juniper: {
+    name: 'JuniperGuide',
+    coatColor: '#f3e0c6',
+    trimColor: '#ffe6cb',
+    skinColor: '#f7e2cf',
+    bootColor: '#86715d',
+    hairColor: '#8b6c52',
+    accentColor: '#ffb5c6',
+    glowColor: '#fff6eb',
+    bodyScaleY: 1.01,
+    hemScaleY: 1.1,
+    headScaleY: 1.06,
+    armSpread: 0.16,
+    badgeLabel: 'festival',
+    badgeColor: '#ffb5c6',
+  },
+  rowan: {
+    name: 'RowanGuide',
+    coatColor: '#dff4df',
+    trimColor: '#bfe8d6',
+    skinColor: '#f2e4c7',
+    bootColor: '#6d6d59',
+    hairColor: '#54655f',
+    accentColor: '#a1f1c4',
+    glowColor: '#eefdf6',
+    bodyScaleY: 1.03,
+    hemScaleY: 0.94,
+    headScaleY: 1.04,
+    armSpread: 0.11,
+    badgeLabel: 'wayfinder',
+    badgeColor: '#a1f1c4',
+  },
+  mira: {
+    name: 'MiraGuide',
+    coatColor: '#e8d7fb',
+    trimColor: '#f3e7ff',
+    skinColor: '#f4decb',
+    bootColor: '#7e6d8d',
+    hairColor: '#9d6f98',
+    accentColor: '#94ddff',
+    glowColor: '#f8f2ff',
+    bodyScaleY: 0.97,
+    hemScaleY: 1.08,
+    headScaleY: 1.01,
+    armSpread: 0.18,
+    badgeLabel: 'archive',
+    badgeColor: '#94ddff',
+  },
+  sable: {
+    name: 'SableGuide',
+    coatColor: '#e9dbc0',
+    trimColor: '#fff0c8',
+    skinColor: '#efdabb',
+    bootColor: '#6c5a46',
+    hairColor: '#615045',
+    accentColor: '#ffe38d',
+    glowColor: '#fff9e4',
+    bodyScaleY: 1.02,
+    hemScaleY: 0.9,
+    headScaleY: 1.03,
+    armSpread: 0.14,
+    badgeLabel: 'warden',
+    badgeColor: '#ffe38d',
   },
 };
 
@@ -684,6 +752,74 @@ function addGuideAccessory(
       );
       pennant.rotation.z = -0.24;
       group.add(pennant);
+      break;
+    }
+    case 'juniper': {
+      const basket = makeMesh(
+        new THREE.CylinderGeometry(0.17, 0.22, 0.3, 8),
+        toneAccent,
+        [0.36, 0.82, -0.12],
+      );
+      basket.rotation.z = -0.18;
+      group.add(basket);
+      const blossom = makeMesh(
+        new THREE.SphereGeometry(0.1, 8, 8),
+        toneGlow,
+        [0.36, 1.1, 0.18],
+      );
+      blossom.scale.set(1.15, 0.86, 1.15);
+      group.add(blossom);
+      break;
+    }
+    case 'rowan': {
+      const compass = makeMesh(
+        new THREE.TorusGeometry(0.14, 0.03, 8, 18),
+        toneAccent,
+        [-0.34, 1.0, 0.2],
+        [Math.PI / 2, 0, 0],
+      );
+      group.add(compass);
+      const mapRoll = makeMesh(
+        new THREE.CylinderGeometry(0.04, 0.04, 0.62, 6),
+        toneGlow,
+        [0.36, 0.88, 0.18],
+      );
+      mapRoll.rotation.z = 0.28;
+      group.add(mapRoll);
+      break;
+    }
+    case 'mira': {
+      const ribbonLoop = makeMesh(
+        new THREE.TorusGeometry(0.16, 0.024, 8, 18),
+        toneAccent,
+        [0.34, 1.0, -0.08],
+        [Math.PI / 2, 0, 0],
+      );
+      group.add(ribbonLoop);
+      const spool = makeMesh(
+        new THREE.CylinderGeometry(0.05, 0.05, 0.56, 8),
+        toneGlow,
+        [-0.34, 0.88, 0.12],
+      );
+      spool.rotation.z = -0.2;
+      group.add(spool);
+      break;
+    }
+    case 'sable': {
+      const archKey = makeMesh(
+        new THREE.TorusGeometry(0.12, 0.03, 8, 18, Math.PI * 1.2),
+        toneAccent,
+        [0.34, 1.02, 0.08],
+        [Math.PI / 2, 0, 0],
+      );
+      group.add(archKey);
+      const thresholdCharm = makeMesh(
+        new THREE.OctahedronGeometry(0.06, 0),
+        toneGlow,
+        [-0.34, 0.88, 0.18],
+      );
+      thresholdCharm.scale.y = 1.35;
+      group.add(thresholdCharm);
       break;
     }
   }
