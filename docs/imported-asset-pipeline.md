@@ -55,7 +55,7 @@ For Bloombound, the current best source family is Quaternius:
 
 There is one deliberate exception in the current review garden:
 
-- [Windmill](https://poly.pizza/m/ctIRaIM3zXu) by Poly by Google, which is `Creative Commons Attribution` rather than `CC0`
+- [Wheelbarrow](https://poly.pizza/m/7rvJk5Cc9T0) by Poly by Google, which is `Creative Commons Attribution` rather than `CC0`
 
 ## Search Workflow
 
@@ -224,10 +224,14 @@ Current review-garden environment lane includes:
 
 - House
 - Pine Trees
-- Bush
-- Flowers
-- Rock Large
-- Rock
+- Trees
+- Wheelbarrow
+- Hut
+- Farm Dirt
+- RTS Rock
+- Rocks
+- Grass
+- Mountain
 - Windmill
 
 Important note:
