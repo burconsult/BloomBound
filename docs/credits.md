@@ -44,6 +44,36 @@ Third-party 3D model pilots currently bundled in the project:
   Source: https://poly.pizza/m/iw6l7gqcdQ
 - Review Garden scenery candidate: `Flowers` by CreativeTrio via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/RP8p3h7JHJ
+- Review Garden scenery candidate: `Mountains` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/w9VBrh7Nz0
+- Review Garden scenery candidate: `Mountain Group` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/a52gSEEq8X
+- Review Garden scenery candidate: `Rock` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/RtLRqYjfMs
+- Review Garden scenery candidate: `Bonfire` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/Azj9hJwwwG
+- Review Garden scenery candidate: `Cart` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/l7bDe7ak6j
+- Review Garden scenery candidate: `Hedge` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/df8uCl1YpK
+- Review Garden scenery candidate: `Path Straight` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/ZuRHRsKWoz
+- Review Garden scenery candidate: `Well` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/QlqncKYxXb
+- Review Garden scenery candidate: `Small Bridge` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/j4KsIuJYnq
+- Review Garden scenery candidate: `Arch` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/QwWdOcNIMh
+- Review Garden scenery candidate: `Birch Tree` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/k6cozoNfLH
+- Review Garden scenery candidate: `Flag` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/FuOkF3WBrx
+- Review Garden scenery candidate: `Heart` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/1yCRUwFnwX
+- Review Garden scenery candidate: `Sail Ship` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/cIzO4MBPqI
+- Review Garden scenery candidate: `Fence` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/e02PFKKhbr
 - Review Garden scenery candidate: `Dead Trees` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/F5I0Q7TwO5
 - Review Garden scenery candidate: `Sawmill` by Quaternius via Poly Pizza, Public Domain / CC0  

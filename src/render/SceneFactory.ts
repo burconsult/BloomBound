@@ -397,6 +397,12 @@ function createReviewGardenRuntime(
         interactables.push(
           createReviewRepairInteractable(display, imported.group, rig),
         );
+      } else if (display.interactionMode === 'ignite') {
+        const rig = createBonfirePreviewRig(imported.group, display.accent);
+        sceneryEffects.push(rig);
+        interactables.push(
+          createReviewBonfireInteractable(display, imported.group, rig),
+        );
       } else if (display.interactionMode === 'observe') {
         interactables.push(
           createReviewAnimatedSceneryInteractable(display, imported.group, imported),
@@ -419,6 +425,7 @@ function createReviewGardenRuntime(
   mountReviewMixedGroundPatch(scene, importedDisplays, sceneryDisplayMap);
   mountReviewMountainRing(scene, colliders, importedDisplays, sceneryDisplayMap);
   mountReviewWaterSample(scene, tickers, lighting);
+  mountReviewSeaShipSample(scene, importedDisplays, tickers, sceneryDisplayMap);
   mountReviewRoamingAnimals(scene, importedDisplays, tickers, sceneryDisplayMap);
   mountReviewLightDimmer(scene, interactables, lighting, reviewLightState);
 
@@ -849,6 +856,43 @@ function mountReviewWaterSample(
       bubble.position.x = baseX + Math.sin(elapsed * 0.2 + index) * 0.08;
       bubble.position.z = baseZ + Math.cos(elapsed * 0.18 + phase) * 0.06;
     });
+  });
+}
+
+function mountReviewSeaShipSample(
+  scene: Scene,
+  importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>>,
+  tickers: Array<
+    (delta: number, elapsed: number, camera: PerspectiveCamera) => void
+  >,
+  sceneryDisplays: Map<string, ReviewGardenSceneryDisplaySpec>,
+): void {
+  const source = sceneryDisplays.get('review-scenery-sail-ship-user');
+  if (!source) {
+    return;
+  }
+
+  const imported = createImportedReviewFigure({
+    ...source.reviewModel,
+    bobAmplitude: 0,
+    bobSpeed: 0,
+  });
+  imported.group.position.set(-8.2, 0.08, 25.9);
+  scene.add(imported.group);
+  importedDisplays.push(imported);
+
+  tickers.push((_delta, elapsed) => {
+    const heading = elapsed * 0.26;
+    const radiusX = 2.42;
+    const radiusZ = 1.38;
+    imported.group.position.x = -8.2 + Math.cos(heading) * radiusX;
+    imported.group.position.z = 25.6 + Math.sin(heading * 1.08) * radiusZ;
+    imported.group.position.y = 0.08 + Math.sin(elapsed * 1.8) * 0.03;
+    const tangentX = -Math.sin(heading) * radiusX;
+    const tangentZ = Math.cos(heading * 1.08) * radiusZ * 1.08;
+    imported.group.rotation.y = Math.atan2(tangentX, tangentZ) + Math.PI * 0.5;
+    imported.group.rotation.z = Math.sin(elapsed * 1.8) * 0.04;
+    imported.group.rotation.x = Math.sin(elapsed * 1.4) * 0.03;
   });
 }
 
@@ -1612,6 +1656,40 @@ function createReviewRepairInteractable(
   };
 }
 
+function createReviewBonfireInteractable(
+  display: ReviewGardenInspectableDisplaySpec,
+  target: Group,
+  rig: ReturnType<typeof createBonfirePreviewRig>,
+): Interactable {
+  return {
+    id: `${display.id}-ignite`,
+    object: target,
+    isActive: () => true,
+    getPrompt: () => 'E Light bonfire preview',
+    getFocusTarget: () => target.position.clone().add(new Vector3(0, 1.0, 0)),
+    getFocusStrength: () => 0.84,
+    interact(context) {
+      const lit = rig.toggle();
+      context.audio.playTaskCue(lit ? 'repair' : 'free');
+      context.dialogue.show(
+        display.title,
+        lit
+          ? 'Lit preview active. This reads as a welcoming route or festival fire.'
+          : 'Dormant preview active. This is the unlit staging read.',
+        {
+          accent: display.accent,
+          subtitle: display.subtitle,
+        },
+      );
+      context.hud.setToast(
+        lit
+          ? `${display.title} is lit for comparison.`
+          : `${display.title} returned to its dormant state.`,
+      );
+    },
+  };
+}
+
 function createRepairPreviewRig(
   kind: 'house' | 'windmill' | 'fountain',
   importedGroup: Group,
@@ -1894,6 +1972,118 @@ function offsetNpcDefinition<T extends { regionId: string; position: [number, nu
       definition.position[1],
       definition.position[2] + offsetZ,
     ] as [number, number, number],
+  };
+}
+
+function createBonfirePreviewRig(
+  importedGroup: Group,
+  accentColor: string,
+): {
+  toggle(): boolean;
+  update(elapsed: number): void;
+} {
+  const effects = new Group();
+  importedGroup.add(effects);
+
+  const emberMaterial = new MeshStandardMaterial({
+    color: '#ffd48c',
+    emissive: new Color(accentColor),
+    emissiveIntensity: 0.32,
+    roughness: 0.32,
+    transparent: true,
+    opacity: 0.92,
+  });
+  const flameMaterial = new MeshStandardMaterial({
+    color: '#fff0bf',
+    emissive: new Color('#ffb76a'),
+    emissiveIntensity: 0.78,
+    roughness: 0.18,
+    transparent: true,
+    opacity: 0.9,
+  });
+  const smokeMaterial = new MeshStandardMaterial({
+    color: '#e7ddd2',
+    roughness: 1,
+    transparent: true,
+    opacity: 0.42,
+  });
+
+  const emberBed = new Mesh(
+    new SphereGeometry(0.11, 12, 12),
+    emberMaterial,
+  );
+  emberBed.scale.set(1.18, 0.42, 1.12);
+  emberBed.position.set(0, 0.11, 0);
+  emberBed.visible = false;
+  effects.add(emberBed);
+
+  const flames: Mesh[] = [];
+  const flameOffsets = [
+    [-0.04, 0.22, 0.02, 0.18],
+    [0.05, 0.26, -0.02, -0.12],
+    [0.01, 0.3, 0.04, 0.08],
+  ] as const;
+  for (const [x, y, z, rot] of flameOffsets) {
+    const flame = new Mesh(
+      new ConeGeometry(0.08, 0.28, 10),
+      flameMaterial.clone(),
+    );
+    flame.position.set(x, y, z);
+    flame.rotation.z = rot;
+    flame.visible = false;
+    effects.add(flame);
+    flames.push(flame);
+  }
+
+  const smokePuffs: Mesh[] = [];
+  for (let index = 0; index < 3; index += 1) {
+    const puff = new Mesh(
+      new SphereGeometry(0.08 + index * 0.02, 10, 10),
+      smokeMaterial.clone(),
+    );
+    puff.position.set(index * 0.03 - 0.03, 0.42 + index * 0.08, 0);
+    puff.visible = false;
+    effects.add(puff);
+    smokePuffs.push(puff);
+  }
+
+  applyShadowPolicy(effects);
+  let lit = false;
+
+  return {
+    toggle() {
+      lit = !lit;
+      emberBed.visible = lit;
+      flames.forEach((flame) => {
+        flame.visible = lit;
+      });
+      smokePuffs.forEach((puff) => {
+        puff.visible = lit;
+      });
+      return lit;
+    },
+    update(elapsed) {
+      if (!lit) {
+        effects.rotation.y = 0;
+        return;
+      }
+
+      effects.rotation.y = Math.sin(elapsed * 0.8) * 0.05;
+      emberBed.scale.y = 0.34 + Math.sin(elapsed * 3.8) * 0.05;
+      emberMaterial.opacity = 0.74 + Math.sin(elapsed * 4.6) * 0.08;
+
+      flames.forEach((flame, index) => {
+        flame.scale.setScalar(0.94 + Math.sin(elapsed * (5.2 + index) + index) * 0.12);
+        flame.position.y = 0.22 + index * 0.05 + Math.sin(elapsed * 4.2 + index * 0.7) * 0.04;
+        flame.rotation.y = elapsed * (0.8 + index * 0.26);
+      });
+
+      smokePuffs.forEach((puff, index) => {
+        puff.position.y = 0.4 + index * 0.08 + Math.sin(elapsed * 1.6 + index * 0.8) * 0.06;
+        puff.position.x = Math.sin(elapsed * 1.1 + index) * 0.04;
+        puff.scale.setScalar(0.92 + Math.sin(elapsed * 1.4 + index) * 0.12);
+      });
+    },
   };
 }
 

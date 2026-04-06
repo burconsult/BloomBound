@@ -247,6 +247,78 @@ export const REVIEW_WATER_CAN_ROLES: Record<string, ImportedMaterialRole> = {
   mat16: 'secondary',
 };
 
+export const REVIEW_MOUNTAIN_ROLES: Record<string, ImportedMaterialRole> = {
+  Stone: 'primary',
+  Snow: 'trim',
+  Dirt: 'secondary',
+};
+
+export const REVIEW_BONFIRE_ROLES: Record<string, ImportedMaterialRole> = {
+  Wood: 'primary',
+  WoodSide: 'secondary',
+  Stone_Dark: 'boots',
+  Stone_Light: 'trim',
+};
+
+export const REVIEW_CART_ROLES: Record<string, ImportedMaterialRole> = {
+  Wood: 'primary',
+  DarkWood: 'secondary',
+  Red: 'accent',
+  Beige: 'trim',
+  Stone_Dark: 'boots',
+};
+
+export const REVIEW_HEDGE_ROLES: Record<string, ImportedMaterialRole> = {
+  Texture_Leaves: 'primary',
+};
+
+export const REVIEW_PATH_STRAIGHT_ROLES: Record<string, ImportedMaterialRole> = {
+  Stone_Light: 'trim',
+  Stone_Dark: 'secondary',
+};
+
+export const REVIEW_WELL_ROLES: Record<string, ImportedMaterialRole> = {
+  Wood: 'primary',
+  Bag: 'secondary',
+  RoofTiles_Red: 'accent',
+  Stone_Dark: 'boots',
+  Stone_Light: 'trim',
+};
+
+export const REVIEW_ARCH_ROLES: Record<string, ImportedMaterialRole> = {
+  Wall_Dark: 'secondary',
+  Wall_Medium: 'primary',
+  Wall_Highlights: 'trim',
+};
+
+export const REVIEW_BIRCH_TREE_ROLES: Record<string, ImportedMaterialRole> = {
+  White: 'trim',
+  Black: 'boots',
+  DarkGreen: 'primary',
+  Green: 'accent',
+};
+
+export const REVIEW_FLAG_ROLES: Record<string, ImportedMaterialRole> = {
+  Brown: 'secondary',
+  LightRed: 'accent',
+};
+
+export const REVIEW_HEART_ICON_ROLES: Record<string, ImportedMaterialRole> = {
+  Red: 'accent',
+};
+
+export const REVIEW_SHIP_ROLES: Record<string, ImportedMaterialRole> = {
+  Wood: 'primary',
+  LightWood: 'trim',
+  DarkWood: 'secondary',
+  Fabric: 'accent',
+  DarkRed: 'accent',
+};
+
+export const REVIEW_FENCE_ROLES: Record<string, ImportedMaterialRole> = {
+  Brown: 'secondary',
+};
+
 export const ROLE_THEMES = {
   ferrin: createTheme({
     skin: '#e9d9c3',
