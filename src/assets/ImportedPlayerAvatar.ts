@@ -16,12 +16,18 @@ import {
   type GardenerCharacterVisual,
 } from './CharacterFactory';
 import {
+  QUATERNIUS_ANIMATED_HUMAN_ROLES,
+  createPlayerImportedTheme,
+} from './ImportedCharacterThemes';
+import {
   countRenderableMeshes,
   normalizeImportedFigure,
 } from './ImportedFigureUtils';
+import { findImportedAction } from './ImportedAnimationUtils';
+import { styleImportedMaterials } from './ImportedMaterialStyling';
 import type { RegionStage } from '../world/types';
 
-const PLAYER_MODEL_URL = '/models/poly-pizza-player.glb';
+const PLAYER_MODEL_URL = '/models/review-adventurer.glb';
 const TARGET_HEIGHT = 1.62;
 const MODEL_FORWARD_ROTATION = 0;
 
@@ -44,6 +50,7 @@ export function createImportedPlayerAvatar(
 
   let currentStage: RegionStage = 'blighted';
   let mixer: AnimationMixer | null = null;
+  let clips: AnimationClip[] = [];
   let clipActions = new Map<string, AnimationAction>();
   let activeAction: AnimationAction | null = null;
   let importedRoot: Group | null = null;
@@ -51,7 +58,7 @@ export function createImportedPlayerAvatar(
   let importedReady = false;
 
   void loadPlayerAsset()
-    .then(({ scene, clips }) => {
+    .then(({ scene, clips: loadedClips }) => {
       importedRoot = scene;
       importedRoot.visible = false;
       importedRoot.name = 'poly-pizza-player';
@@ -59,10 +66,16 @@ export function createImportedPlayerAvatar(
       if (countRenderableMeshes(importedRoot) < 4) {
         throw new Error('Imported player avatar did not expose enough renderable meshes.');
       }
+      styleImportedMaterials(
+        importedRoot,
+        QUATERNIUS_ANIMATED_HUMAN_ROLES,
+        createPlayerImportedTheme(accent),
+      );
       applyShadowPolicy(importedRoot);
       group.add(importedRoot);
 
       mixer = new AnimationMixer(importedRoot);
+      clips = loadedClips;
       clipActions = new Map(
         clips
           .map((clip) => {
@@ -77,7 +90,6 @@ export function createImportedPlayerAvatar(
       importedRoot.visible = true;
       fallback.group.visible = false;
       applyStage(currentStage);
-      setAccent(accent);
       activateAction(resolveMovementClip('idle'), 0);
     })
     .catch((error) => {
@@ -125,6 +137,14 @@ export function createImportedPlayerAvatar(
       material.color.set(color);
       material.emissive.set(color);
     }
+    if (importedRoot) {
+      styleImportedMaterials(
+        importedRoot,
+        QUATERNIUS_ANIMATED_HUMAN_ROLES,
+        createPlayerImportedTheme(color),
+      );
+      applyStage(currentStage);
+    }
   }
 
   function applyStage(stage: RegionStage): void {
@@ -155,7 +175,7 @@ export function createImportedPlayerAvatar(
   }
 
   function activateAction(name: string, fadeDuration: number): void {
-    const next = clipActions.get(name);
+    const next = findImportedAction(clipActions, clips, [name]);
     if (!next || activeAction === next) {
       return;
     }
@@ -216,7 +236,7 @@ function resolveMovementClip(kind: 'idle' | 'walk' | 'run'): string {
     case 'run':
       return 'run';
     default:
-      return 'idle';
+      return 'idle_neutral';
   }
 }
 

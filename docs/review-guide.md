@@ -50,6 +50,7 @@ From the intro screen, open `Review Garden` instead of `Enter Grove`.
 
 1. Imported cast candidates
    - Walk the plinth ring and confirm each imported character reads cleanly at gameplay distance.
+   - Press `E` on the characters themselves and confirm they now deliver a short line and perform a fitting motion instead of staying completely static.
    - Press `E` at each placard and read the fit notes.
    - Compare the imported figures against the live player and the procedural fallback silhouette.
    - Pay special attention to the two secondary Quaternius pack candidates for Mira and Sable and whether their softer civilian shapes fit the valley better than the heavier adventurer set.
@@ -58,7 +59,7 @@ From the intro screen, open `Review Garden` instead of `Enter Grove`.
    - Check whether recoloring and material treatment are enough, or whether the source model still feels too foreign.
    - Pay attention to hands, heads, clothing volume, and idle motion from a normal gameplay camera rather than from very close up.
 3. Imported scenery lane
-   - Walk the north lane and inspect the curated Quaternius house, pine cluster, bush, flowers, and rock candidates.
+   - Walk the north lane and inspect the curated Quaternius house, pine cluster, bush, flowers, rocks, and the Poly by Google windmill.
    - Confirm the small imported scenery pieces feel stylistically right before considering them for the playable valley.
    - Pay attention to which imports feel worth their file size and which ones still lose to the procedural kit despite looking good on a plinth.
 4. Shared prop checks

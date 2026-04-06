@@ -16,6 +16,8 @@ export interface ImportedReviewModelSpec {
   targetHeight: number;
   yaw?: number;
   idleClipMatchers?: string[];
+  ambientClipMatchers?: string[];
+  interactionClipMatchers?: string[];
   rootScale?: [number, number, number];
   rootOffset?: [number, number, number];
   materialRoles?: Record<string, ImportedMaterialRole>;
@@ -36,6 +38,7 @@ export interface ReviewGardenInspectableDisplaySpec {
 export interface ReviewGardenCharacterDisplaySpec
   extends ReviewGardenInspectableDisplaySpec {
   variant: CharacterVariant;
+  reviewLine: string;
   reviewModel?: ImportedReviewModelSpec;
 }
 
@@ -61,11 +64,14 @@ export const REVIEW_GARDEN_CHARACTER_DISPLAYS: ReviewGardenCharacterDisplaySpec[
       'Shares the same animation family as the imported player, so it is a strong cast-consistency candidate.',
       'Themed into Ferrin greens and mint highlights for the review pass.',
     ],
+    reviewLine: 'The water remembers the shape of every root. I would tend the whole grove this gently.',
     reviewModel: {
       url: '/models/review-farmer.glb',
       targetHeight: 1.84,
       materialRoles: QUATERNIUS_ANIMATED_HUMAN_ROLES,
       theme: ROLE_THEMES.ferrin,
+      ambientClipMatchers: ['interact', 'walk'],
+      interactionClipMatchers: ['interact', 'wave'],
     },
   },
   {
@@ -81,11 +87,14 @@ export const REVIEW_GARDEN_CHARACTER_DISPLAYS: ReviewGardenCharacterDisplaySpec[
       'This is still from the same animated family, so movement compatibility is preserved.',
       'Warm leather and ember-gold palette applied for Bloombound review.',
     ],
+    reviewLine: 'I would give Cinder Meadow a brave stride and a little spark of warmth back.',
     reviewModel: {
       url: '/models/review-adventurer-f.glb',
       targetHeight: 1.82,
       materialRoles: QUATERNIUS_ANIMATED_HUMAN_ROLES,
       theme: ROLE_THEMES.ember,
+      ambientClipMatchers: ['interact', 'walk'],
+      interactionClipMatchers: ['interact', 'run'],
     },
   },
   {
@@ -101,12 +110,15 @@ export const REVIEW_GARDEN_CHARACTER_DISPLAYS: ReviewGardenCharacterDisplaySpec[
       'Bow clutter is hidden in the review pass so it reads more sanctuary-guide than combat adventurer.',
       'Moss and lantern-bloom palette applied for coherence with Mosslight Hollow.',
     ],
+    reviewLine: 'A quieter silhouette helps the glow speak first. This one keeps the mystery without becoming muddy.',
     reviewModel: {
       url: '/models/review-hooded-adventurer.glb',
       targetHeight: 1.88,
       materialRoles: QUATERNIUS_ANIMATED_HUMAN_ROLES,
       theme: ROLE_THEMES.lumen,
       meshTweaks: HOODED_ADVENTURER_TWEAKS,
+      ambientClipMatchers: ['idle_neutral', 'interact'],
+      interactionClipMatchers: ['interact'],
     },
   },
   {
@@ -122,11 +134,14 @@ export const REVIEW_GARDEN_CHARACTER_DISPLAYS: ReviewGardenCharacterDisplaySpec[
       'Shared Quaternius clips make it compatible with the imported player family.',
       'Recolored into cool ridge blues and pale cloud trim for review.',
     ],
+    reviewLine: 'Good boots, clear posture, quick hands. This one could believably keep the ridge routes open.',
     reviewModel: {
       url: '/models/review-worker.glb',
       targetHeight: 1.84,
       materialRoles: QUATERNIUS_ANIMATED_HUMAN_ROLES,
       theme: ROLE_THEMES.tavi,
+      ambientClipMatchers: ['wave', 'walk'],
+      interactionClipMatchers: ['wave', 'interact'],
     },
   },
   {
@@ -142,11 +157,14 @@ export const REVIEW_GARDEN_CHARACTER_DISPLAYS: ReviewGardenCharacterDisplaySpec[
       'Very readable at gameplay distance and compatible with the shared clip family.',
       'This one is the strongest ceremonial Heart Grove candidate in the batch.',
     ],
+    reviewLine: 'The host should feel welcoming before they speak. This candidate has the right softness for the festival.',
     reviewModel: {
       url: '/models/review-animated-woman.glb',
       targetHeight: 1.8,
       materialRoles: QUATERNIUS_ANIMATED_HUMAN_ROLES,
       theme: ROLE_THEMES.juniper,
+      ambientClipMatchers: ['interact', 'walk'],
+      interactionClipMatchers: ['interact'],
     },
   },
   {
@@ -162,11 +180,14 @@ export const REVIEW_GARDEN_CHARACTER_DISPLAYS: ReviewGardenCharacterDisplaySpec[
       'Closer to the player family than the older review pilots, so cast cohesion is much better.',
       'Neutral gold-and-stone palette applied for a ceremonial but grounded feel.',
     ],
+    reviewLine: 'If the player changes, the grove stewards should still feel like kin. This one keeps that family resemblance.',
     reviewModel: {
       url: '/models/review-adventurer.glb',
       targetHeight: 1.84,
       materialRoles: QUATERNIUS_ANIMATED_HUMAN_ROLES,
       theme: ROLE_THEMES.rowan,
+      ambientClipMatchers: ['walk', 'interact'],
+      interactionClipMatchers: ['interact', 'walk'],
     },
   },
   {
@@ -182,11 +203,14 @@ export const REVIEW_GARDEN_CHARACTER_DISPLAYS: ReviewGardenCharacterDisplaySpec[
       'This pack uses a second but still compatible Quaternius animation family: Female_Idle, Female_Walk, and Female_Run.',
       'Promoting it into the live cast would only need a clip-name map, not a new animation system.',
     ],
+    reviewLine: 'A gentler civilian shape helps Mira feel like a real person in the grove, not another adventurer shell.',
     reviewModel: {
       url: '/models/review-woman-dress.glb',
       targetHeight: 1.8,
       materialRoles: QUATERNIUS_CASUAL_HUMAN_ROLES,
       theme: ROLE_THEMES.mira,
+      ambientClipMatchers: ['female_standing', 'female_walk', 'female_clapping'],
+      interactionClipMatchers: ['female_clapping', 'female_walk'],
     },
   },
   {
@@ -202,11 +226,14 @@ export const REVIEW_GARDEN_CHARACTER_DISPLAYS: ReviewGardenCharacterDisplaySpec[
       'This pack uses the companion HumanArmature|Man_* clip set, which can be handled by the same state machine style as the current player.',
       'Good proof that not every imported Quaternius candidate needs the heavier adventurer silhouette to fit Bloombound.',
     ],
+    reviewLine: 'Sable works best when he looks observant rather than flashy. This one keeps the restraint intact.',
     reviewModel: {
       url: '/models/review-man-long-sleeves.glb',
       targetHeight: 1.84,
       materialRoles: QUATERNIUS_CASUAL_HUMAN_ROLES,
       theme: ROLE_THEMES.sable,
+      ambientClipMatchers: ['man_standing', 'man_walk', 'man_clapping'],
+      interactionClipMatchers: ['man_clapping', 'man_walk'],
     },
   },
 ];
@@ -336,6 +363,27 @@ export const REVIEW_GARDEN_SCENERY_DISPLAYS: ReviewGardenSceneryDisplaySpec[] = 
       url: '/models/review-rock-small.glb',
       targetHeight: 0.96,
       yaw: -0.18,
+    },
+  },
+  {
+    id: 'review-scenery-windmill-google',
+    accent: '#ffe29a',
+    position: [19.2, 0, 7.6],
+    rotation: -0.24,
+    title: 'Windmill Candidate',
+    subtitle: 'Windmill / Poly by Google',
+    notes: [
+      'Very strong silhouette for Cloudmill Ridge and only about 275 KB, so it is much more realistic than the earlier huge tree imports.',
+      'This source is Creative Commons Attribution rather than CC0, so it is viable only if we keep credits rigorous.',
+      'Good benchmark for repairable landmark imports because the overall shape reads clearly at gameplay distance.',
+    ],
+    displayLift: 0.42,
+    colliderRadius: 1.22,
+    plinthScale: [1.36, 1, 1.36],
+    reviewModel: {
+      url: '/models/review-windmill-poly-google.glb',
+      targetHeight: 3.2,
+      yaw: -0.24,
     },
   },
 ];

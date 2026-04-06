@@ -53,6 +53,10 @@ For Bloombound, the current best source family is Quaternius:
 - character families from the animated men/women and adventurer-style packs
 - environment pieces from the Stylized Nature MegaKit
 
+There is one deliberate exception in the current review garden:
+
+- [Windmill](https://poly.pizza/m/ctIRaIM3zXu) by Poly by Google, which is `Creative Commons Attribution` rather than `CC0`
+
 ## Search Workflow
 
 ### 1. Find candidates
@@ -212,6 +216,7 @@ Environment assets use the same loader path, but with different review criteria:
 - no animation clips expected
 - silhouettes matter more than material variety
 - large assets must be treated carefully because file sizes jump fast
+- mixed-license imports are acceptable only when the fit is exceptional and the credits trail stays explicit
 
 Current review-garden environment lane includes:
 
@@ -221,6 +226,7 @@ Current review-garden environment lane includes:
 - Flowers
 - Rock Large
 - Rock
+- Windmill
 
 Important note:
 
@@ -313,6 +319,7 @@ Promotion guidance:
 - [Flowers](https://poly.pizza/m/NBUxHir6FJ)
 - [Rock Large](https://poly.pizza/m/54jZKTAt5p)
 - [Rock](https://poly.pizza/m/R2UjZAX3By)
+- [Windmill](https://poly.pizza/m/ctIRaIM3zXu)
 
 ### Rejected environment candidates
 

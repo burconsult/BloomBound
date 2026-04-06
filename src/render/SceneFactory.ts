@@ -50,6 +50,7 @@ import type { RegionBundle, SceneRuntime } from './regions/types';
 import {
   REVIEW_GARDEN_CHARACTER_DISPLAYS,
   REVIEW_GARDEN_SCENERY_DISPLAYS,
+  type ReviewGardenCharacterDisplaySpec,
   type ReviewGardenInspectableDisplaySpec,
 } from './review/catalog';
 import { createReviewPlacard } from './review/createReviewPlacard';
@@ -379,10 +380,12 @@ function createReviewGardenRuntime(
       imported.group.position.set(display.position[0], 0.42, display.position[2]);
       scene.add(imported.group);
       importedDisplays.push(imported);
+      interactables.push(createReviewCharacterInteractable(display, imported.group, imported));
     } else {
       visual.group.position.set(display.position[0], 0.42, display.position[2]);
       visual.group.rotation.y = display.rotation;
       scene.add(visual.group);
+      interactables.push(createReviewCharacterInteractable(display, visual.group));
     }
 
     pushCircleCollider(colliders, display.position[0], display.position[2], 0.88);
@@ -639,6 +642,31 @@ function createReviewDisplayInteractable(
       if (secondaryNotes.length > 0) {
         context.hud.setToast(secondaryNotes.join(' '));
       }
+    },
+  };
+}
+
+function createReviewCharacterInteractable(
+  display: ReviewGardenCharacterDisplaySpec,
+  target: Group,
+  imported?: ReturnType<typeof createImportedReviewFigure>,
+): Interactable {
+  return {
+    id: `${display.id}-voice`,
+    object: target,
+    isActive: () => true,
+    getPrompt: () => `E Greet ${display.title}`,
+    getFocusTarget: () => target.position.clone().add(new Vector3(0, 1.3, 0)),
+    getFocusStrength: () => 0.88,
+    interact(context) {
+      context.audio.playDialogueLine(display.variant, display.reviewLine);
+      context.dialogue.show(display.title, display.reviewLine, {
+        speakerId: display.variant,
+        accent: display.accent,
+        subtitle: display.subtitle,
+      });
+      context.hud.setToast(display.notes[1] ?? display.notes[0] ?? `${display.title} reacted to the greeting.`);
+      imported?.triggerInteraction();
     },
   };
 }

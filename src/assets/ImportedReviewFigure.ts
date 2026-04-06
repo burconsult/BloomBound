@@ -1,13 +1,11 @@
 import {
   AnimationClip,
+  AnimationAction,
   AnimationMixer,
-  DoubleSide,
   Group,
+  LoopOnce,
   LoopRepeat,
   MathUtils,
-  Mesh,
-  MeshStandardMaterial,
-  SkinnedMesh,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
@@ -21,6 +19,11 @@ import {
   countRenderableMeshes,
   normalizeImportedFigure,
 } from './ImportedFigureUtils';
+import {
+  findImportedAction,
+  findImportedClip,
+} from './ImportedAnimationUtils';
+import { styleImportedMaterials } from './ImportedMaterialStyling';
 
 interface ImportedReviewFigureOptions {
   url: string;
@@ -36,12 +39,15 @@ interface ImportedReviewFigureOptions {
   theme?: ImportedCharacterTheme;
   meshTweaks?: ImportedMeshTweak[];
   minimumRenderableMeshes?: number;
+  ambientClipMatchers?: string[];
+  interactionClipMatchers?: string[];
   fallback?: Group;
 }
 
 export interface ImportedReviewFigure {
   group: Group;
   update(elapsed: number): void;
+  triggerInteraction(): void;
 }
 
 const loader = new GLTFLoader();
@@ -60,11 +66,18 @@ export function createImportedReviewFigure(
 
   let importedRoot: Group | null = null;
   let mixer: AnimationMixer | null = null;
+  let clips: AnimationClip[] = [];
+  let actions = new Map<string, AnimationAction>();
+  let activeAction: AnimationAction | null = null;
+  let idleAction: AnimationAction | null = null;
   let lastElapsed = 0;
   let basePositionY = 0;
+  let queuedGesture = false;
+  let gestureEndsAt = 0;
+  let nextAmbientAt = 4 + Math.random() * 3.5;
 
   void loadImportedAsset(options.url)
-    .then(({ scene, clips }) => {
+    .then(({ scene, clips: loadedClips }) => {
       importedRoot = scene;
       importedRoot.visible = false;
       importedRoot.name = `review-figure:${options.url}`;
@@ -92,13 +105,20 @@ export function createImportedReviewFigure(
       basePositionY = importedRoot.position.y;
       group.add(importedRoot);
 
+      clips = loadedClips;
       const idleClip = findIdleClip(clips, options.idleClipMatchers ?? []);
-      if (idleClip) {
+      if (idleClip && clips.length > 0) {
         mixer = new AnimationMixer(importedRoot);
-        const activeAction = mixer.clipAction(idleClip as never);
-        activeAction.enabled = true;
-        activeAction.loop = LoopRepeat;
-        activeAction.play();
+        actions = new Map(
+          clips.map((clip) => {
+            const action = mixer!.clipAction(clip as never);
+            return [clip.name.toLowerCase(), action] as const;
+          }),
+        );
+        idleAction = actions.get(idleClip.name.toLowerCase()) ?? null;
+        if (idleAction) {
+          activateLoopAction(idleAction, 0);
+        }
       }
 
       importedRoot.visible = true;
@@ -112,12 +132,37 @@ export function createImportedReviewFigure(
 
   return {
     group,
+    triggerInteraction() {
+      queuedGesture = true;
+    },
     update(elapsed) {
       if (!importedRoot) {
         return;
       }
 
       if (mixer) {
+        if (queuedGesture) {
+          queuedGesture = false;
+          playGesture(options.interactionClipMatchers ?? ['interact', 'wave', 'clapping'], elapsed);
+          nextAmbientAt = elapsed + 6.5 + Math.random() * 3.5;
+        } else if (
+          gestureEndsAt > 0 &&
+          elapsed >= gestureEndsAt &&
+          idleAction &&
+          activeAction !== idleAction
+        ) {
+          activateLoopAction(idleAction, 0.2);
+          gestureEndsAt = 0;
+        } else if (
+          gestureEndsAt === 0 &&
+          options.ambientClipMatchers &&
+          options.ambientClipMatchers.length > 0 &&
+          elapsed >= nextAmbientAt
+        ) {
+          playGesture(options.ambientClipMatchers, elapsed);
+          nextAmbientAt = elapsed + 6 + Math.random() * 5.5;
+        }
+
         const delta =
           lastElapsed > 0
             ? Math.min(Math.max(elapsed - lastElapsed, 0), 1 / 20)
@@ -141,6 +186,42 @@ export function createImportedReviewFigure(
           (options.bobAmplitude ?? 0.018);
     },
   };
+
+  function playGesture(matchers: string[], elapsed: number): void {
+    if (!mixer || clips.length === 0) {
+      return;
+    }
+
+    const next = findImportedAction(actions, clips, matchers);
+    if (!next) {
+      return;
+    }
+
+    next.reset();
+    next.enabled = true;
+    next.clampWhenFinished = true;
+    next.setLoop(LoopOnce, 1);
+    next.fadeIn(0.16);
+    next.play();
+    if (activeAction && activeAction !== next) {
+      activeAction.fadeOut(0.14);
+    }
+    activeAction = next;
+    gestureEndsAt = elapsed + next.getClip().duration;
+  }
+
+  function activateLoopAction(action: AnimationAction, fadeDuration: number): void {
+    action.reset();
+    action.enabled = true;
+    action.clampWhenFinished = false;
+    action.setLoop(LoopRepeat, Infinity);
+    action.fadeIn(fadeDuration);
+    action.play();
+    if (activeAction && activeAction !== action) {
+      activeAction.fadeOut(fadeDuration);
+    }
+    activeAction = action;
+  }
 }
 
 async function loadImportedAsset(
@@ -167,77 +248,13 @@ function findIdleClip(
   clips: AnimationClip[],
   extraMatchers: string[],
 ): AnimationClip | null {
-  const loweredMatchers = extraMatchers.map((matcher) => matcher.toLowerCase());
-
-  for (const clip of clips) {
-    const name = clip.name.toLowerCase();
-    if (loweredMatchers.some((matcher) => name.includes(matcher))) {
-      return clip;
-    }
-  }
-
   return (
-    clips.find((clip) => clip.name.toLowerCase().includes('idle_neutral')) ??
-    clips.find((clip) => clip.name.toLowerCase().endsWith('|idle')) ??
-    clips.find((clip) => clip.name.toLowerCase().includes('idle')) ??
+    findImportedClip(clips, extraMatchers) ??
+    findImportedClip(clips, ['idle_neutral']) ??
+    findImportedClip(clips, ['|idle']) ??
+    findImportedClip(clips, ['idle']) ??
     null
   );
-}
-
-function styleImportedMaterials(
-  root: Group,
-  materialRoles: Record<string, ImportedMaterialRole>,
-  theme?: ImportedCharacterTheme,
-): void {
-  root.traverse((child) => {
-    if (!(child instanceof Mesh || child instanceof SkinnedMesh)) {
-      return;
-    }
-
-    const materials = Array.isArray(child.material) ? child.material : [child.material];
-    const styled = materials.map((material) => {
-      const role = materialRoles[material.name] ?? 'neutral';
-      const next = material.clone();
-      if (next instanceof MeshStandardMaterial) {
-        if (theme) {
-          next.color.set(theme.palette[role]);
-          next.roughness =
-            role === 'metal' || role === 'accent'
-              ? 0.34
-              : role === 'skin'
-                ? 0.62
-                : 0.74;
-          next.metalness = role === 'metal' ? 0.22 : role === 'accent' ? 0.08 : 0.02;
-          next.flatShading = true;
-          if (role === 'accent' || role === 'trim') {
-            next.emissive.set(theme.palette.accent);
-            next.emissiveIntensity = role === 'accent' ? 0.16 : 0.08;
-          } else {
-            next.emissive.set(theme.palette[role]);
-            next.emissiveIntensity = 0;
-          }
-        } else {
-          next.roughness = Math.max(next.roughness, 0.74);
-          next.metalness = Math.min(next.metalness, 0.06);
-        }
-
-        const materialName = next.name.toLowerCase();
-        const isCutoutFoliage =
-          (next.transparent && !!next.map) ||
-          /leaf|leaves|flower|flowers|grass|bush|plant|pine/.test(materialName);
-        if (isCutoutFoliage) {
-          next.alphaTest = Math.max(next.alphaTest, 0.48);
-          next.transparent = false;
-          next.side = DoubleSide;
-          next.roughness = Math.max(next.roughness, 0.82);
-          next.emissiveIntensity = 0;
-        }
-        next.needsUpdate = true;
-      }
-      return next;
-    });
-    child.material = Array.isArray(child.material) ? styled : styled[0];
-  });
 }
 
 function applyMeshTweaks(root: Group, tweaks: ImportedMeshTweak[]): void {

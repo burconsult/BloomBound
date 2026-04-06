@@ -32,5 +32,7 @@ Third-party 3D model pilots currently bundled in the project:
   Source: https://poly.pizza/m/54jZKTAt5p
 - Review Garden scenery candidate: `Rock` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/R2UjZAX3By
+- Review Garden scenery candidate: `Windmill` by Poly by Google via Poly Pizza, Creative Commons Attribution  
+  Source: https://poly.pizza/m/ctIRaIM3zXu
 
 These imported assets are being evaluated against the procedural baseline in the Review Garden before any broader rollout into the main valley cast or scenery kit.

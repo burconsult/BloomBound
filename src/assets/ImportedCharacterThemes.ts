@@ -166,6 +166,23 @@ export const HOODED_ADVENTURER_TWEAKS: ImportedMeshTweak[] = [
   { match: 'Hooded_Adventurer_Arrow', visible: false },
 ];
 
+export function createPlayerImportedTheme(
+  accent: string,
+): ImportedCharacterTheme {
+  return createTheme({
+    skin: '#f3dfca',
+    primary: '#f3e6cb',
+    secondary: '#c7d6be',
+    accent,
+    metal: '#d8c8aa',
+    trim: '#fff8eb',
+    hair: '#7d684f',
+    boots: '#705847',
+    neutral: '#8f8578',
+    eyes: '#39423a',
+  });
+}
+
 function createTheme(
   palette: Record<ImportedMaterialRole, string>,
 ): ImportedCharacterTheme {
