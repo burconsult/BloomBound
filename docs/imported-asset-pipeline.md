@@ -1,0 +1,331 @@
+# Imported Asset Pipeline
+
+This document records the exact process used to source, normalize, theme, review, and credit imported Poly Pizza / Quaternius assets for Bloombound.
+
+The current policy is:
+
+- the playable valley remains procedural-first
+- imported assets are staged in the `Review Garden` first
+- only promoted assets should move from review into live regions
+- `GLB` is the preferred runtime format
+
+## Why `GLB`, Not `FBX`
+
+Use `GLB` for this project.
+
+- Three.js has first-class `GLTFLoader` support for `.glb` and `.gltf`
+- animations, materials, and meshes arrive in one file
+- runtime handling is simpler than `FBX`
+- file naming and review flow are more reproducible
+
+`FBX` can work, but it adds loader variance and is not the preferred path here.
+
+## Current Runtime Path
+
+Imported review assets currently enter the project through:
+
+- [ImportedPlayerAvatar.ts](/Users/john/Developer/Bloombound/src/assets/ImportedPlayerAvatar.ts)
+- [ImportedReviewFigure.ts](/Users/john/Developer/Bloombound/src/assets/ImportedReviewFigure.ts)
+- [ImportedFigureUtils.ts](/Users/john/Developer/Bloombound/src/assets/ImportedFigureUtils.ts)
+- [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts)
+- [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts)
+
+Supporting docs live in:
+
+- [credits.md](/Users/john/Developer/Bloombound/docs/credits.md)
+- [review-guide.md](/Users/john/Developer/Bloombound/docs/review-guide.md)
+
+## Selection Rules
+
+When searching Poly Pizza, prefer assets that satisfy most of these:
+
+1. same creator family when possible, to keep the style coherent
+2. `CC0` first, `CC-BY` only if the fit is exceptional
+3. `GLB` available
+4. readable at gameplay camera distance
+5. low-poly silhouette with clean large shapes
+6. no hyper-detailed textures
+7. for characters: embedded animation clips
+8. for scenery: strong silhouette before color tweaks
+
+For Bloombound, the current best source family is Quaternius:
+
+- character families from the animated men/women and adventurer-style packs
+- environment pieces from the Stylized Nature MegaKit
+
+## Search Workflow
+
+### 1. Find candidates
+
+Use either web search or the Poly Pizza catalog directly.
+
+Useful search patterns:
+
+- `site:poly.pizza Quaternius "Farmer" Poly Pizza`
+- `site:poly.pizza Quaternius "Hooded Adventurer" Poly Pizza`
+- `site:poly.pizza Quaternius "Twisted Tree" Poly Pizza`
+- `site:poly.pizza Quaternius "Rock Medium" Poly Pizza`
+
+For broader bundle discovery, the Quaternius profile page is also useful:
+
+- [Quaternius profile](https://poly.pizza/u/Quaternius)
+
+### 2. Confirm page metadata
+
+Each candidate should be checked for:
+
+- title
+- license
+- whether it is animated
+- source creator
+
+The model page HTML contains this data in the embedded server state.
+
+## Download Workflow
+
+### 1. Resolve the direct `.glb`
+
+Poly Pizza model pages expose the static resource URL in page HTML or page metadata.
+
+Example shell pattern:
+
+```bash
+curl -Ls "https://poly.pizza/m/7PDBpElkQr" | rg -o 'https://static\.poly\.pizza/[a-z0-9\-]+\.glb' -m 1
+```
+
+### 2. Save with project naming
+
+Always rename downloads into a stable review-friendly filename under `public/models/`.
+
+Examples:
+
+```bash
+curl -L "https://static.poly.pizza/229336e6-4632-4bc7-af2e-ec1f3c8245f7.glb" -o public/models/review-tree-twisted.glb
+curl -L "https://static.poly.pizza/e6019b9f-aed0-400c-8df4-ce5b648e9b82.glb" -o public/models/review-man-long-sleeves.glb
+```
+
+Use prefixes that describe review purpose:
+
+- `review-` for review-garden candidates
+- later, if promoted, rename to a production-facing path
+
+## Inspection Workflow
+
+Before wiring an asset into the game, inspect:
+
+- material names
+- animation clip names
+- rough file size
+
+Example local inspection approach:
+
+```bash
+node <<'EOF'
+const fs = require('fs');
+const data = fs.readFileSync('public/models/review-man-long-sleeves.glb');
+const jsonLength = data.readUInt32LE(12);
+const jsonText = data.toString('utf8', 20, 20 + jsonLength);
+const gltf = JSON.parse(jsonText);
+console.log((gltf.materials || []).map((m) => m.name));
+console.log((gltf.animations || []).map((a) => a.name));
+EOF
+```
+
+## Character Animation Families
+
+There are currently two useful Quaternius animation families in the repo.
+
+### Family A: adventurer-style clips
+
+Used by the current player pilot and most of the first review batch.
+
+Typical clips:
+
+- `Idle`
+- `Walk`
+- `Run`
+
+This is the easiest family to reuse with the current imported-player logic.
+
+### Family B: animated men/women pack
+
+Used by the new Mira/Sable review candidates.
+
+Typical clips:
+
+- `HumanArmature|Man_Idle`
+- `HumanArmature|Man_Walk`
+- `HumanArmature|Man_Run`
+- `HumanArmature|Female_Idle`
+- `HumanArmature|Female_Walk`
+- `HumanArmature|Female_Run`
+
+These are not drop-in string matches for the current player, but they are still easy to reuse.
+
+What changes if promoted:
+
+- keep the same movement state machine
+- add a clip-name map for `idle`, `walk`, and `run`
+- continue using `AnimationMixer`
+
+No new animation architecture is required.
+
+## Normalization Rules
+
+All imported review assets go through the same normalization layer in [ImportedFigureUtils.ts](/Users/john/Developer/Bloombound/src/assets/ImportedFigureUtils.ts).
+
+Current normalization behavior:
+
+- remove known helper junk like `NurbsPath*` and `NurbsCurve*`
+- compute bounds
+- scale to a target height
+- center in X/Z
+- drop to ground level
+- store `userData.baseScale`
+
+This is why review assets can be swapped by data in the catalog without rewriting scene code.
+
+## Character Theming Rules
+
+Imported characters should not be dropped into the review garden raw unless the source already matches Bloombound perfectly.
+
+Current theming path:
+
+- map source material names to semantic roles in [ImportedCharacterThemes.ts](/Users/john/Developer/Bloombound/src/assets/ImportedCharacterThemes.ts)
+- apply a role palette in `applyImportedTheme()` inside [ImportedReviewFigure.ts](/Users/john/Developer/Bloombound/src/assets/ImportedReviewFigure.ts)
+
+Material-role examples:
+
+- `Skin` -> `skin`
+- `Hair` -> `hair`
+- `Eyes` or `Eye` -> `eyes`
+- `Dress` or `Shirt` -> `primary`
+- `Pants` -> `secondary`
+- `Shoes` -> `boots`
+
+If a new character family has different material names, add a new role map first.
+
+## Scenery Rules
+
+Environment assets use the same loader path, but with different review criteria:
+
+- no animation clips expected
+- silhouettes matter more than material variety
+- large assets must be treated carefully because file sizes jump fast
+
+Current review-garden environment lane includes:
+
+- Twisted Tree
+- Pine
+- Rock Medium
+- Rock Path Square Wide
+- Plant Big
+- Plant
+
+Important note:
+
+- trees are much heavier than the character candidates
+- large environment imports should remain review-only until a clear lazy-load or optimization plan exists
+
+## Wiring Assets Into The Review Garden
+
+### 1. Add metadata to the catalog
+
+Edit [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts).
+
+Character candidates belong in:
+
+- `REVIEW_GARDEN_CHARACTER_DISPLAYS`
+
+Scenery candidates belong in:
+
+- `REVIEW_GARDEN_SCENERY_DISPLAYS`
+
+Each entry should include:
+
+- `id`
+- `title`
+- `subtitle`
+- `notes`
+- `position`
+- `rotation`
+- `accent`
+- `reviewModel`
+
+Scenery entries also define:
+
+- `displayLift`
+- `colliderRadius`
+- optional `plinthScale`
+
+### 2. Let the scene factory mount them
+
+[SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts) reads both arrays and creates:
+
+- plinths
+- imported asset groups
+- placards
+- colliders
+- inspection interactables
+
+### 3. Keep credits current
+
+Every imported candidate must be added to:
+
+- [credits.md](/Users/john/Developer/Bloombound/docs/credits.md)
+
+## Promotion Rules
+
+An imported review asset should only move into the playable valley if it passes all of these:
+
+1. stylistic fit with Bloombound from normal camera distance
+2. no broken bounds, helper junk, or orientation issues
+3. acceptable size for its role
+4. no material glitches under the current lighting
+5. no collision/layout problems in the review garden
+
+Promotion guidance:
+
+- characters: safe first, because they are smaller and animated
+- path stones / medium rocks: next safest
+- small plants: possible if density stays controlled
+- large trees: only with a conscious load-budget decision
+
+## Current Curated Candidate Sets
+
+### Character shortlist
+
+- [Farmer](https://poly.pizza/m/7pn3R6hPvE)
+- [Adventurer F](https://poly.pizza/m/ZwF0K7WBmu)
+- [Hooded Adventurer](https://poly.pizza/m/y9KWOVG21R)
+- [Worker](https://poly.pizza/m/Yg2bQZO6Hj)
+- [Animated Woman (2022)](https://poly.pizza/m/nIItLV9nxS)
+- [Adventurer](https://poly.pizza/m/5EGWBMpuXq)
+- [Woman in Dress](https://poly.pizza/m/zMyPlQXBzq)
+- [Man in Long Sleeves](https://poly.pizza/m/DLptRuewTn)
+
+### Environment shortlist
+
+- [Twisted Tree](https://poly.pizza/m/7PDBpElkQr)
+- [Pine](https://poly.pizza/m/Zt62gceKXZ)
+- [Rock Medium](https://poly.pizza/m/s1OJ3bBzqc)
+- [Rock Path Square Wide](https://poly.pizza/m/8wDmuvrSya)
+- [Plant Big](https://poly.pizza/m/MbhbP7JrTI)
+- [Plant](https://poly.pizza/m/NrJN7UcglF)
+
+## Validation
+
+After adding or changing imported review assets, always run:
+
+```bash
+npm run build
+```
+
+Then manually review:
+
+1. normal launch
+2. `Review Garden`
+3. placard copy
+4. asset scale
+5. lore fit
+6. obvious material or orientation issues

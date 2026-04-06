@@ -88,3 +88,29 @@
 - Preserved existing lore-specific NPC identities while moving them onto one shared chibi-fairy body grammar
 - Kept AI-generated audio limited to short UI narration notes, with the rest of the visual pipeline remaining fully procedural
 - Chose the GLB download over FBX for the player pilot because it is the better web/runtime format for Three.js and exposes embedded animation clips cleanly
+
+## 2026-04-06
+
+- Tooling: Codex in the local workspace, Poly Pizza web research, Three.js local import path
+- Direction change:
+  - kept the playable valley procedural-first
+  - expanded the imported-model review lane inside the Review Garden
+  - standardized on Quaternius as the primary imported-candidate source family for both character and scenery evaluation
+
+### Scope Completed
+
+- Added more imported Quaternius character candidates for Mira and Sable review
+- Added a north scenery lane in the Review Garden for imported tree, rock, path, and plant candidates
+- Built a typed review catalog for imported characters and scenery
+- Documented the full sourcing and review workflow in `docs/imported-asset-pipeline.md`
+- Updated credits and review guidance for the expanded imported-candidate batch
+
+### Manual Judgement / Non-Generated Decisions
+
+- Chose to keep imported assets in the Review Garden first instead of immediately promoting them into live regions
+- Preferred Quaternius CC0 assets over mixed-source alternatives because style consistency matters more than maximum variety at this stage
+- Treated large tree assets as review-only until there is a clear load-budget decision for live regions
+- Recognized two reusable Quaternius animation families:
+  - adventurer-style `Idle/Walk/Run`
+  - animated men/women `Man_*` and `Female_*`
+- Chose GLB over FBX again for all review imports because the runtime integration is cleaner and animation handling remains simpler

@@ -49,7 +49,8 @@ import { createTerrainBreakup, createTerrainBreakupPatch } from './regions/terra
 import type { RegionBundle, SceneRuntime } from './regions/types';
 import {
   REVIEW_GARDEN_CHARACTER_DISPLAYS,
-  type ReviewGardenDisplaySpec,
+  REVIEW_GARDEN_SCENERY_DISPLAYS,
+  type ReviewGardenInspectableDisplaySpec,
 } from './review/catalog';
 import { createReviewPlacard } from './review/createReviewPlacard';
 
@@ -240,6 +241,7 @@ function createReviewGardenRuntime(
     (delta: number, elapsed: number, camera: PerspectiveCamera) => void
   > = [];
   const characterDisplays = REVIEW_GARDEN_CHARACTER_DISPLAYS;
+  const sceneryDisplays = REVIEW_GARDEN_SCENERY_DISPLAYS;
   const visuals: Array<ReturnType<typeof createGardenerCharacter>> = [];
   const importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>> = [];
   createValleyBackdrop(scene, tickers);
@@ -306,12 +308,21 @@ function createReviewGardenRuntime(
     '#ffe49c',
     2.15,
   );
+  const sceneryPath = createWindingPath(
+    scene,
+    sceneryDisplays.map((display) => [display.position[0], display.position[2]] as [number, number]),
+    '#648459',
+    '#bde9c9',
+    2.35,
+  );
 
   const reviewDecorMaterials = [
     ...reviewPath.pathMaterials,
     ...reviewPath.trimMaterials,
     ...ringPath.pathMaterials,
     ...ringPath.trimMaterials,
+    ...sceneryPath.pathMaterials,
+    ...sceneryPath.trimMaterials,
   ];
 
   for (const tree of [
@@ -389,6 +400,67 @@ function createReviewGardenRuntime(
     );
     placard.group.position.copy(
       displayPosition.clone().sub(placardDirection.multiplyScalar(1.48)),
+    );
+    placard.group.rotation.y = Math.atan2(
+      displayPosition.x - placard.group.position.x,
+      displayPosition.z - placard.group.position.z,
+    );
+    scene.add(placard.group);
+    interactables.push(
+      createReviewDisplayInteractable(
+        display,
+        placard.group,
+        placard.focusTarget,
+      ),
+    );
+  }
+
+  for (const display of sceneryDisplays) {
+    const displayPosition = new Vector3().fromArray(display.position);
+    const plinth = createReviewDisplayPlinth(display.accent);
+    if (display.plinthScale) {
+      plinth.scale.set(
+        display.plinthScale[0],
+        display.plinthScale[1],
+        display.plinthScale[2],
+      );
+    }
+    plinth.position.copy(displayPosition);
+    scene.add(plinth);
+
+    const imported = createImportedReviewFigure({
+      ...display.reviewModel,
+      bobAmplitude: 0,
+      bobSpeed: 0,
+    });
+    imported.group.position.set(
+      display.position[0],
+      display.displayLift,
+      display.position[2],
+    );
+    scene.add(imported.group);
+    importedDisplays.push(imported);
+
+    pushCircleCollider(
+      colliders,
+      display.position[0],
+      display.position[2],
+      display.colliderRadius,
+    );
+
+    const placardDirection = displayPosition.clone().setY(0);
+    if (placardDirection.lengthSq() === 0) {
+      placardDirection.set(0, 0, 1);
+    } else {
+      placardDirection.normalize();
+    }
+    const placard = createReviewPlacard(
+      display.title,
+      display.subtitle,
+      display.accent,
+    );
+    placard.group.position.copy(
+      displayPosition.clone().sub(placardDirection.multiplyScalar(1.7)),
     );
     placard.group.rotation.y = Math.atan2(
       displayPosition.x - placard.group.position.x,
@@ -541,7 +613,7 @@ function createReviewDisplayPlinth(accentColor: string): Group {
 }
 
 function createReviewDisplayInteractable(
-  display: ReviewGardenDisplaySpec,
+  display: ReviewGardenInspectableDisplaySpec,
   placard: Group,
   focusOffset: Vector3,
 ): Interactable {

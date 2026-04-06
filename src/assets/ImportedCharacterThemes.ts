@@ -52,6 +52,16 @@ export const QUATERNIUS_ANIMATED_HUMAN_ROLES: Record<string, ImportedMaterialRol
   Metal_Dark: 'metal',
 };
 
+export const QUATERNIUS_CASUAL_HUMAN_ROLES: Record<string, ImportedMaterialRole> = {
+  Shirt: 'primary',
+  Dress: 'primary',
+  Pants: 'secondary',
+  Shoes: 'boots',
+  Eyes: 'eyes',
+  Skin: 'skin',
+  Hair: 'hair',
+};
+
 export const ROLE_THEMES = {
   ferrin: createTheme({
     skin: '#e9d9c3',
@@ -113,6 +123,18 @@ export const ROLE_THEMES = {
     neutral: '#8d7c72',
     eyes: '#3f3032',
   }),
+  mira: createTheme({
+    skin: '#f1deca',
+    primary: '#6f83aa',
+    secondary: '#bfd3ee',
+    accent: '#94ddff',
+    metal: '#c9cfdb',
+    trim: '#eef7ff',
+    hair: '#6b6679',
+    boots: '#5d6275',
+    neutral: '#868da0',
+    eyes: '#334254',
+  }),
   rowan: createTheme({
     skin: '#ead8c4',
     primary: '#8d7967',
@@ -124,6 +146,18 @@ export const ROLE_THEMES = {
     boots: '#57493e',
     neutral: '#7e7468',
     eyes: '#372d27',
+  }),
+  sable: createTheme({
+    skin: '#efdcc1',
+    primary: '#8a7b6a',
+    secondary: '#d5c7af',
+    accent: '#ffe38d',
+    metal: '#cdc7bb',
+    trim: '#fff1d3',
+    hair: '#544945',
+    boots: '#584a42',
+    neutral: '#83786f',
+    eyes: '#3b322e',
   }),
 } as const;
 

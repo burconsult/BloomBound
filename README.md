@@ -19,7 +19,7 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 - Renderer-level postprocessing for bloom, contrast, saturation, and vignette tuning
 - `@pmndrs/vanilla` atmosphere helpers for volumetric cloud layers, portal sparkles, and portal-surface vistas
 - Procedural-first art pipeline with typed recipes for characters, animals, props, landmarks, flora, and barriers, plus a bundled CC0 GLB pilot for the player avatar with procedural fallback
-- Two additional imported Poly Pizza NPC pilots in the Review Garden for style comparison before broader cast changes
+- Review Garden import lane with curated Quaternius character and scenery candidates for side-by-side evaluation before any broader rollout
 - Four compact playable regions:
   - Sunken Garden
   - Cinder Meadow
@@ -130,14 +130,15 @@ Suggested review path:
 1. Start in Heart Grove and confirm movement, mouse-look, and HUD updates.
 2. On a normal launch, confirm the optional intro can set the player name and color.
 3. Use `Open Review Garden` from the intro when you want to inspect player/NPC asset scale without the full valley layout.
-4. Restore one full region and verify it visibly changes from blighted to thriving.
-5. In Cinder Meadow, verify the fox cage is visible before completion and that two foxes actually run to the burrow when released.
-6. Gather a Bloom Charm and confirm the HUD counter updates and the collectible stays gone after reload.
-7. Watch the valley atmosphere brighten as more outer regions recover.
-8. Toggle `Voices` and `FX` in the HUD corner to compare ElevenLabs samples against the synth fallback.
-9. Use `Q` to pulse toward the next unfinished task.
-10. Complete all four regions and return to Heart Grove.
-11. Confirm the bloom arch unlocks only after the whole valley is thriving.
+4. In the Review Garden, inspect the Quaternius cast plinths first, then walk the north scenery lane for tree, rock, path, and plant candidates.
+5. Restore one full region and verify it visibly changes from blighted to thriving.
+6. In Cinder Meadow, verify the fox cage is visible before completion and that two foxes actually run to the burrow when released.
+7. Gather a Bloom Charm and confirm the HUD counter updates and the collectible stays gone after reload.
+8. Watch the valley atmosphere brighten as more outer regions recover.
+9. Toggle `Voices` and `FX` in the HUD corner to compare ElevenLabs samples against the synth fallback.
+10. Use `Q` to pulse toward the next unfinished task.
+11. Complete all four regions and return to Heart Grove.
+12. Confirm the bloom arch unlocks only after the whole valley is thriving.
 
 There is also a short checklist in [docs/review-guide.md](/Users/john/Developer/Bloombound/docs/review-guide.md).
 
@@ -146,6 +147,8 @@ Story canon and future narrative hooks are tracked in [docs/lore-book.md](/Users
 Procedural art rules and reference targets are tracked in [docs/procedural-style-bible.md](/Users/john/Developer/Bloombound/docs/procedural-style-bible.md) and [docs/procedural-reference-sheets.md](/Users/john/Developer/Bloombound/docs/procedural-reference-sheets.md).
 
 Imported model attribution is tracked in [docs/credits.md](/Users/john/Developer/Bloombound/docs/credits.md).
+
+The full import and review workflow for Poly Pizza / Quaternius candidates is documented in [docs/imported-asset-pipeline.md](/Users/john/Developer/Bloombound/docs/imported-asset-pipeline.md).
 
 ## Portal Notes
 

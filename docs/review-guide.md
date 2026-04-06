@@ -52,13 +52,18 @@ From the intro screen, open `Review Garden` instead of `Enter Grove`.
    - Walk the plinth ring and confirm each imported character reads cleanly at gameplay distance.
    - Press `E` at each placard and read the fit notes.
    - Compare the imported figures against the live player and the procedural fallback silhouette.
+   - Pay special attention to the two secondary Quaternius pack candidates for Mira and Sable and whether their softer civilian shapes fit the valley better than the heavier adventurer set.
 2. Cohesion checks
    - Check whether the imported family feels consistent with Bloombound's pastel/kawaii tone.
    - Check whether recoloring and material treatment are enough, or whether the source model still feels too foreign.
    - Pay attention to hands, heads, clothing volume, and idle motion from a normal gameplay camera rather than from very close up.
-3. Shared prop checks
+3. Imported scenery lane
+   - Walk the north lane and inspect the Quaternius tree, rock, path, and plant candidates.
+   - Confirm the tree assets feel stylistically right before considering them for the playable valley.
+   - Notice the scale jump and file-size jump between characters and large trees. Those are deliberate review points, not hidden constraints.
+4. Shared prop checks
    - Inspect the fox station, bloom arch, beacon, lantern, and charm props in the same space.
-   - Confirm the imported characters do not visually overpower the procedural landmarks.
+   - Confirm the imported characters and scenery do not visually overpower the procedural landmarks.
 
 ## Portal Pass
 

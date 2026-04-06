@@ -143,7 +143,7 @@ export class Game {
     this.syncAudioWorldState();
     this.hud.setPortalMessage(
       this.worldMode === 'review'
-        ? 'Review Garden: inspect imported cast candidates, compare them against the procedural baseline, and read the placards for fit notes.'
+        ? 'Review Garden: inspect imported cast and scenery candidates, compare them against the procedural baseline, and read the placards for fit notes.'
         : this.portal.getGreeting(),
     );
     this.hud.setMuted(this.audio.muted);
@@ -500,7 +500,7 @@ export class Game {
 
   private getAmbientPrompt(): string {
     if (this.worldMode === 'review') {
-      return 'Review Garden: walk the plinth ring, inspect the placards, and compare cast families for scale, lore fit, and silhouette.';
+      return 'Review Garden: walk the plinth ring and scenery lane, inspect the placards, and compare candidate fit, scale, and style.';
     }
 
     if (this.activeRegionId === 'heart_grove') {
