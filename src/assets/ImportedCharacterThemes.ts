@@ -160,6 +160,26 @@ export const REVIEW_GOLD_ROCK_ROLES: Record<string, ImportedMaterialRole> = {
   Gold: 'accent',
 };
 
+export const REVIEW_AUTUMN_TREE_ROLES: Record<string, ImportedMaterialRole> = {
+  Wood: 'secondary',
+  Orange: 'primary',
+  LightOrange: 'trim',
+};
+
+export const REVIEW_OAK_TREE_ROLES: Record<string, ImportedMaterialRole> = {
+  FOLHAS: 'primary',
+  rocks: 'secondary',
+  TRONCO: 'secondary',
+  ground: 'trim',
+  mound: 'trim',
+  dark_green: 'accent',
+  BASE: 'neutral',
+};
+
+export const REVIEW_BIRD_ROLES: Record<string, ImportedMaterialRole> = {
+  lambert2SG: 'primary',
+};
+
 export const ROLE_THEMES = {
   ferrin: createTheme({
     skin: '#e9d9c3',

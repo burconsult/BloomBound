@@ -44,6 +44,7 @@ interface ImportedReviewFigureOptions {
   minimumRenderableMeshes?: number;
   ambientClipMatchers?: string[];
   interactionClipMatchers?: string[];
+  motionMode?: 'none' | 'hover' | 'glide';
   fallback?: Group;
 }
 
@@ -192,6 +193,18 @@ export function createImportedReviewFigure(
         basePositionY +
         Math.sin(elapsed * (options.bobSpeed ?? 1.5)) *
           (options.bobAmplitude ?? 0.018);
+      if (options.motionMode === 'hover') {
+        importedRoot.position.y += Math.sin(elapsed * 6.2) * 0.06;
+        importedRoot.rotation.z = Math.sin(elapsed * 4.2) * 0.16;
+        importedRoot.rotation.x = Math.sin(elapsed * 3.6) * 0.06;
+      } else if (options.motionMode === 'glide') {
+        importedRoot.position.y += Math.sin(elapsed * 2.4) * 0.03;
+        importedRoot.rotation.z = Math.sin(elapsed * 1.8) * 0.06;
+        importedRoot.rotation.x = Math.sin(elapsed * 1.2) * 0.03;
+      } else {
+        importedRoot.rotation.z = 0;
+        importedRoot.rotation.x = 0;
+      }
     },
   };
 

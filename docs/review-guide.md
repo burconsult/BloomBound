@@ -51,7 +51,7 @@ From the intro screen, open `Review Garden` instead of `Enter Grove`.
 1. Imported cast candidates
    - Walk the floor-level character ring and confirm each imported character reads cleanly at gameplay distance.
    - Press `E` on the characters themselves and confirm they now deliver a short line and perform a fitting motion instead of staying completely static.
-   - Press `E` at each placard and read the fit notes.
+   - Press `E` at each character placard and read the fit notes.
    - Compare the imported figures against the live player and the procedural fallback silhouette.
    - Pay special attention to the two secondary Quaternius pack candidates for Mira and Sable and whether their softer civilian shapes fit the valley better than the heavier adventurer set.
 2. Cohesion checks
@@ -59,9 +59,11 @@ From the intro screen, open `Review Garden` instead of `Enter Grove`.
    - Check whether recoloring and material treatment are enough, or whether the source model still feels too foreign.
    - Pay attention to hands, heads, clothing volume, and idle motion from a normal gameplay camera rather than from very close up.
 3. Imported scenery lane
-   - Walk the north and east lanes and inspect the curated house, pine cluster, broadleaf tree cluster, wheelbarrow, hut, farm plot, cobblestone path sample, grass, flowers, fountain, RTS rocks, gold-rock variation, mountain, windmill, fox, stag, deer, wolf, and shiba candidates.
-   - Use `E` on the house and windmill themselves to toggle the broken-versus-repaired preview.
+   - Walk the north and east lanes and inspect the curated house, pine cluster, broadleaf tree cluster, wheelbarrow, hut, farm plot, cobblestone path sample, grass, flowers, fountain, autumn tree, oak tree, RTS rocks, gold-rock variation, mountain, windmill, hummingbird, crow, fox, stag, deer, wolf, and shiba candidates.
+   - Use `E` directly on scenery assets to inspect them. Scenery placards are intentionally removed now so the lane reads more like a real asset yard.
+   - Use `E` on the house, fountain, and windmill themselves to toggle the broken-versus-repaired preview.
    - Use `E` on the fox, stag, deer, wolf, and shiba to trigger their movement clips and judge whether imported fauna is worth the added size.
+   - Check the hummingbird and crow as bird-mission candidates even though they currently rely on lightweight hover/glide motion rather than imported animation clips.
    - Check the winding cobblestone path sample specifically and decide whether imported path dressing is good enough to layer over the procedural route system in the live valley.
    - Confirm the recolored scenery pieces still feel coherent without relying on source textures.
    - Pay attention to which imports feel worth their file size and which ones still lose to the procedural kit despite looking good in a clean showroom.

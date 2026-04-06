@@ -29,7 +29,7 @@ import type { RegionStage } from '../world/types';
 
 const PLAYER_MODEL_URL = '/models/review-adventurer.glb';
 const TARGET_HEIGHT = 1.62;
-const MODEL_FORWARD_ROTATION = 0;
+const MODEL_FORWARD_ROTATION = Math.PI;
 const PLAYER_VISUAL_BASE_Y = -1.08;
 
 const loader = new GLTFLoader();

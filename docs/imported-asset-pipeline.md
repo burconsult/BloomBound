@@ -8,6 +8,7 @@ The current policy is:
 - imported assets are staged in the `Review Garden` first
 - only promoted assets should move from review into live regions
 - `GLB` is the preferred runtime format
+- live-world atmosphere upgrades such as sea, shore, and island framing remain procedural even when imported scenery candidates are under review
 
 ## Why `GLB`, Not `FBX`
 
@@ -235,6 +236,8 @@ Current review-garden environment lane includes:
 - Grass
 - Flowers
 - Fountain
+- Autumn Tree
+- Oak Tree
 - Mountain
 - Windmill
 
@@ -349,12 +352,16 @@ Based on the current playable valley, the best replacement order is:
 - [Grass](https://poly.pizza/m/iw6l7gqcdQ)
 - [Flowers](https://poly.pizza/m/RP8p3h7JHJ)
 - [Fountain](https://poly.pizza/m/WHc7dwttlk)
+- [Autumn Tree](https://poly.pizza/m/2lRubrT6Na)
+- [Oak Tree](https://poly.pizza/m/56cDueZB7TR)
 - [Mountain](https://poly.pizza/m/7HYR2s9JVi)
 - [Windmill](https://poly.pizza/m/WUbU1Nct2W)
 
 ### Animal shortlist
 
 - [Fox](https://poly.pizza/m/Bc97C66HKi)
+- [Hummingbird](https://poly.pizza/m/1HreVSktbPG)
+- [Crow](https://poly.pizza/m/1MIvWQ5Q3R9)
 - [Stag](https://poly.pizza/m/tQdzbZ1Cmw)
 - [Deer](https://poly.pizza/m/T6Cs7tmMHJ)
 - [Wolf](https://poly.pizza/m/P1gU3Qkr9r)

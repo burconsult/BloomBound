@@ -101,6 +101,7 @@ export function createSceneRuntime(
   const terrainBreakup = createTerrainBreakup(scene, world);
   const ambientScenery = createAmbientScenery(scene, world);
   const landforms = createLandformRig(scene, colliders);
+  const islandEdge = createIslandEdgeBackdrop(scene, tickers);
 
   const terrain = new Mesh(
     new PlaneGeometry(WORLD_HALF_EXTENT * 2.2, WORLD_HALF_EXTENT * 2.2),
@@ -216,6 +217,7 @@ export function createSceneRuntime(
     tick(delta, elapsed, camera) {
       terrainBreakup.tick(elapsed);
       landforms.tick(elapsed);
+      islandEdge.tick(elapsed);
       forestRig.tick(elapsed);
       ambientScenery.tick(delta, elapsed, camera);
       for (const tick of tickers) {
@@ -330,6 +332,9 @@ function createReviewGardenRuntime(
 
   for (const display of sceneryDisplays) {
     const displayPosition = new Vector3().fromArray(display.position);
+    const inspectAnchor = new Group();
+    inspectAnchor.position.copy(displayPosition);
+    scene.add(inspectAnchor);
     if (display.samplePlacements && display.samplePlacements.length > 0) {
       for (const sample of display.samplePlacements) {
         const imported = createImportedReviewFigure({
@@ -346,6 +351,13 @@ function createReviewGardenRuntime(
         scene.add(imported.group);
         importedDisplays.push(imported);
       }
+      interactables.push(
+        createReviewDisplayInteractable(
+          display,
+          inspectAnchor,
+          new Vector3(0, 0.32, 0),
+        ),
+      );
     } else {
       const imported = createImportedReviewFigure({
         ...display.reviewModel,
@@ -366,7 +378,11 @@ function createReviewGardenRuntime(
 
       if (display.interactionMode === 'repair') {
         const rig = createRepairPreviewRig(
-          display.id === 'review-scenery-house' ? 'house' : 'windmill',
+          display.id === 'review-scenery-house'
+            ? 'house'
+            : display.id === 'review-scenery-fountain-isa'
+              ? 'fountain'
+              : 'windmill',
           imported.group,
           display.accent,
           display.reviewModel.targetHeight,
@@ -379,6 +395,14 @@ function createReviewGardenRuntime(
         interactables.push(
           createReviewAnimatedSceneryInteractable(display, imported.group, imported),
         );
+      } else {
+        interactables.push(
+          createReviewDisplayInteractable(
+            display,
+            imported.group,
+            new Vector3(0, 1.05, 0),
+          ),
+        );
       }
     }
 
@@ -389,32 +413,6 @@ function createReviewGardenRuntime(
       display.colliderRadius,
     );
 
-    const placardDirection = displayPosition.clone().setY(0);
-    if (placardDirection.lengthSq() === 0) {
-      placardDirection.set(0, 0, 1);
-    } else {
-      placardDirection.normalize();
-    }
-    const placard = createReviewPlacard(
-      display.title,
-      display.subtitle,
-      display.accent,
-    );
-    placard.group.position.copy(
-      displayPosition.clone().sub(placardDirection.multiplyScalar(1.7)),
-    );
-    placard.group.rotation.y = Math.atan2(
-      displayPosition.x - placard.group.position.x,
-      displayPosition.z - placard.group.position.z,
-    );
-    scene.add(placard.group);
-    interactables.push(
-      createReviewDisplayInteractable(
-        display,
-        placard.group,
-        placard.focusTarget,
-      ),
-    );
   }
 
   const defaultSpawn = new Vector3(-0.5, 1.1, 11.8);
@@ -610,7 +608,7 @@ function createReviewRepairInteractable(
 }
 
 function createRepairPreviewRig(
-  kind: 'house' | 'windmill',
+  kind: 'house' | 'windmill' | 'fountain',
   importedGroup: Group,
   accentColor: string,
   targetHeight: number,
@@ -645,6 +643,8 @@ function createRepairPreviewRig(
 
   const smokePuffs: Mesh[] = [];
   const smokeAnchors: Array<{ baseY: number; spread: number; phase: number }> = [];
+  const bubblePuffs: Mesh[] = [];
+  const bubbleAnchors: Array<{ baseY: number; radius: number; phase: number }> = [];
   let restored = false;
   let initialized = false;
 
@@ -691,18 +691,62 @@ function createRepairPreviewRig(
       });
     }
   } else {
-    for (const [x, y, rot] of [
-      [0, targetHeight * 0.28, 0.42],
-      [0.1, targetHeight * 0.44, -0.38],
-    ]) {
-      const plank = new Mesh(
-        new BoxGeometry(targetHeight * 0.26, targetHeight * 0.05, targetHeight * 0.035),
-        boardMaterial,
-      );
-      plank.userData.reviewFx = true;
-      plank.position.set(x, y, targetHeight * 0.18);
-      plank.rotation.z = rot;
-      brokenBoards.add(plank);
+    if (kind === 'windmill') {
+      for (const [x, y, rot] of [
+        [0, targetHeight * 0.28, 0.42],
+        [0.1, targetHeight * 0.44, -0.38],
+      ]) {
+        const plank = new Mesh(
+          new BoxGeometry(targetHeight * 0.26, targetHeight * 0.05, targetHeight * 0.035),
+          boardMaterial,
+        );
+        plank.userData.reviewFx = true;
+        plank.position.set(x, y, targetHeight * 0.18);
+        plank.rotation.z = rot;
+        brokenBoards.add(plank);
+      }
+    } else {
+      for (const [x, z, scale] of [
+        [-0.12, 0.08, 0.9],
+        [0.14, -0.02, 0.84],
+        [0.04, -0.18, 0.72],
+      ]) {
+        const blight = new Mesh(
+          new SphereGeometry(targetHeight * 0.08 * scale, 10, 10),
+          new MeshStandardMaterial({
+            color: '#4f5d4f',
+            emissive: '#29362e',
+            emissiveIntensity: 0.08,
+            roughness: 0.92,
+          }),
+        );
+        blight.userData.reviewFx = true;
+        blight.position.set(x * targetHeight, targetHeight * 0.46, z * targetHeight);
+        brokenBoards.add(blight);
+      }
+
+      for (let index = 0; index < 7; index += 1) {
+        const bubble = new Mesh(
+          new SphereGeometry(targetHeight * 0.035, 10, 10),
+          new MeshStandardMaterial({
+            color: '#d7f4ff',
+            emissive: new Color(accentColor),
+            emissiveIntensity: 0.18,
+            roughness: 0.14,
+            transparent: true,
+            opacity: 0.7,
+          }),
+        );
+        bubble.userData.reviewFx = true;
+        bubble.visible = false;
+        effects.add(bubble);
+        bubblePuffs.push(bubble);
+        bubbleAnchors.push({
+          baseY: targetHeight * 0.34 + index * targetHeight * 0.018,
+          radius: targetHeight * (0.06 + (index % 3) * 0.018),
+          phase: index * 0.42,
+        });
+      }
     }
   }
 
@@ -741,6 +785,24 @@ function createRepairPreviewRig(
           const material = puff.material as MeshStandardMaterial;
           material.opacity = (1 - phase) * 0.44;
         });
+      } else if (kind === 'fountain') {
+        bubblePuffs.forEach((bubble, index) => {
+          bubble.visible = restored;
+          if (!restored) {
+            return;
+          }
+          const anchor = bubbleAnchors[index];
+          const phase = (elapsed * 0.58 + anchor.phase) % 1;
+          bubble.position.set(
+            Math.sin(elapsed * 1.8 + index) * anchor.radius,
+            anchor.baseY + phase * targetHeight * 0.44,
+            Math.cos(elapsed * 1.5 + index) * anchor.radius,
+          );
+          const scale = 0.44 + phase * 0.8;
+          bubble.scale.setScalar(scale);
+          const material = bubble.material as MeshStandardMaterial;
+          material.opacity = (1 - phase) * 0.64;
+        });
       }
     },
   };
@@ -769,13 +831,30 @@ function createRepairPreviewRig(
           material.roughness = material.userData.reviewBaseRoughness as number;
           material.metalness = material.userData.reviewBaseMetalness as number;
           material.emissive.set(baseColor);
-          material.emissiveIntensity = kind === 'house' ? 0.04 : 0.03;
+          material.emissiveIntensity = kind === 'house' ? 0.04 : kind === 'fountain' ? 0.05 : 0.03;
         } else {
-          material.color.copy(baseColor).multiplyScalar(kind === 'house' ? 0.62 : 0.58);
+          material.color.copy(baseColor).multiplyScalar(kind === 'house' ? 0.62 : kind === 'fountain' ? 0.54 : 0.58);
           material.roughness = Math.max(material.roughness, 0.9);
           material.metalness = Math.min(material.metalness, 0.04);
           material.emissive.set('#000000');
           material.emissiveIntensity = 0;
+        }
+
+        if (kind === 'fountain') {
+          const childName = child.name.toLowerCase();
+          if (childName.includes('water')) {
+            material.color.set(restored ? accentColor : '#5b676d');
+            material.emissive.set(restored ? accentColor : '#203038');
+            material.emissiveIntensity = restored ? 0.2 : 0.02;
+            material.roughness = restored ? 0.12 : 0.84;
+            material.metalness = restored ? 0.04 : 0;
+          } else if (childName.includes('leaves')) {
+            material.color.set(restored ? '#7da86e' : '#617060');
+            material.emissive.set(restored ? '#8bdca7' : '#000000');
+            material.emissiveIntensity = restored ? 0.05 : 0;
+          } else if (childName.includes('fountain')) {
+            material.color.set(restored ? '#b9a68e' : '#7c736a');
+          }
         }
         material.needsUpdate = true;
       }
@@ -3338,6 +3417,113 @@ function createValleyBackdrop(
   });
 
   return { cloudMaterials, driftingClouds };
+}
+
+function createIslandEdgeBackdrop(
+  scene: Scene,
+  tickers: Array<
+    (delta: number, elapsed: number, camera: PerspectiveCamera) => void
+  >,
+): { tick(elapsed: number): void } {
+  const waterMaterial = new MeshStandardMaterial({
+    color: '#6eb7d6',
+    emissive: new Color('#8fd7ee'),
+    emissiveIntensity: 0.08,
+    roughness: 0.18,
+    metalness: 0.08,
+    transparent: true,
+    opacity: 0.92,
+  });
+  const shallowsMaterial = new MeshStandardMaterial({
+    color: '#9fd4b7',
+    emissive: new Color('#a9ead7'),
+    emissiveIntensity: 0.04,
+    roughness: 0.42,
+    metalness: 0.02,
+    transparent: true,
+    opacity: 0.82,
+  });
+  const foamMaterial = new MeshStandardMaterial({
+    color: '#dff7ff',
+    emissive: new Color('#dff7ff'),
+    emissiveIntensity: 0.06,
+    roughness: 0.34,
+    metalness: 0.01,
+    transparent: true,
+    opacity: 0.48,
+  });
+
+  const water = new Mesh(
+    new CircleGeometry(WORLD_HALF_EXTENT * 1.9, 96),
+    waterMaterial,
+  );
+  water.rotation.x = -Math.PI / 2;
+  water.position.y = -1.45;
+  water.receiveShadow = true;
+  scene.add(water);
+
+  const shallows = new Mesh(
+    new CircleGeometry(WORLD_HALF_EXTENT * 1.48, 96),
+    shallowsMaterial,
+  );
+  shallows.rotation.x = -Math.PI / 2;
+  shallows.position.y = -0.72;
+  scene.add(shallows);
+
+  const foamRings: Mesh[] = [];
+  for (const radius of [WORLD_HALF_EXTENT * 1.28, WORLD_HALF_EXTENT * 1.58]) {
+    const foam = new Mesh(new CircleGeometry(radius, 84), foamMaterial.clone());
+    foam.rotation.x = -Math.PI / 2;
+    foam.position.y = radius > WORLD_HALF_EXTENT * 1.4 ? -1.28 : -0.98;
+    scene.add(foam);
+    foamRings.push(foam);
+  }
+
+  const farMountains = new Group();
+  const mountainPositions = [
+    [-70, -1.1, -18],
+    [-58, -1.05, 36],
+    [-12, -1.2, 68],
+    [34, -1.15, 66],
+    [68, -1.05, 12],
+    [61, -1.1, -44],
+    [8, -1.2, -70],
+    [-42, -1.1, -62],
+  ] as const;
+  for (const [x, y, z] of mountainPositions) {
+    const rise = createTerrainRise([11.5, 4.8, 9.2], '#53646d');
+    rise.position.set(x, y, z);
+    rise.userData.baseY = y;
+    rise.scale.y = 1 + Math.abs(z) * 0.004;
+    farMountains.add(rise);
+
+    const shoulder = createTerrainRise([7.4, 2.8, 6.2], '#6d7b84');
+    shoulder.position.set(x + 4.2, y - 0.2, z + 2.8);
+    shoulder.userData.baseY = y - 0.2;
+    farMountains.add(shoulder);
+  }
+  scene.add(farMountains);
+
+  tickers.push((_delta, elapsed) => {
+    waterMaterial.emissiveIntensity = 0.06 + Math.sin(elapsed * 0.34) * 0.015;
+    water.position.y = -1.45 + Math.sin(elapsed * 0.42) * 0.04;
+    shallows.position.y = -0.72 + Math.sin(elapsed * 0.46 + 0.8) * 0.03;
+    foamRings.forEach((ring, index) => {
+      const material = ring.material as MeshStandardMaterial;
+      material.opacity = 0.36 + Math.sin(elapsed * (0.58 + index * 0.1) + index) * 0.08;
+    });
+    farMountains.rotation.y = Math.sin(elapsed * 0.04) * 0.03;
+  });
+
+  return {
+    tick(elapsed) {
+      farMountains.children.forEach((child, index) => {
+        child.position.y =
+          ((child.userData.baseY as number | undefined) ?? child.position.y) +
+          Math.sin(elapsed * 0.18 + index * 0.5) * 0.06;
+      });
+    },
+  };
 }
 
 function createHeroWindmill(accentColor: string): {
