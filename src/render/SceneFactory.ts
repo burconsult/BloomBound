@@ -21,7 +21,6 @@ import {
 import { Cloud, Clouds } from '@pmndrs/vanilla/core/Cloud.js';
 import { Sparkles } from '@pmndrs/vanilla/core/Sparkles.js';
 import {
-  createBloomCharmProp,
   createBloomLanternProp,
   createPathBeaconProp,
 } from '../assets/PropFactory';
@@ -244,7 +243,7 @@ function createReviewGardenRuntime(
   const visuals: Array<ReturnType<typeof createGardenerCharacter>> = [];
   const importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>> = [];
   const sceneryEffects: Array<{ update(elapsed: number): void }> = [];
-  createValleyBackdrop(scene, tickers);
+  const REVIEW_GROUND_Y = 0.02;
 
   scene.background = new Color('#8ec8e8');
   lighting.sky.color.set('#c4efff');
@@ -267,69 +266,10 @@ function createReviewGardenRuntime(
   terrain.receiveShadow = true;
   scene.add(terrain);
 
-  const centralMeadow = createTerrainRise([11.5, 0.85, 10.2], '#7da368');
-  centralMeadow.position.set(0, -0.1, 0.6);
-  scene.add(centralMeadow);
-
-  for (const rise of [
-    { scale: [5.4, 0.72, 3.8] as [number, number, number], color: '#5b7b50', position: [-10.8, 0, 6.4] },
-    { scale: [4.8, 0.68, 3.4] as [number, number, number], color: '#5f7f53', position: [10.4, 0, 6.1] },
-    { scale: [4.2, 0.6, 3.2] as [number, number, number], color: '#58704d', position: [0, 0, -11.2] },
-  ]) {
-    const bank = createTerrainRise(rise.scale, rise.color);
-    bank.position.set(rise.position[0], rise.position[1] - 0.08, rise.position[2]);
-    scene.add(bank);
-  }
-
-  const reviewPath = createWindingPath(
-    scene,
-    [
-      [0, 8.8],
-      [0, 4.6],
-      [0, 1.2],
-      [0, -2.1],
-      [0, -6.4],
-    ],
-    '#5f7c52',
-    '#9fe6ff',
-    2.5,
-  );
-  const ringPath = createWindingPath(
-    scene,
-    [
-      [-11.2, -1.6],
-      [-7.1, -7.2],
-      [-1.8, -10.2],
-      [4, -9.2],
-      [9.4, -5.4],
-      [12.1, 0.8],
-    ],
-    '#617f55',
-    '#ffe49c',
-    2.15,
-  );
-  const sceneryPath = createWindingPath(
-    scene,
-    sceneryDisplays.map((display) => [display.position[0], display.position[2]] as [number, number]),
-    '#648459',
-    '#bde9c9',
-    2.35,
-  );
-
-  const reviewDecorMaterials = [
-    ...reviewPath.pathMaterials,
-    ...reviewPath.trimMaterials,
-    ...ringPath.pathMaterials,
-    ...ringPath.trimMaterials,
-    ...sceneryPath.pathMaterials,
-    ...sceneryPath.trimMaterials,
-  ];
+  const reviewDecorMaterials: MeshStandardMaterial[] = [];
 
   for (const display of characterDisplays) {
     const displayPosition = new Vector3().fromArray(display.position);
-    const plinth = createReviewDisplayPlinth(display.accent);
-    plinth.position.copy(displayPosition);
-    scene.add(plinth);
 
     const visual = createGardenerCharacter({
       accent: display.accent,
@@ -347,12 +287,12 @@ function createReviewGardenRuntime(
         bobSpeed: 1.35,
         fallback: visual.group,
       });
-      imported.group.position.set(display.position[0], 0.42, display.position[2]);
+      imported.group.position.set(display.position[0], REVIEW_GROUND_Y, display.position[2]);
       scene.add(imported.group);
       importedDisplays.push(imported);
       interactables.push(createReviewCharacterInteractable(display, imported.group, imported));
     } else {
-      visual.group.position.set(display.position[0], 0.42, display.position[2]);
+      visual.group.position.set(display.position[0], REVIEW_GROUND_Y, display.position[2]);
       visual.group.rotation.y = display.rotation;
       scene.add(visual.group);
       interactables.push(createReviewCharacterInteractable(display, visual.group));
@@ -390,17 +330,6 @@ function createReviewGardenRuntime(
 
   for (const display of sceneryDisplays) {
     const displayPosition = new Vector3().fromArray(display.position);
-    const plinth = createReviewDisplayPlinth(display.accent);
-    if (display.plinthScale) {
-      plinth.scale.set(
-        display.plinthScale[0],
-        display.plinthScale[1],
-        display.plinthScale[2],
-      );
-    }
-    plinth.position.copy(displayPosition);
-    scene.add(plinth);
-
     const imported = createImportedReviewFigure({
       ...display.reviewModel,
       bobAmplitude: 0,
@@ -408,11 +337,15 @@ function createReviewGardenRuntime(
     });
     imported.group.position.set(
       display.position[0],
-      display.displayLift,
+      REVIEW_GROUND_Y,
       display.position[2],
     );
     scene.add(imported.group);
     importedDisplays.push(imported);
+
+    if (display.adornment === 'wheelbarrow-load') {
+      imported.group.add(createReviewWheelbarrowAdornment(display.accent));
+    }
 
     if (display.interactionMode === 'repair') {
       const rig = createRepairPreviewRig(
@@ -466,43 +399,7 @@ function createReviewGardenRuntime(
     );
   }
 
-  const archPlinth = createReviewDisplayPlinth('#9fe6ff');
-  archPlinth.position.set(-8.7, 0, 5.8);
-  scene.add(archPlinth);
-  const reviewPortal = buildBloomArch('#9fe6ff');
-  reviewPortal.position.set(-8.7, 0.18, 5.8);
-  const reviewWindow = createPortalSurface('#9fe6ff');
-  reviewPortal.add(reviewWindow);
-  const reviewSparkles = new Sparkles({
-    count: 20,
-    scale: [2.4, 3.2, 2.4],
-    size: 5,
-    speed: 0.48,
-    opacity: 0.88,
-    color: '#b9f0ff',
-    noise: [1.2, 1.6, 1.2],
-  });
-  reviewSparkles.position.set(0, 1.72, 0);
-  reviewPortal.add(reviewSparkles);
-  scene.add(reviewPortal);
-  portalSurfaces.push(reviewWindow);
-  pushCircleCollider(colliders, -8.7, 5.8, 1.1);
-
-  const beaconPlinth = createReviewDisplayPlinth('#ffe29a');
-  beaconPlinth.position.set(0, 0, 9.9);
-  scene.add(beaconPlinth);
-  const beacon = createPathBeaconProp('#ffe29a');
-  beacon.group.position.set(-0.8, 0.18, 9.7);
-  scene.add(beacon.group);
-  const lantern = createBloomLanternProp('#bff2dc');
-  lantern.group.position.set(0.8, 0.42, 10.05);
-  scene.add(lantern.group);
-  const charm = createBloomCharmProp('#ffb8c7');
-  charm.group.position.set(0, 0.72, 9.55);
-  scene.add(charm.group);
-  pushCircleCollider(colliders, 0, 9.9, 0.95);
-
-  const defaultSpawn = new Vector3(0, 1.1, 8.4);
+  const defaultSpawn = new Vector3(-0.5, 1.1, 11.8);
   const portalSpawn = defaultSpawn.clone();
 
   return {
@@ -537,42 +434,42 @@ function createReviewGardenRuntime(
       sceneryEffects.forEach((effect) => {
         effect.update(elapsed);
       });
-      reviewPortal.rotation.y += 0.004;
-      reviewSparkles.update(elapsed);
-      beacon.seed.position.y =
-        (beacon.seed.userData.baseY as number) + Math.sin(elapsed * 1.6) * 0.06;
-      lantern.group.rotation.y += 0.008;
-      charm.group.rotation.y += 0.01;
-      charm.group.position.y = 0.72 + Math.sin(elapsed * 1.8) * 0.08;
     },
   };
 }
 
-function createReviewDisplayPlinth(accentColor: string): Group {
+function createReviewWheelbarrowAdornment(accentColor: string): Group {
   const group = new Group();
-  const stoneMaterial = new MeshStandardMaterial({
-    color: '#817060',
-    roughness: 0.88,
+  const crateMaterial = new MeshStandardMaterial({
+    color: '#8b6a4e',
+    roughness: 0.84,
   });
-  const trimMaterial = new MeshStandardMaterial({
-    color: '#f8edd4',
+  const blossomMaterial = new MeshStandardMaterial({
+    color: '#f7d6e6',
     emissive: new Color(accentColor),
-    emissiveIntensity: 0.18,
-    roughness: 0.24,
+    emissiveIntensity: 0.04,
+    roughness: 0.52,
+  });
+  const ribbonMaterial = new MeshStandardMaterial({
+    color: '#8fc8ff',
+    roughness: 0.42,
   });
 
-  const base = new Mesh(new CylinderGeometry(0.98, 1.12, 0.32, 18), stoneMaterial);
-  base.position.y = 0.16;
-  group.add(base);
+  const crate = new Mesh(new BoxGeometry(0.42, 0.2, 0.34), crateMaterial);
+  crate.position.set(-0.03, 0.18, -0.02);
+  group.add(crate);
 
-  const top = new Mesh(new CylinderGeometry(0.86, 0.94, 0.16, 18), stoneMaterial.clone());
-  top.position.y = 0.38;
-  group.add(top);
+  const sack = new Mesh(new SphereGeometry(0.11, 10, 10), blossomMaterial);
+  sack.position.set(0.12, 0.25, 0.04);
+  sack.scale.set(1, 0.82, 1.08);
+  group.add(sack);
 
-  const ring = new Mesh(new TorusGeometry(0.72, 0.04, 8, 28), trimMaterial);
-  ring.rotation.x = Math.PI / 2;
-  ring.position.y = 0.49;
-  group.add(ring);
+  const ribbon = new Mesh(new BoxGeometry(0.26, 0.04, 0.1), ribbonMaterial);
+  ribbon.position.set(0.06, 0.33, 0.01);
+  ribbon.rotation.z = -0.22;
+  group.add(ribbon);
+
+  group.position.set(0.02, 0.1, 0.02);
 
   applyShadowPolicy(group);
   return group;
@@ -730,8 +627,6 @@ function createRepairPreviewRig(
 
   const smokePuffs: Mesh[] = [];
   const smokeAnchors: Array<{ baseY: number; spread: number; phase: number }> = [];
-  let rotor: Group | null = null;
-  let rotorCover: Mesh | null = null;
   let restored = false;
   let initialized = false;
 
@@ -778,66 +673,6 @@ function createRepairPreviewRig(
       });
     }
   } else {
-    rotorCover = new Mesh(
-      new CircleGeometry(targetHeight * 0.28, 28),
-      new MeshStandardMaterial({
-        color: '#8b6f56',
-        roughness: 0.84,
-      }),
-    );
-    rotorCover.userData.reviewFx = true;
-    rotorCover.position.set(0, targetHeight * 0.56, targetHeight * 0.18);
-    effects.add(rotorCover);
-
-    rotor = new Group();
-    rotor.userData.reviewFx = true;
-    const hub = new Mesh(
-      new CylinderGeometry(targetHeight * 0.05, targetHeight * 0.062, targetHeight * 0.08, 12),
-      boardMaterial.clone(),
-    );
-    hub.userData.reviewFx = true;
-    hub.rotation.z = Math.PI / 2;
-    rotor.add(hub);
-
-    for (let index = 0; index < 4; index += 1) {
-      const bladeRoot = new Group();
-      bladeRoot.userData.reviewFx = true;
-      bladeRoot.rotation.z = index * (Math.PI / 2);
-      const mast = new Mesh(
-        new BoxGeometry(targetHeight * 0.032, targetHeight * 0.74, targetHeight * 0.03),
-        boardMaterial.clone(),
-      );
-      mast.userData.reviewFx = true;
-      mast.position.y = targetHeight * 0.37;
-      bladeRoot.add(mast);
-
-      const sail = new Mesh(
-        new BoxGeometry(targetHeight * 0.18, targetHeight * 0.46, targetHeight * 0.018),
-        glowMaterial.clone(),
-      );
-      sail.userData.reviewFx = true;
-      sail.position.set(targetHeight * 0.11, targetHeight * 0.38, 0.01);
-      bladeRoot.add(sail);
-
-      for (const rungY of [
-        targetHeight * 0.16,
-        targetHeight * 0.3,
-        targetHeight * 0.44,
-        targetHeight * 0.58,
-      ]) {
-        const rung = new Mesh(
-          new BoxGeometry(targetHeight * 0.16, targetHeight * 0.02, targetHeight * 0.018),
-          boardMaterial.clone(),
-        );
-        rung.userData.reviewFx = true;
-        rung.position.set(targetHeight * 0.08, rungY, 0.016);
-        bladeRoot.add(rung);
-      }
-      rotor.add(bladeRoot);
-    }
-    rotor.position.set(0, targetHeight * 0.56, targetHeight * 0.205);
-    effects.add(rotor);
-
     for (const [x, y, rot] of [
       [0, targetHeight * 0.28, 0.42],
       [0.1, targetHeight * 0.44, -0.38],
@@ -888,14 +723,6 @@ function createRepairPreviewRig(
           const material = puff.material as MeshStandardMaterial;
           material.opacity = (1 - phase) * 0.44;
         });
-      }
-
-      if (rotor) {
-        rotor.visible = restored;
-        rotor.rotation.z = restored ? elapsed * 1.42 : 0.18;
-      }
-      if (rotorCover) {
-        rotorCover.visible = restored;
       }
     },
   };

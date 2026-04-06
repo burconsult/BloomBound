@@ -105,6 +105,7 @@
 - Added review-only broken-versus-repaired landmark previews for the imported house and windmill
 - Switched the live player pilot from the older character import to the Quaternius Adventurer model
 - Reviewed the Quaternius Animated Animal Pack and Ultimate Fantasy RTS bundle pages as future import sources
+- Rebuilt the Review Garden into a flatter floor-level showroom with less procedural clutter and a broader imported candidate set
 - Built a typed review catalog for imported characters and scenery
 - Documented the full sourcing and review workflow in `docs/imported-asset-pipeline.md`
 - Updated credits and review guidance for the expanded imported-candidate batch
@@ -117,6 +118,7 @@
 - Rejected the bush and flower pilots for promotion because their textured cutout materials were still too fragile compared with simpler opaque props
 - Rejected several larger scenery candidates because they added too much weight for too little gain against the current competition constraints
 - Identified the Animated Animal Pack as the strongest bundle-level source for future fauna, with the Ultimate Fantasy RTS pack as a selective future source for landmarks and buildings
+- Chose to remove the fake windmill rotor overlay and explicitly record that the current windmill source cannot support true sail rotation because the blades are fused into one mesh
 - Recognized two reusable Quaternius animation families:
   - adventurer-style `Idle/Walk/Run`
   - animated men/women `Man_*` and `Female_*`

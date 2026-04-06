@@ -49,7 +49,7 @@ Open the preview URL in Chrome, Safari, or Firefox on a desktop machine with Web
 From the intro screen, open `Review Garden` instead of `Enter Grove`.
 
 1. Imported cast candidates
-   - Walk the plinth ring and confirm each imported character reads cleanly at gameplay distance.
+   - Walk the floor-level character ring and confirm each imported character reads cleanly at gameplay distance.
    - Press `E` on the characters themselves and confirm they now deliver a short line and perform a fitting motion instead of staying completely static.
    - Press `E` at each placard and read the fit notes.
    - Compare the imported figures against the live player and the procedural fallback silhouette.
@@ -59,14 +59,14 @@ From the intro screen, open `Review Garden` instead of `Enter Grove`.
    - Check whether recoloring and material treatment are enough, or whether the source model still feels too foreign.
    - Pay attention to hands, heads, clothing volume, and idle motion from a normal gameplay camera rather than from very close up.
 3. Imported scenery lane
-   - Walk the north lane and inspect the curated house, pine cluster, wheelbarrow, igloo, rocks, windmill, fox, and stag candidates.
+   - Walk the north and east lanes and inspect the curated house, pine cluster, broadleaf tree cluster, wheelbarrow, hut, rocks, mountain, windmill, fox, stag, deer, wolf, and shiba candidates.
    - Use `E` on the house and windmill themselves to toggle the broken-versus-repaired preview.
-   - Use `E` on the fox and stag to trigger their movement clips and judge whether imported fauna is worth the added size.
-   - Confirm the small imported scenery pieces feel stylistically right before considering them for the playable valley.
-   - Pay attention to which imports feel worth their file size and which ones still lose to the procedural kit despite looking good on a plinth.
-4. Shared prop checks
-   - Inspect the fox station, bloom arch, beacon, lantern, and charm props in the same space.
-   - Confirm the imported characters and scenery do not visually overpower the procedural landmarks.
+   - Use `E` on the fox, stag, deer, wolf, and shiba to trigger their movement clips and judge whether imported fauna is worth the added size.
+   - Confirm the recolored scenery pieces still feel coherent without relying on source textures.
+   - Pay attention to which imports feel worth their file size and which ones still lose to the procedural kit despite looking good in a clean showroom.
+4. Windmill note
+   - The current windmill source cannot support true sail rotation because the sails are fused into one static mesh.
+   - Judge the silhouette and repair-state readability separately from animation potential, since a different windmill source may still be needed for a live region.
 
 ## Portal Pass
 

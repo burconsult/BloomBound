@@ -39,6 +39,7 @@ interface ImportedReviewFigureOptions {
   theme?: ImportedCharacterTheme;
   meshRoles?: Record<string, ImportedMaterialRole>;
   stripTextures?: boolean;
+  allowGlow?: boolean;
   meshTweaks?: ImportedMeshTweak[];
   minimumRenderableMeshes?: number;
   ambientClipMatchers?: string[];
@@ -96,6 +97,7 @@ export function createImportedReviewFigure(
         {
           meshRoles: options.meshRoles,
           stripTextures: options.stripTextures,
+          allowGlow: options.allowGlow,
         },
       );
       const minimumRenderableMeshes = options.minimumRenderableMeshes ?? 1;

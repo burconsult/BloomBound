@@ -91,6 +91,47 @@ export const REVIEW_WINDMILL_ROLES: Record<string, ImportedMaterialRole> = {
   None: 'primary',
 };
 
+export const REVIEW_DEER_ROLES: Record<string, ImportedMaterialRole> = {
+  Main: 'primary',
+  Main_Light: 'secondary',
+  Main_Dark: 'trim',
+  Hooves: 'boots',
+  Eye_Lighter: 'trim',
+  Eye_Black: 'eyes',
+  Eye_White: 'eyes',
+};
+
+export const REVIEW_WOLF_ROLES: Record<string, ImportedMaterialRole> = {
+  Main: 'primary',
+  Main_Light: 'secondary',
+  Eyes_Black: 'eyes',
+  Nose: 'trim',
+};
+
+export const REVIEW_SHIBA_ROLES: Record<string, ImportedMaterialRole> = {
+  Main: 'primary',
+  Main_Light: 'secondary',
+  Black: 'boots',
+  Eyes_White: 'trim',
+  Eyes_Pupil: 'eyes',
+  Eyes_Black: 'eyes',
+};
+
+export const REVIEW_TREE_CLUSTER_RTS_ROLES: Record<string, ImportedMaterialRole> = {
+  Wood: 'secondary',
+  Green: 'primary',
+};
+
+export const REVIEW_RTS_ROCK_ROLES: Record<string, ImportedMaterialRole> = {
+  Stone: 'primary',
+  Dirt: 'secondary',
+};
+
+export const REVIEW_RTS_HUT_ROLES: Record<string, ImportedMaterialRole> = {
+  Wood: 'primary',
+  Stone: 'secondary',
+};
+
 export const ROLE_THEMES = {
   ferrin: createTheme({
     skin: '#e9d9c3',

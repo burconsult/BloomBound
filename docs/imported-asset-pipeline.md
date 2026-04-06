@@ -271,7 +271,7 @@ Scenery entries also define:
 
 [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts) reads both arrays and creates:
 
-- plinths
+- floor-level imported asset groups
 - imported asset groups
 - placards
 - colliders
@@ -317,21 +317,28 @@ Promotion guidance:
 
 - [House](https://poly.pizza/m/oJJIRwv6Bo)
 - [Pine Trees](https://poly.pizza/m/oYtDty0fR6)
+- [Trees](https://poly.pizza/m/jUzojhHoYR)
 - [Wheelbarrow](https://poly.pizza/m/7rvJk5Cc9T0)
-- [Igloo](https://poly.pizza/m/4CNw6ZPb4x3)
+- [Hut](https://poly.pizza/m/4MJWbyd6vw)
 - [Rock Large](https://poly.pizza/m/54jZKTAt5p)
 - [Rock](https://poly.pizza/m/R2UjZAX3By)
+- [RTS Rock](https://poly.pizza/m/4MUaQTcDdc)
+- [Mountain](https://poly.pizza/m/7HYR2s9JVi)
 - [Windmill](https://poly.pizza/m/ctIRaIM3zXu)
 
 ### Animal shortlist
 
 - [Fox](https://poly.pizza/m/Bc97C66HKi)
 - [Stag](https://poly.pizza/m/tQdzbZ1Cmw)
+- [Deer](https://poly.pizza/m/T6Cs7tmMHJ)
+- [Wolf](https://poly.pizza/m/P1gU3Qkr9r)
+- [Shiba Inu](https://poly.pizza/m/y4wdQpg767)
 
 ### Bundle notes
 
 - [Animated Animal Pack](https://poly.pizza/bundle/Animated-Animal-Pack-ILAPXeUYiS): strong future source for fauna because it is CC0, animation-rich, and still stylistically close to the Quaternius character family
 - [Ultimate Fantasy RTS](https://poly.pizza/bundle/Ultimate-Fantasy-RTS-nSDjmACoSU): strong future source for buildings, gates, market props, mountains, and route landmarks, but it is a large bundle so promotion into the live valley should stay selective
+- Important windmill note: the current Poly by Google windmill source is visually strong, but its sails are fused into one static mesh, so true wheel animation is not possible without remodeling the asset outside the game runtime
 
 ### Rejected environment candidates
 

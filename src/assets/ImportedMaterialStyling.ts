@@ -7,6 +7,7 @@ import type {
 interface ImportedMaterialStylingOptions {
   meshRoles?: Record<string, ImportedMaterialRole>;
   stripTextures?: boolean;
+  allowGlow?: boolean;
 }
 
 export function styleImportedMaterials(
@@ -44,7 +45,10 @@ export function styleImportedMaterials(
         next.metalness =
           role === 'metal' ? 0.22 : role === 'accent' ? 0.08 : 0.02;
         next.flatShading = true;
-        if (role === 'accent' || role === 'trim') {
+        if (options.allowGlow === false) {
+          next.emissive.set(theme.palette[role]);
+          next.emissiveIntensity = 0;
+        } else if (role === 'accent' || role === 'trim') {
           next.emissive.set(theme.palette.accent);
           next.emissiveIntensity = role === 'accent' ? 0.16 : 0.08;
         } else {
