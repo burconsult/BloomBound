@@ -48,6 +48,7 @@ export interface ReviewGardenSceneryDisplaySpec
   displayLift: number;
   colliderRadius: number;
   plinthScale?: [number, number, number];
+  interactionMode?: 'repair' | 'observe';
 }
 
 export const REVIEW_GARDEN_CHARACTER_DISPLAYS: ReviewGardenCharacterDisplaySpec[] = [
@@ -64,7 +65,8 @@ export const REVIEW_GARDEN_CHARACTER_DISPLAYS: ReviewGardenCharacterDisplaySpec[
       'Shares the same animation family as the imported player, so it is a strong cast-consistency candidate.',
       'Themed into Ferrin greens and mint highlights for the review pass.',
     ],
-    reviewLine: 'The water remembers the shape of every root. I would tend the whole grove this gently.',
+    reviewLine:
+      'The channels remember the river. They just need someone gentle enough to wake them.',
     reviewModel: {
       url: '/models/review-farmer.glb',
       targetHeight: 1.84,
@@ -87,7 +89,8 @@ export const REVIEW_GARDEN_CHARACTER_DISPLAYS: ReviewGardenCharacterDisplaySpec[
       'This is still from the same animated family, so movement compatibility is preserved.',
       'Warm leather and ember-gold palette applied for Bloombound review.',
     ],
-    reviewLine: 'I would give Cinder Meadow a brave stride and a little spark of warmth back.',
+    reviewLine:
+      'Ash looks heavy, but it only needs one hopeful motion to break.',
     reviewModel: {
       url: '/models/review-adventurer-f.glb',
       targetHeight: 1.82,
@@ -110,7 +113,8 @@ export const REVIEW_GARDEN_CHARACTER_DISPLAYS: ReviewGardenCharacterDisplaySpec[
       'Bow clutter is hidden in the review pass so it reads more sanctuary-guide than combat adventurer.',
       'Moss and lantern-bloom palette applied for coherence with Mosslight Hollow.',
     ],
-    reviewLine: 'A quieter silhouette helps the glow speak first. This one keeps the mystery without becoming muddy.',
+    reviewLine:
+      'The hollow forgot how to glow all at once. Start with one lantern and the rest will follow.',
     reviewModel: {
       url: '/models/review-hooded-adventurer.glb',
       targetHeight: 1.88,
@@ -134,7 +138,8 @@ export const REVIEW_GARDEN_CHARACTER_DISPLAYS: ReviewGardenCharacterDisplaySpec[
       'Shared Quaternius clips make it compatible with the imported player family.',
       'Recolored into cool ridge blues and pale cloud trim for review.',
     ],
-    reviewLine: 'Good boots, clear posture, quick hands. This one could believably keep the ridge routes open.',
+    reviewLine:
+      'Once the ropes hold, the whole sky path will open.',
     reviewModel: {
       url: '/models/review-worker.glb',
       targetHeight: 1.84,
@@ -157,7 +162,8 @@ export const REVIEW_GARDEN_CHARACTER_DISPLAYS: ReviewGardenCharacterDisplaySpec[
       'Very readable at gameplay distance and compatible with the shared clip family.',
       'This one is the strongest ceremonial Heart Grove candidate in the batch.',
     ],
-    reviewLine: 'The host should feel welcoming before they speak. This candidate has the right softness for the festival.',
+    reviewLine:
+      "The Heart Grove is listening. It just hasn't heard enough joy lately.",
     reviewModel: {
       url: '/models/review-animated-woman.glb',
       targetHeight: 1.8,
@@ -180,7 +186,8 @@ export const REVIEW_GARDEN_CHARACTER_DISPLAYS: ReviewGardenCharacterDisplaySpec[
       'Closer to the player family than the older review pilots, so cast cohesion is much better.',
       'Neutral gold-and-stone palette applied for a ceremonial but grounded feel.',
     ],
-    reviewLine: 'If the player changes, the grove stewards should still feel like kin. This one keeps that family resemblance.',
+    reviewLine:
+      "The valley isn't gone. It's only waiting for someone to start the first good chain reaction.",
     reviewModel: {
       url: '/models/review-adventurer.glb',
       targetHeight: 1.84,
@@ -203,7 +210,8 @@ export const REVIEW_GARDEN_CHARACTER_DISPLAYS: ReviewGardenCharacterDisplaySpec[
       'This pack uses a second but still compatible Quaternius animation family: Female_Idle, Female_Walk, and Female_Run.',
       'Promoting it into the live cast would only need a clip-name map, not a new animation system.',
     ],
-    reviewLine: 'A gentler civilian shape helps Mira feel like a real person in the grove, not another adventurer shell.',
+    reviewLine:
+      'I keep collecting festival ribbons just in case the lights ever return.',
     reviewModel: {
       url: '/models/review-woman-dress.glb',
       targetHeight: 1.8,
@@ -226,7 +234,8 @@ export const REVIEW_GARDEN_CHARACTER_DISPLAYS: ReviewGardenCharacterDisplaySpec[
       'This pack uses the companion HumanArmature|Man_* clip set, which can be handled by the same state machine style as the current player.',
       'Good proof that not every imported Quaternius candidate needs the heavier adventurer silhouette to fit Bloombound.',
     ],
-    reviewLine: 'Sable works best when he looks observant rather than flashy. This one keeps the restraint intact.',
+    reviewLine:
+      "The old portal arch hasn't bloomed in ages. It only answers to living places.",
     reviewModel: {
       url: '/models/review-man-long-sleeves.glb',
       targetHeight: 1.84,
@@ -253,10 +262,11 @@ export const REVIEW_GARDEN_SCENERY_DISPLAYS: ReviewGardenSceneryDisplaySpec[] = 
     ],
     displayLift: 0.42,
     colliderRadius: 1.18,
-    plinthScale: [1.44, 1, 1.44],
+    plinthScale: [1.56, 1, 1.56],
+    interactionMode: 'repair',
     reviewModel: {
       url: '/models/review-house.glb',
-      targetHeight: 2.18,
+      targetHeight: 2.86,
       yaw: 0.12,
     },
   },
@@ -282,44 +292,44 @@ export const REVIEW_GARDEN_SCENERY_DISPLAYS: ReviewGardenSceneryDisplaySpec[] = 
     },
   },
   {
-    id: 'review-scenery-bush',
+    id: 'review-scenery-wheelbarrow',
     accent: '#8ff0b2',
     position: [-2.8, 0, 17.4],
     rotation: 0.18,
-    title: 'Bush Candidate',
-    subtitle: 'Bush / Quaternius',
+    title: 'Wheelbarrow Candidate',
+    subtitle: 'Wheelbarrow / Poly by Google',
     notes: [
-      'Strong little foliage mass with much better size-to-payoff than the older plant imports.',
-      'This one uses cutout foliage, so it is also a good test of the revised alpha handling in the review loader.',
-      'At roughly 161 KB, it is cheap enough to stay in consideration for small repeated accents.',
+      'Small, clean, and extremely review-friendly. This is the kind of opaque imported prop that fits the jam constraints better than glitchy foliage cutouts.',
+      'Could work as path or homestead dressing if we want a handful of stronger hand-made props around NPC spaces.',
+      'At roughly 89 KB, it is light enough to stay under control.',
     ],
     displayLift: 0.42,
-    colliderRadius: 0.92,
+    colliderRadius: 0.86,
     plinthScale: [1.12, 1, 1.12],
     reviewModel: {
-      url: '/models/review-bush.glb',
-      targetHeight: 1.16,
+      url: '/models/review-wheelbarrow-google.glb',
+      targetHeight: 1.24,
       yaw: 0.18,
     },
   },
   {
-    id: 'review-scenery-flowers',
+    id: 'review-scenery-igloo',
     accent: '#ffbdd2',
     position: [3.4, 0, 17.2],
     rotation: -0.12,
-    title: 'Flowers Candidate',
-    subtitle: 'Flowers / Quaternius',
+    title: 'Igloo Candidate',
+    subtitle: 'Igloo / Poly by Google',
     notes: [
-      'One of the best direct Bloombound fits from the user batch. The color and shape language already land close to the current valley tone.',
-      'Also uses cutout foliage, so this is a good real check that the white-edge artefact path is fixed.',
-      'At roughly 364 KB, it is still moderate enough for review while offering more personality than plain grass.',
+      'Another simple opaque structure candidate. It is not a direct Bloombound fit, but it is useful as a test of how well the Google Poly material language holds up against the Quaternius set.',
+      'Because it is simple and low-noise, it is a better comparison asset than the cutout foliage entries.',
+      'At roughly 250 KB, it is still small enough for review-only use.',
     ],
     displayLift: 0.42,
-    colliderRadius: 0.86,
-    plinthScale: [1.1, 1, 1.1],
+    colliderRadius: 0.98,
+    plinthScale: [1.18, 1, 1.18],
     reviewModel: {
-      url: '/models/review-flowers.glb',
-      targetHeight: 1.08,
+      url: '/models/review-igloo-google.glb',
+      targetHeight: 1.62,
       yaw: -0.12,
     },
   },
@@ -379,11 +389,60 @@ export const REVIEW_GARDEN_SCENERY_DISPLAYS: ReviewGardenSceneryDisplaySpec[] = 
     ],
     displayLift: 0.42,
     colliderRadius: 1.22,
-    plinthScale: [1.36, 1, 1.36],
+    plinthScale: [1.52, 1, 1.52],
+    interactionMode: 'repair',
     reviewModel: {
       url: '/models/review-windmill-poly-google.glb',
-      targetHeight: 3.2,
+      targetHeight: 4.26,
       yaw: -0.24,
+    },
+  },
+  {
+    id: 'review-animal-fox',
+    accent: '#ffb56c',
+    position: [18.9, 0, 1.6],
+    rotation: -0.24,
+    title: 'Fox Candidate',
+    subtitle: 'Fox / Quaternius',
+    notes: [
+      'Much stronger candidate than the static procedural fox if we decide imported animals are worth the cost.',
+      'Includes useful idle, walk, and gallop clips, so it is a very practical animal review asset rather than just a pretty mesh.',
+      'At just under 1 MB, it is viable for review and maybe for selective live use.',
+    ],
+    displayLift: 0.42,
+    colliderRadius: 0.9,
+    plinthScale: [1.08, 1, 1.08],
+    interactionMode: 'observe',
+    reviewModel: {
+      url: '/models/review-fox-quaternius.glb',
+      targetHeight: 1.18,
+      yaw: -0.24,
+      ambientClipMatchers: ['idle_2', 'idle', 'eating'],
+      interactionClipMatchers: ['walk', 'gallop'],
+    },
+  },
+  {
+    id: 'review-animal-stag',
+    accent: '#d9c9a7',
+    position: [15.2, 0, -1.9],
+    rotation: -0.34,
+    title: 'Stag Candidate',
+    subtitle: 'Stag / Quaternius',
+    notes: [
+      'Strong silhouette and useful movement set for distant ambient wildlife or a more ceremonial creature encounter.',
+      'This is heavier than the fox, but still reasonable enough to evaluate in the garden.',
+      'If it reads well in motion, it could become a strong premium fauna candidate for future regions.',
+    ],
+    displayLift: 0.42,
+    colliderRadius: 1.02,
+    plinthScale: [1.16, 1, 1.16],
+    interactionMode: 'observe',
+    reviewModel: {
+      url: '/models/review-stag-quaternius.glb',
+      targetHeight: 1.86,
+      yaw: -0.34,
+      ambientClipMatchers: ['idle_headlow', 'idle_2', 'idle'],
+      interactionClipMatchers: ['walk', 'gallop'],
     },
   },
 ];

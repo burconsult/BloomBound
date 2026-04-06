@@ -245,6 +245,7 @@ function createReviewGardenRuntime(
   const sceneryDisplays = REVIEW_GARDEN_SCENERY_DISPLAYS;
   const visuals: Array<ReturnType<typeof createGardenerCharacter>> = [];
   const importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>> = [];
+  const sceneryEffects: Array<{ update(elapsed: number): void }> = [];
   createValleyBackdrop(scene, tickers);
 
   scene.background = new Color('#8ec8e8');
@@ -444,6 +445,23 @@ function createReviewGardenRuntime(
     scene.add(imported.group);
     importedDisplays.push(imported);
 
+    if (display.interactionMode === 'repair') {
+      const rig = createRepairPreviewRig(
+        display.id === 'review-scenery-house' ? 'house' : 'windmill',
+        imported.group,
+        display.accent,
+        display.reviewModel.targetHeight,
+      );
+      sceneryEffects.push(rig);
+      interactables.push(
+        createReviewRepairInteractable(display, imported.group, rig),
+      );
+    } else if (display.interactionMode === 'observe') {
+      interactables.push(
+        createReviewAnimatedSceneryInteractable(display, imported.group, imported),
+      );
+    }
+
     pushCircleCollider(
       colliders,
       display.position[0],
@@ -569,6 +587,9 @@ function createReviewGardenRuntime(
       importedDisplays.forEach((display) => {
         display.update(elapsed);
       });
+      sceneryEffects.forEach((effect) => {
+        effect.update(elapsed);
+      });
       reviewPortal.rotation.y += 0.004;
       reviewSparkles.update(elapsed);
       beacon.seed.position.y =
@@ -669,6 +690,273 @@ function createReviewCharacterInteractable(
       imported?.triggerInteraction();
     },
   };
+}
+
+function createReviewAnimatedSceneryInteractable(
+  display: ReviewGardenInspectableDisplaySpec,
+  target: Group,
+  imported: ReturnType<typeof createImportedReviewFigure>,
+): Interactable {
+  return {
+    id: `${display.id}-observe`,
+    object: target,
+    isActive: () => true,
+    getPrompt: () => `E Observe ${display.title}`,
+    getFocusTarget: () => target.position.clone().add(new Vector3(0, 1.4, 0)),
+    getFocusStrength: () => 0.82,
+    interact(context) {
+      imported.triggerInteraction();
+      context.audio.playPulseTone();
+      context.dialogue.show(display.title, display.notes[0] ?? display.title, {
+        accent: display.accent,
+        subtitle: display.subtitle,
+      });
+      if (display.notes[1]) {
+        context.hud.setToast(display.notes[1]);
+      }
+    },
+  };
+}
+
+function createReviewRepairInteractable(
+  display: ReviewGardenInspectableDisplaySpec,
+  target: Group,
+  rig: ReturnType<typeof createRepairPreviewRig>,
+): Interactable {
+  return {
+    id: `${display.id}-repair`,
+    object: target,
+    isActive: () => true,
+    getPrompt: () => 'E Toggle repair preview',
+    getFocusTarget: () => target.position.clone().add(new Vector3(0, 1.55, 0)),
+    getFocusStrength: () => 0.88,
+    interact(context) {
+      const restored = rig.toggle();
+      context.audio.playTaskCue('repair');
+      context.dialogue.show(
+        display.title,
+        restored
+          ? 'Restored preview active. This is the fully healed landmark read.'
+          : 'Broken preview active. This is the pre-restoration landmark read.',
+        {
+          accent: display.accent,
+          subtitle: display.subtitle,
+        },
+      );
+      context.hud.setToast(
+        restored
+          ? `${display.title} now reads as repaired and alive.`
+          : `${display.title} is back in its broken state for comparison.`,
+      );
+    },
+  };
+}
+
+function createRepairPreviewRig(
+  kind: 'house' | 'windmill',
+  importedGroup: Group,
+  accentColor: string,
+  targetHeight: number,
+): {
+  toggle(): boolean;
+  update(elapsed: number): void;
+} {
+  const effects = new Group();
+  importedGroup.add(effects);
+
+  const brokenBoards = new Group();
+  effects.add(brokenBoards);
+
+  const boardMaterial = new MeshStandardMaterial({
+    color: '#6f5847',
+    roughness: 0.88,
+  });
+  const glowMaterial = new MeshStandardMaterial({
+    color: '#fff4d4',
+    emissive: new Color(accentColor),
+    emissiveIntensity: 0.24,
+    roughness: 0.26,
+    transparent: true,
+    opacity: 0.82,
+  });
+  const smokeMaterial = new MeshStandardMaterial({
+    color: '#e8e1d3',
+    roughness: 1,
+    transparent: true,
+    opacity: 0.55,
+  });
+
+  const smokePuffs: Mesh[] = [];
+  const smokeAnchors: Array<{ baseY: number; spread: number; phase: number }> = [];
+  let rotor: Group | null = null;
+  let restored = false;
+  let initialized = false;
+
+  if (kind === 'house') {
+    for (const [x, y, z, rot] of [
+      [0, targetHeight * 0.36, targetHeight * 0.2, 0.58],
+      [0.08, targetHeight * 0.5, targetHeight * 0.2, -0.62],
+      [-0.08, targetHeight * 0.64, targetHeight * 0.2, 0.48],
+    ]) {
+      const plank = new Mesh(
+        new BoxGeometry(targetHeight * 0.38, targetHeight * 0.06, targetHeight * 0.04),
+        boardMaterial,
+      );
+      plank.userData.reviewFx = true;
+      plank.position.set(x, y, z);
+      plank.rotation.z = rot;
+      brokenBoards.add(plank);
+    }
+
+    for (const [x, y] of [
+      [-targetHeight * 0.14, targetHeight * 0.44],
+      [targetHeight * 0.14, targetHeight * 0.44],
+    ]) {
+      const glow = new Mesh(
+        new BoxGeometry(targetHeight * 0.14, targetHeight * 0.12, 0.02),
+        glowMaterial.clone(),
+      );
+      glow.userData.reviewFx = true;
+      glow.position.set(x, y, targetHeight * 0.19);
+      glow.visible = false;
+      effects.add(glow);
+    }
+
+    for (let index = 0; index < 5; index += 1) {
+      const puff = new Mesh(new SphereGeometry(targetHeight * 0.07, 10, 10), smokeMaterial.clone());
+      puff.userData.reviewFx = true;
+      puff.visible = false;
+      effects.add(puff);
+      smokePuffs.push(puff);
+      smokeAnchors.push({
+        baseY: targetHeight * 0.82 + index * targetHeight * 0.02,
+        spread: targetHeight * 0.04 + index * targetHeight * 0.01,
+        phase: index * 0.8,
+      });
+    }
+  } else {
+    rotor = new Group();
+    rotor.userData.reviewFx = true;
+    const hub = new Mesh(
+      new CylinderGeometry(targetHeight * 0.045, targetHeight * 0.055, targetHeight * 0.06, 12),
+      boardMaterial.clone(),
+    );
+    hub.userData.reviewFx = true;
+    hub.rotation.z = Math.PI / 2;
+    rotor.add(hub);
+
+    for (let index = 0; index < 4; index += 1) {
+      const blade = new Mesh(
+        new BoxGeometry(targetHeight * 0.08, targetHeight * 0.58, targetHeight * 0.03),
+        index % 2 === 0 ? glowMaterial.clone() : boardMaterial.clone(),
+      );
+      blade.userData.reviewFx = true;
+      blade.position.y = targetHeight * 0.29;
+      blade.rotation.z = index * (Math.PI / 2);
+      const bladeRoot = new Group();
+      bladeRoot.userData.reviewFx = true;
+      bladeRoot.rotation.z = index * (Math.PI / 2);
+      bladeRoot.add(blade);
+      rotor.add(bladeRoot);
+    }
+    rotor.position.set(0, targetHeight * 0.56, targetHeight * 0.19);
+    effects.add(rotor);
+
+    for (const [x, y, rot] of [
+      [0, targetHeight * 0.28, 0.42],
+      [0.1, targetHeight * 0.44, -0.38],
+    ]) {
+      const plank = new Mesh(
+        new BoxGeometry(targetHeight * 0.26, targetHeight * 0.05, targetHeight * 0.035),
+        boardMaterial,
+      );
+      plank.userData.reviewFx = true;
+      plank.position.set(x, y, targetHeight * 0.18);
+      plank.rotation.z = rot;
+      brokenBoards.add(plank);
+    }
+  }
+
+  return {
+    toggle() {
+      restored = !restored;
+      initialized = false;
+      return restored;
+    },
+    update(elapsed) {
+      if (!initialized) {
+        initialized = applyImportedStructureState();
+      }
+
+      brokenBoards.visible = !restored;
+
+      if (kind === 'house') {
+        effects.children
+          .filter((child) => child !== brokenBoards)
+          .forEach((child) => {
+            child.visible = restored;
+          });
+        smokePuffs.forEach((puff, index) => {
+          if (!restored) {
+            return;
+          }
+          const anchor = smokeAnchors[index];
+          const phase = (elapsed * 0.42 + anchor.phase) % 1;
+          puff.position.set(
+            targetHeight * 0.13 + Math.sin(elapsed * 0.9 + index) * anchor.spread,
+            anchor.baseY + phase * targetHeight * 0.36,
+            -targetHeight * 0.04 + Math.cos(elapsed * 0.8 + index) * anchor.spread * 0.35,
+          );
+          const scale = 0.72 + phase * 0.8;
+          puff.scale.setScalar(scale);
+          const material = puff.material as MeshStandardMaterial;
+          material.opacity = (1 - phase) * 0.44;
+        });
+      }
+
+      if (rotor) {
+        rotor.rotation.z = restored ? elapsed * 1.9 : 0.38;
+      }
+    },
+  };
+
+  function applyImportedStructureState(): boolean {
+    let foundMesh = false;
+    importedGroup.traverse((child) => {
+      if (!(child instanceof Mesh) || child.userData.reviewFx) {
+        return;
+      }
+
+      const materials = Array.isArray(child.material) ? child.material : [child.material];
+      for (const material of materials) {
+        if (!(material instanceof MeshStandardMaterial)) {
+          continue;
+        }
+        foundMesh = true;
+        if (!material.userData.reviewBaseColor) {
+          material.userData.reviewBaseColor = material.color.getHexString();
+          material.userData.reviewBaseRoughness = material.roughness;
+          material.userData.reviewBaseMetalness = material.metalness;
+        }
+        const baseColor = new Color(`#${material.userData.reviewBaseColor as string}`);
+        if (restored) {
+          material.color.copy(baseColor);
+          material.roughness = material.userData.reviewBaseRoughness as number;
+          material.metalness = material.userData.reviewBaseMetalness as number;
+          material.emissive.set(baseColor);
+          material.emissiveIntensity = kind === 'house' ? 0.04 : 0.03;
+        } else {
+          material.color.copy(baseColor).multiplyScalar(kind === 'house' ? 0.62 : 0.58);
+          material.roughness = Math.max(material.roughness, 0.9);
+          material.metalness = Math.min(material.metalness, 0.04);
+          material.emissive.set('#000000');
+          material.emissiveIntensity = 0;
+        }
+        material.needsUpdate = true;
+      }
+    });
+    return foundMesh;
+  }
 }
 
 function getRegionOffset(regionId: keyof typeof REGION_LAYOUTS): Vector3 {

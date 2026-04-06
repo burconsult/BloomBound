@@ -315,11 +315,16 @@ Promotion guidance:
 
 - [House](https://poly.pizza/m/oJJIRwv6Bo)
 - [Pine Trees](https://poly.pizza/m/oYtDty0fR6)
-- [Bush](https://poly.pizza/m/EoTERLq3z2)
-- [Flowers](https://poly.pizza/m/NBUxHir6FJ)
+- [Wheelbarrow](https://poly.pizza/m/7rvJk5Cc9T0)
+- [Igloo](https://poly.pizza/m/4CNw6ZPb4x3)
 - [Rock Large](https://poly.pizza/m/54jZKTAt5p)
 - [Rock](https://poly.pizza/m/R2UjZAX3By)
 - [Windmill](https://poly.pizza/m/ctIRaIM3zXu)
+
+### Animal shortlist
+
+- [Fox](https://poly.pizza/m/Bc97C66HKi)
+- [Stag](https://poly.pizza/m/tQdzbZ1Cmw)
 
 ### Rejected environment candidates
 
@@ -329,6 +334,8 @@ Promotion guidance:
 - [Grass](https://poly.pizza/m/iw6l7gqcdQ): tiny and valid, but too visually trivial to take a limited review slot
 - [Mushroom](https://poly.pizza/m/aOW08oSrd4): strong personality, but too heavy for a single prop at roughly 1.2 MB
 - [Rocks](https://poly.pizza/m/gYhoEOKItJ): useful only as a hero cluster because the pack is roughly 3.1 MB
+- [Bush](https://poly.pizza/m/EoTERLq3z2): plausible in size terms, but the cutout foliage treatment produced white fringe artefacts under the current lighting
+- [Flowers](https://poly.pizza/m/NBUxHir6FJ): visually attractive, but still dependent on texture cutouts and therefore less robust than simple opaque props
 
 ## Validation
 

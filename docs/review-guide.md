@@ -59,7 +59,9 @@ From the intro screen, open `Review Garden` instead of `Enter Grove`.
    - Check whether recoloring and material treatment are enough, or whether the source model still feels too foreign.
    - Pay attention to hands, heads, clothing volume, and idle motion from a normal gameplay camera rather than from very close up.
 3. Imported scenery lane
-   - Walk the north lane and inspect the curated Quaternius house, pine cluster, bush, flowers, rocks, and the Poly by Google windmill.
+   - Walk the north lane and inspect the curated house, pine cluster, wheelbarrow, igloo, rocks, windmill, fox, and stag candidates.
+   - Use `E` on the house and windmill themselves to toggle the broken-versus-repaired preview.
+   - Use `E` on the fox and stag to trigger their movement clips and judge whether imported fauna is worth the added size.
    - Confirm the small imported scenery pieces feel stylistically right before considering them for the playable valley.
    - Pay attention to which imports feel worth their file size and which ones still lose to the procedural kit despite looking good on a plinth.
 4. Shared prop checks

@@ -100,8 +100,10 @@
 ### Scope Completed
 
 - Added more imported Quaternius character candidates for Mira and Sable review
-- Replaced the oversized review-garden scenery lane with a smaller curated Quaternius set: house, pine trees, bush, flowers, and rocks
+- Replaced the glitch-prone foliage review entries with cleaner opaque props and two animated animal candidates
 - Added an exceptional Poly by Google windmill candidate to the Review Garden because it stays small enough to test without breaking the jam budget
+- Added review-only broken-versus-repaired landmark previews for the imported house and windmill
+- Switched the live player pilot from the older character import to the Quaternius Adventurer model
 - Built a typed review catalog for imported characters and scenery
 - Documented the full sourcing and review workflow in `docs/imported-asset-pipeline.md`
 - Updated credits and review guidance for the expanded imported-candidate batch
@@ -111,6 +113,7 @@
 - Chose to keep imported assets in the Review Garden first instead of immediately promoting them into live regions
 - Preferred Quaternius CC0 assets over mixed-source alternatives because style consistency matters more than maximum variety at this stage
 - Allowed one `CC-BY` exception for a small Poly by Google windmill because the silhouette fit is strong and the attribution cost is manageable
+- Rejected the bush and flower pilots for promotion because their textured cutout materials were still too fragile compared with simpler opaque props
 - Rejected several larger scenery candidates because they added too much weight for too little gain against the current competition constraints
 - Recognized two reusable Quaternius animation families:
   - adventurer-style `Idle/Walk/Run`

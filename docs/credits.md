@@ -2,8 +2,8 @@
 
 Third-party 3D model pilots currently bundled in the project:
 
-- Player avatar: `Character Animated` by Quaternius via Poly Pizza, Public Domain / CC0  
-  Source: https://poly.pizza/m/DgOCW9ZCRJ
+- Player avatar: `Adventurer` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/5EGWBMpuXq
 - Review Garden candidate: `Farmer` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/7pn3R6hPvE
 - Review Garden candidate: `Adventurer F` by Quaternius via Poly Pizza, Public Domain / CC0  
@@ -24,15 +24,19 @@ Third-party 3D model pilots currently bundled in the project:
   Source: https://poly.pizza/m/oJJIRwv6Bo
 - Review Garden scenery candidate: `Pine Trees` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/oYtDty0fR6
-- Review Garden scenery candidate: `Bush` by Quaternius via Poly Pizza, Public Domain / CC0  
-  Source: https://poly.pizza/m/EoTERLq3z2
-- Review Garden scenery candidate: `Flowers` by Quaternius via Poly Pizza, Public Domain / CC0  
-  Source: https://poly.pizza/m/NBUxHir6FJ
+- Review Garden scenery candidate: `Wheelbarrow` by Poly by Google via Poly Pizza, Creative Commons Attribution  
+  Source: https://poly.pizza/m/7rvJk5Cc9T0
+- Review Garden scenery candidate: `Igloo` by Poly by Google via Poly Pizza, Creative Commons Attribution  
+  Source: https://poly.pizza/m/4CNw6ZPb4x3
 - Review Garden scenery candidate: `Rock Large` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/54jZKTAt5p
 - Review Garden scenery candidate: `Rock` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/R2UjZAX3By
 - Review Garden scenery candidate: `Windmill` by Poly by Google via Poly Pizza, Creative Commons Attribution  
   Source: https://poly.pizza/m/ctIRaIM3zXu
+- Review Garden animal candidate: `Fox` by Quaternius via Poly Pizza  
+  Source: https://poly.pizza/m/Bc97C66HKi
+- Review Garden animal candidate: `Stag` by Quaternius via Poly Pizza  
+  Source: https://poly.pizza/m/tQdzbZ1Cmw
 
 These imported assets are being evaluated against the procedural baseline in the Review Garden before any broader rollout into the main valley cast or scenery kit.
