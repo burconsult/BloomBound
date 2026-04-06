@@ -556,15 +556,6 @@ export class Game {
       }
     }
 
-    if (this.currentInteractable) {
-      return {
-        target:
-          this.currentInteractable.getFocusTarget?.() ??
-          this.currentInteractable.object.position,
-        strength: this.currentInteractable.getFocusStrength?.() ?? 0.46,
-      };
-    }
-
     return {
       target: null,
       strength: 0,

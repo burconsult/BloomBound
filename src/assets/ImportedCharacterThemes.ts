@@ -180,6 +180,11 @@ export const REVIEW_BIRD_ROLES: Record<string, ImportedMaterialRole> = {
   lambert2SG: 'primary',
 };
 
+export const REVIEW_MUSHROOM_ROLES: Record<string, ImportedMaterialRole> = {
+  White: 'trim',
+  LightRed: 'primary',
+};
+
 export const ROLE_THEMES = {
   ferrin: createTheme({
     skin: '#e9d9c3',

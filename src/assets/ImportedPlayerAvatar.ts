@@ -23,13 +23,16 @@ import {
   countRenderableMeshes,
   normalizeImportedFigure,
 } from './ImportedFigureUtils';
-import { findImportedAction } from './ImportedAnimationUtils';
+import {
+  findImportedAction,
+  sanitizeImportedClips,
+} from './ImportedAnimationUtils';
 import { styleImportedMaterials } from './ImportedMaterialStyling';
 import type { RegionStage } from '../world/types';
 
 const PLAYER_MODEL_URL = '/models/review-adventurer.glb';
 const TARGET_HEIGHT = 1.62;
-const MODEL_FORWARD_ROTATION = Math.PI;
+const MODEL_FORWARD_ROTATION = 0;
 const PLAYER_VISUAL_BASE_Y = -1.08;
 
 const loader = new GLTFLoader();
@@ -76,7 +79,10 @@ export function createImportedPlayerAvatar(
       group.add(importedRoot);
 
       mixer = new AnimationMixer(importedRoot);
-      clips = loadedClips;
+      clips = sanitizeImportedClips(loadedClips, [
+        'Body.position',
+        'Body.quaternion',
+      ]);
       clipActions = new Map(
         clips
           .map((clip) => {

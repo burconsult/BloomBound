@@ -50,6 +50,8 @@ Third-party 3D model pilots currently bundled in the project:
   Source: https://poly.pizza/m/2lRubrT6Na
 - Review Garden scenery candidate: `Oak Tree` by Esdras Paravizo via Poly Pizza, Creative Commons Attribution  
   Source: https://poly.pizza/m/56cDueZB7TR
+- Review Garden scenery candidate: `Mushroom` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/db1tjMhmiA
 - Review Garden scenery candidate: `Mountain` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/7HYR2s9JVi
 - Review Garden scenery candidate: `Windmill` by Quaternius via Poly Pizza, Public Domain / CC0  

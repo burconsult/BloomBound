@@ -110,6 +110,9 @@
 - Built a typed review catalog for imported characters and scenery
 - Documented the full sourcing and review workflow in `docs/imported-asset-pipeline.md`
 - Updated credits and review guidance for the expanded imported-candidate batch
+- Fixed the imported player control read by tightening clip matching, stripping root tracks from the live player clips, and limiting camera focus to active NPC dialogue
+- Added a lighter mushroom candidate, hummingbird recolor variants, a mixed imported forest pocket, a procedural pond test, and roaming imported animals to the Review Garden
+- Wrote a live asset replacement map to identify which procedural valley assets are the best candidates for selective imported promotion
 
 ### Manual Judgement / Non-Generated Decisions
 
@@ -125,3 +128,5 @@
   - adventurer-style `Idle/Walk/Run`
   - animated men/women `Man_*` and `Female_*`
 - Chose GLB over FBX again for all review imports because the runtime integration is cleaner and animation handling remains simpler
+- Chose the lighter Quaternius mushroom over the heavier earlier candidate because the size-to-value ratio is dramatically better
+- Kept broad water procedural and used the imported fountain only as a small landmark benchmark

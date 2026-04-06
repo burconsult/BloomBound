@@ -49,6 +49,7 @@ import {
   REVIEW_GARDEN_SCENERY_DISPLAYS,
   type ReviewGardenCharacterDisplaySpec,
   type ReviewGardenInspectableDisplaySpec,
+  type ReviewGardenSceneryDisplaySpec,
 } from './review/catalog';
 import { createReviewPlacard } from './review/createReviewPlacard';
 
@@ -242,6 +243,9 @@ function createReviewGardenRuntime(
   > = [];
   const characterDisplays = REVIEW_GARDEN_CHARACTER_DISPLAYS;
   const sceneryDisplays = REVIEW_GARDEN_SCENERY_DISPLAYS;
+  const sceneryDisplayMap = new Map(
+    sceneryDisplays.map((display) => [display.id, display] as const),
+  );
   const visuals: Array<ReturnType<typeof createGardenerCharacter>> = [];
   const importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>> = [];
   const sceneryEffects: Array<{ update(elapsed: number): void }> = [];
@@ -406,14 +410,24 @@ function createReviewGardenRuntime(
       }
     }
 
-    pushCircleCollider(
-      colliders,
-      display.position[0],
-      display.position[2],
-      display.colliderRadius,
-    );
-
+    if (display.colliderRadius > 0) {
+      pushCircleCollider(
+        colliders,
+        display.position[0],
+        display.position[2],
+        display.colliderRadius,
+      );
+    }
   }
+
+  mountReviewForestSample(
+    scene,
+    colliders,
+    importedDisplays,
+    sceneryDisplayMap,
+  );
+  mountReviewWaterSample(scene, tickers);
+  mountReviewRoamingAnimals(scene, importedDisplays, tickers, sceneryDisplayMap);
 
   const defaultSpawn = new Vector3(-0.5, 1.1, 11.8);
   const portalSpawn = defaultSpawn.clone();
@@ -489,6 +503,305 @@ function createReviewWheelbarrowAdornment(accentColor: string): Group {
 
   applyShadowPolicy(group);
   return group;
+}
+
+function mountReviewForestSample(
+  scene: Scene,
+  colliders: TraversalCollider[],
+  importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>>,
+  sceneryDisplays: Map<string, ReviewGardenSceneryDisplaySpec>,
+): void {
+  const forestPlacements: Array<{
+    sourceId: string;
+    position: [number, number, number];
+    rotation?: number;
+    colliderRadius?: number;
+  }> = [
+    {
+      sourceId: 'review-scenery-oak-tree',
+      position: [-31.6, 0.02, 26.8],
+      rotation: -0.28,
+      colliderRadius: 1.26,
+    },
+    {
+      sourceId: 'review-scenery-autumn-tree',
+      position: [-27.4, 0.02, 29.4],
+      rotation: 0.18,
+      colliderRadius: 1.02,
+    },
+    {
+      sourceId: 'review-scenery-pine-trees',
+      position: [-35.0, 0.02, 30.8],
+      rotation: 0.06,
+      colliderRadius: 1.04,
+    },
+    {
+      sourceId: 'review-scenery-tree-cluster-rts',
+      position: [-24.8, 0.02, 32.2],
+      rotation: -0.12,
+      colliderRadius: 0.96,
+    },
+    {
+      sourceId: 'review-scenery-tree-cluster-rts',
+      position: [-33.4, 0.02, 23.4],
+      rotation: 0.12,
+      colliderRadius: 0.94,
+    },
+    {
+      sourceId: 'review-scenery-mushroom-quaternius',
+      position: [-28.8, 0.02, 24.4],
+      rotation: 0.1,
+      colliderRadius: 0.42,
+    },
+  ];
+
+  for (const placement of forestPlacements) {
+    const source = sceneryDisplays.get(placement.sourceId);
+    if (!source) {
+      continue;
+    }
+
+    const imported = createImportedReviewFigure({
+      ...source.reviewModel,
+      bobAmplitude: 0,
+      bobSpeed: 0,
+      yaw: placement.rotation ?? source.reviewModel.yaw ?? source.rotation,
+    });
+    imported.group.position.set(
+      placement.position[0],
+      placement.position[1],
+      placement.position[2],
+    );
+    scene.add(imported.group);
+    importedDisplays.push(imported);
+
+    if ((placement.colliderRadius ?? 0) > 0) {
+      pushCircleCollider(
+        colliders,
+        placement.position[0],
+        placement.position[2],
+        placement.colliderRadius ?? 0,
+      );
+    }
+  }
+}
+
+function mountReviewWaterSample(
+  scene: Scene,
+  tickers: Array<
+    (delta: number, elapsed: number, camera: PerspectiveCamera) => void
+  >,
+): void {
+  const pond = new Group();
+  pond.position.set(-8.4, 0.03, 25.2);
+
+  const bank = new Mesh(
+    new CircleGeometry(3.8, 36),
+    new MeshStandardMaterial({
+      color: '#6f8c5f',
+      roughness: 0.94,
+    }),
+  );
+  bank.rotation.x = -Math.PI / 2;
+  pond.add(bank);
+
+  const shallowsMaterial = new MeshStandardMaterial({
+    color: '#8fc2c8',
+    emissive: new Color('#aee7f6'),
+    emissiveIntensity: 0.04,
+    roughness: 0.3,
+    transparent: true,
+    opacity: 0.86,
+  });
+  const shallows = new Mesh(new CircleGeometry(3.1, 36), shallowsMaterial);
+  shallows.rotation.x = -Math.PI / 2;
+  shallows.position.y = 0.012;
+  pond.add(shallows);
+
+  const waterMaterial = new MeshStandardMaterial({
+    color: '#66adc2',
+    emissive: new Color('#8fdfff'),
+    emissiveIntensity: 0.1,
+    roughness: 0.16,
+    metalness: 0.04,
+    transparent: true,
+    opacity: 0.92,
+  });
+  const water = new Mesh(new CircleGeometry(2.42, 36), waterMaterial);
+  water.rotation.x = -Math.PI / 2;
+  water.position.y = 0.026;
+  pond.add(water);
+
+  const foamMaterial = new MeshStandardMaterial({
+    color: '#e8fbff',
+    emissive: new Color('#f4ffff'),
+    emissiveIntensity: 0.08,
+    roughness: 0.22,
+    transparent: true,
+    opacity: 0.76,
+  });
+  const foamRing = new Mesh(
+    new TorusGeometry(2.56, 0.09, 10, 42),
+    foamMaterial,
+  );
+  foamRing.rotation.x = Math.PI / 2;
+  foamRing.position.y = 0.032;
+  pond.add(foamRing);
+
+  const bubbleMeshes: Mesh[] = [];
+  for (const [x, z, phase] of [
+    [-0.42, 0.18, 0.2],
+    [0.34, -0.26, 0.9],
+    [0.82, 0.38, 1.4],
+    [-0.96, -0.44, 2.1],
+  ]) {
+    const bubble = new Mesh(
+      new SphereGeometry(0.08, 10, 10),
+      new MeshStandardMaterial({
+        color: '#d4f6ff',
+        emissive: new Color('#b8f2ff'),
+        emissiveIntensity: 0.1,
+        roughness: 0.1,
+        transparent: true,
+        opacity: 0.72,
+      }),
+    );
+    bubble.position.set(x, 0.16, z);
+    bubble.userData.phase = phase;
+    bubble.userData.baseX = x;
+    bubble.userData.baseZ = z;
+    pond.add(bubble);
+    bubbleMeshes.push(bubble);
+  }
+
+  for (const [x, z, color, scale] of [
+    [-1.3, 0.86, '#8ac58c', 0.44],
+    [1.06, -0.74, '#9fc874', 0.38],
+    [0.26, 1.34, '#7fb279', 0.42],
+  ] as const) {
+    const lily = new Mesh(
+      new CircleGeometry(scale, 18),
+      new MeshStandardMaterial({
+        color,
+        roughness: 0.84,
+      }),
+    );
+    lily.rotation.x = -Math.PI / 2;
+    lily.position.set(x, 0.035, z);
+    pond.add(lily);
+  }
+
+  applyShadowPolicy(pond);
+  scene.add(pond);
+
+  tickers.push((_delta, elapsed) => {
+    waterMaterial.emissiveIntensity = 0.1 + Math.sin(elapsed * 1.8) * 0.03;
+    water.position.y = 0.026 + Math.sin(elapsed * 1.2) * 0.01;
+    foamRing.rotation.z = elapsed * 0.04;
+    bubbleMeshes.forEach((bubble, index) => {
+      const phase = bubble.userData.phase as number;
+      const baseX = bubble.userData.baseX as number;
+      const baseZ = bubble.userData.baseZ as number;
+      bubble.position.y = 0.12 + Math.sin(elapsed * 2.4 + phase) * 0.06;
+      bubble.scale.setScalar(0.92 + Math.sin(elapsed * 3.1 + phase) * 0.1);
+      bubble.position.x = baseX + Math.sin(elapsed * 0.2 + index) * 0.08;
+      bubble.position.z = baseZ + Math.cos(elapsed * 0.18 + phase) * 0.06;
+    });
+  });
+}
+
+function mountReviewRoamingAnimals(
+  scene: Scene,
+  importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>>,
+  tickers: Array<
+    (delta: number, elapsed: number, camera: PerspectiveCamera) => void
+  >,
+  sceneryDisplays: Map<string, ReviewGardenSceneryDisplaySpec>,
+): void {
+  const roamingSpecs: Array<{
+    sourceId: string;
+    center: [number, number, number];
+    radius: [number, number];
+    speed: number;
+    phase: number;
+  }> = [
+    {
+      sourceId: 'review-animal-fox',
+      center: [17.8, 0.02, -7.2],
+      radius: [2.6, 1.5],
+      speed: 0.46,
+      phase: 0.4,
+    },
+    {
+      sourceId: 'review-animal-deer',
+      center: [11.4, 0.02, -18.2],
+      radius: [3.4, 1.8],
+      speed: 0.32,
+      phase: 1.3,
+    },
+    {
+      sourceId: 'review-animal-shiba',
+      center: [2.3, 0.02, -17.1],
+      radius: [2.2, 1.3],
+      speed: 0.54,
+      phase: 2.2,
+    },
+  ];
+
+  const roamers = roamingSpecs
+    .map((spec) => {
+      const source = sceneryDisplays.get(spec.sourceId);
+      if (!source) {
+        return null;
+      }
+
+      const imported = createImportedReviewFigure({
+        ...source.reviewModel,
+        bobAmplitude: 0,
+        bobSpeed: 0,
+      });
+      imported.group.position.set(spec.center[0], spec.center[1], spec.center[2]);
+      scene.add(imported.group);
+      importedDisplays.push(imported);
+
+      return {
+        imported,
+        center: new Vector3(spec.center[0], spec.center[1], spec.center[2]),
+        radius: spec.radius,
+        speed: spec.speed,
+        phase: spec.phase,
+        nextGestureAt: 3.4 + Math.random() * 2.6,
+      };
+    })
+    .filter(Boolean) as Array<{
+    imported: ReturnType<typeof createImportedReviewFigure>;
+    center: Vector3;
+    radius: [number, number];
+    speed: number;
+    phase: number;
+    nextGestureAt: number;
+  }>;
+
+  tickers.push((_delta, elapsed) => {
+    roamers.forEach((roamer, index) => {
+      const angle = elapsed * roamer.speed + roamer.phase;
+      const x = roamer.center.x + Math.cos(angle) * roamer.radius[0];
+      const z = roamer.center.z + Math.sin(angle) * roamer.radius[1];
+      roamer.imported.group.position.set(x, roamer.center.y, z);
+
+      const tangentAngle = Math.atan2(
+        -Math.sin(angle) * roamer.radius[0],
+        Math.cos(angle) * roamer.radius[1],
+      );
+      roamer.imported.group.rotation.y = tangentAngle + Math.PI * 0.5;
+
+      if (elapsed >= roamer.nextGestureAt) {
+        roamer.imported.triggerInteraction();
+        roamer.nextGestureAt =
+          elapsed + 4.8 + Math.random() * 4.2 + index * 0.4;
+      }
+    });
+  });
 }
 
 function createReviewDisplayInteractable(

@@ -1,0 +1,180 @@
+# Live Asset Replacement Map
+
+This document maps the current procedural asset families in the playable valley to the best imported candidates now under review in the Review Garden.
+
+The point is not to replace everything. The point is to identify the highest-value swaps that improve readability and charm without breaking the jam constraints.
+
+## Replacement Priorities
+
+1. Paths, rocks, and the windmill
+2. Selective landmark trees and boundary mountains
+3. Fox and bird fauna
+4. Small structures and fountains
+5. Accent flora only after the heavier landmarks prove worth it
+
+## Mapping
+
+### Paths
+
+- Current live implementation:
+  - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L6485) builds the shared winding travel-route kit
+  - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L1038) lays out the route ribbons and markers in Heart Grove
+  - Region route dressing is extended in:
+    - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L1833)
+    - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L2520)
+    - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L2886)
+- Best imported match:
+  - [Cobblestone tile](https://poly.pizza/m/UAXFoEBU8S)
+  - Review entries:
+    - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L444)
+    - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L482)
+- Promotion rule:
+  - Keep the spline/path logic procedural.
+  - Layer the imported cobblestone tiles on top of key route stretches only.
+
+### Rocks
+
+- Current live implementation:
+  - Shared rock builder: [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L4855)
+  - Used broadly in:
+    - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L1141)
+    - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L2045)
+    - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L2618)
+    - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L3002)
+    - [landforms.ts](/Users/john/Developer/Bloombound/src/render/regions/landforms.ts#L47)
+- Best imported matches:
+  - [Rock](https://poly.pizza/m/4MUaQTcDdc)
+  - [Rocks](https://poly.pizza/m/Gl3pcrdnpW)
+  - [Gold rocks](https://poly.pizza/m/r93I0pFAE7)
+  - Review entries:
+    - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L519)
+    - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L557)
+    - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L819)
+- Promotion rule:
+  - Replace repeated rock clusters first.
+  - Keep a mix of neutral and warm rock families for biome variation.
+
+### Trees
+
+- Current live implementation:
+  - Shared tree forms: [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L4688)
+  - Forest belts: [forest.ts](/Users/john/Developer/Bloombound/src/render/regions/forest.ts#L32)
+  - Strongest region placements:
+    - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L1098)
+    - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L2606)
+    - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L2990)
+- Best imported matches:
+  - [Pine Trees](https://poly.pizza/m/oYtDty0fR6)
+  - [Trees](https://poly.pizza/m/jUzojhHoYR)
+  - [Autumn Tree](https://poly.pizza/m/2lRubrT6Na)
+  - [Oak Tree](https://poly.pizza/m/56cDueZB7TR)
+  - Review entries:
+    - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L302)
+    - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L522)
+    - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L704)
+    - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L738)
+- Promotion rule:
+  - Use the Oak as a landmark-scale hero tree.
+  - Use Pine/Trees for boundary forests and route framing.
+  - Keep dense belts partly procedural or instanced.
+
+### Water
+
+- Current live implementation:
+  - Procedural pools/channels:
+    - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L1777)
+    - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L2004)
+    - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L4037)
+    - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L4281)
+    - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L6277)
+- Best imported match:
+  - [Fountain](https://poly.pizza/m/WHc7dwttlk)
+  - Review entry: [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L675)
+- Promotion rule:
+  - Keep broad water surfaces procedural.
+  - Use imported fountains only as side landmarks or shrine props.
+
+### Windmill
+
+- Current live implementation:
+  - Landmark builder: [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L3529)
+  - Cloudmill Ridge placement: [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L3066)
+- Best imported match:
+  - [Windmill](https://poly.pizza/m/WUbU1Nct2W)
+  - Review entry: [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L853)
+- Limitation:
+  - The current imported windmill has fused sails. True sail rotation is not possible without Blender-side remodeling.
+
+### Structures
+
+- Current live implementation:
+  - No general house/hut kit yet; structure-like landmarks are still bespoke scene props.
+  - Closest example: [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L3916)
+- Best imported matches:
+  - [House](https://poly.pizza/m/oJJIRwv6Bo)
+  - [Hut](https://poly.pizza/m/4MJWbyd6vw)
+  - [Wheelbarrow](https://poly.pizza/m/7rvJk5Cc9T0)
+  - Review entries:
+    - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L280)
+    - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L374)
+    - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L337)
+- Promotion rule:
+  - Add these only where the level actually benefits from a readable lived-in structure.
+
+### Animals
+
+- Current live implementation:
+  - Procedural foxes: [AnimalFactory.ts](/Users/john/Developer/Bloombound/src/assets/AnimalFactory.ts#L13)
+  - Meadow fox sequence:
+    - [cinderMeadow.ts](/Users/john/Developer/Bloombound/src/render/regions/cinderMeadow.ts#L264)
+    - [cinderMeadow.ts](/Users/john/Developer/Bloombound/src/render/regions/cinderMeadow.ts#L269)
+  - Simple bird critters in Cloudmill Ridge:
+    - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L3189)
+- Best imported matches:
+  - [Fox](https://poly.pizza/m/Bc97C66HKi)
+  - [Hummingbird](https://poly.pizza/m/1HreVSktbPG)
+  - [Crow](https://poly.pizza/m/1MIvWQ5Q3R9)
+  - [Deer](https://poly.pizza/m/T6Cs7tmMHJ)
+  - [Stag](https://poly.pizza/m/tQdzbZ1Cmw)
+  - [Wolf](https://poly.pizza/m/P1gU3Qkr9r)
+  - Review entries:
+    - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L953)
+    - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L877)
+    - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L920)
+    - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L1024)
+    - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L988)
+    - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L1060)
+- Promotion rule:
+  - Promote the fox first.
+  - Birds come next for the Cloudmill mission.
+  - Deer/stag/wolf are optional ambience tiers, not baseline requirements.
+
+### Flowers, Grass, Mushrooms
+
+- Current live implementation:
+  - Flowers: [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L5765)
+  - Grass/reeds: [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L4968)
+  - Mushroom-heavy Hollow dressing:
+    - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L2551)
+    - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L2592)
+    - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L2675)
+    - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L5057)
+- Best imported matches:
+  - [Flowers](https://poly.pizza/m/RP8p3h7JHJ)
+  - [Grass](https://poly.pizza/m/iw6l7gqcdQ)
+  - [Mushroom](https://poly.pizza/m/db1tjMhmiA)
+  - Review entries:
+    - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L628)
+    - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L592)
+    - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L774)
+- Promotion rule:
+  - Keep these as sparse accents unless they remain stable under live lighting.
+
+## Default Promotion Sequence
+
+1. Promote imported rocks into all four regions.
+2. Layer cobblestone tiles over the main route entrances and key corridor stretches.
+3. Replace the Cloudmill windmill only if a rotatable sail version exists.
+4. Promote the fox into Cinder Meadow and hummingbirds into Cloudmill Ridge.
+5. Add the Oak as a Heart Grove landmark candidate and Autumn/Pine/Trees to the edge forests.
+6. Add House/Hut/Wheelbarrow only where they improve staging, not as blanket clutter.

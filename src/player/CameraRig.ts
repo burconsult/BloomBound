@@ -37,8 +37,16 @@ export class CameraRig {
       this.desiredFocusStrength,
       0.08,
     );
-    const activeDistance = MathUtils.lerp(this.distance, this.distance - 1, this.focusStrength);
-    const activeHeight = MathUtils.lerp(this.height, this.height + 0.26, this.focusStrength);
+    const activeDistance = MathUtils.lerp(
+      this.distance,
+      this.distance - 2.05,
+      this.focusStrength,
+    );
+    const activeHeight = MathUtils.lerp(
+      this.height,
+      this.height + 0.58,
+      this.focusStrength,
+    );
 
     CAMERA_OFFSET.set(
       Math.sin(this.yaw) * Math.cos(this.pitch) * activeDistance,
@@ -55,10 +63,10 @@ export class CameraRig {
     LOOK_TARGET.y += 1.5;
     if (this.focusTarget && this.focusStrength > 0.02) {
       FOCUS_POINT.copy(this.focusTarget);
-      FOCUS_POINT.y += 1.15 + this.focusStrength * 0.45;
+      FOCUS_POINT.y += 1.28 + this.focusStrength * 0.56;
       BLENDED_TARGET.copy(LOOK_TARGET).lerp(
         FOCUS_POINT,
-        0.14 + 0.34 * this.focusStrength,
+        0.18 + 0.44 * this.focusStrength,
       );
       this.camera.lookAt(BLENDED_TARGET);
       return;

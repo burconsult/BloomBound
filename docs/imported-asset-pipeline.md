@@ -238,6 +238,7 @@ Current review-garden environment lane includes:
 - Fountain
 - Autumn Tree
 - Oak Tree
+- Mushroom
 - Mountain
 - Windmill
 
@@ -246,6 +247,7 @@ Important note:
 - dense environment packs can spike in size very quickly, even when the individual props look simple
 - the review lane should prefer small, style-coherent assets that stay below a few hundred kilobytes unless the visual payoff is exceptional
 - cutout foliage needs loader-side alpha handling to avoid white fringe artefacts
+- large water surfaces should stay procedural unless an imported water piece clearly beats the current runtime pond/pool treatment
 
 ## Wiring Assets Into The Review Garden
 
@@ -354,6 +356,7 @@ Based on the current playable valley, the best replacement order is:
 - [Fountain](https://poly.pizza/m/WHc7dwttlk)
 - [Autumn Tree](https://poly.pizza/m/2lRubrT6Na)
 - [Oak Tree](https://poly.pizza/m/56cDueZB7TR)
+- [Mushroom](https://poly.pizza/m/db1tjMhmiA)
 - [Mountain](https://poly.pizza/m/7HYR2s9JVi)
 - [Windmill](https://poly.pizza/m/WUbU1Nct2W)
 
@@ -373,6 +376,8 @@ Based on the current playable valley, the best replacement order is:
 - [Ultimate Fantasy RTS](https://poly.pizza/bundle/Ultimate-Fantasy-RTS-nSDjmACoSU): strong future source for buildings, gates, market props, mountains, and route landmarks, but it is a large bundle so promotion into the live valley should stay selective
 - Important windmill note: the current Quaternius RTS windmill is the better fit and much smaller than the old Google windmill, but its sails are still fused into one static mesh, so true wheel animation is not possible without remodeling the asset outside the game runtime
 - Path note: [Cobblestone tile](https://poly.pizza/m/UAXFoEBU8S) is currently the best lightweight path candidate because it is roughly 32 KB and can be repeated along a procedural spline
+- Path note: the longer warm path sample in the Review Garden still uses the same [Cobblestone tile](https://poly.pizza/m/UAXFoEBU8S); it is a layout/tint variant, not a heavier second source asset
+- Water note: the Review Garden pond is procedural on purpose, because broad water surfaces remain a better fit for runtime shading than imported static water meshes at the current scope
 - Path note: [Rock Path Square Wide](https://poly.pizza/m/8wDmuvrSya), [Rock Path Round Small](https://poly.pizza/m/yHEdadj5I0), and the user-suggested [Crops](https://poly.pizza/m/Ro6K0Yg7mx) all look potentially useful, but they are too heavy for broad live-path use under the current jam constraints and the crops mesh reads more like raised planting beds than a travel path
 
 ### Rejected environment candidates
@@ -381,7 +386,7 @@ Based on the current playable valley, the best replacement order is:
 - [Trees](https://poly.pizza/m/etFGNvsiFv): visually richer, but too expensive for this stage at roughly 3.4 MB
 - [Grass](https://poly.pizza/m/UGTOzcO3P2): usable, but poor size-to-value ratio at roughly 768 KB
 - [Grass](https://poly.pizza/m/iw6l7gqcdQ): tiny and valid, but too visually trivial to take a limited review slot
-- [Mushroom](https://poly.pizza/m/aOW08oSrd4): strong personality, but too heavy for a single prop at roughly 1.2 MB
+- [Mushroom](https://poly.pizza/m/aOW08oSrd4): strong personality, but too heavy for a single prop at roughly 1.2 MB; replaced in the review lane by the much lighter [Mushroom](https://poly.pizza/m/db1tjMhmiA)
 - [Rocks](https://poly.pizza/m/gYhoEOKItJ): useful only as a hero cluster because the pack is roughly 3.1 MB
 - [Bush](https://poly.pizza/m/EoTERLq3z2): plausible in size terms, but the cutout foliage treatment produced white fringe artefacts under the current lighting
 - [Flowers](https://poly.pizza/m/NBUxHir6FJ): visually attractive, but still dependent on texture cutouts and therefore less robust than simple opaque props
