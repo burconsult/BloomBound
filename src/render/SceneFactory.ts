@@ -40,13 +40,12 @@ import type { WorldState } from '../world/WorldState';
 import { applyShadowPolicy } from '../assets/PrefabFactory';
 import type { TraversalCollider } from '../player/TraversalCollisionSystem';
 import { BLOOM_CHARMS, REGION_LAYOUTS, WORLD_HALF_EXTENT } from '../content/layout/worldLayout';
-import { createAmbientScenery } from './regions/ambientScenery';
 import { buildCinderMeadowRegion } from './regions/cinderMeadow';
+import { createImportedValleyRig } from './regions/importedValley';
 import { createLandformRig } from './regions/landforms';
 import { buildShiftedLegacyRegion } from './regions/legacyShift';
-import { plantForestZones } from './regions/forest';
 import { createTerrainRise } from './regions/regionPrimitives';
-import { createTerrainBreakup, createTerrainBreakupPatch } from './regions/terrainBreakup';
+import { createTerrainBreakupPatch } from './regions/terrainBreakup';
 import type { RegionBundle, SceneRuntime } from './regions/types';
 import {
   REVIEW_GARDEN_CHARACTER_DISPLAYS,
@@ -103,8 +102,6 @@ export function createSceneRuntime(
     metalness: 0.02,
   });
   const backdrop = createValleyBackdrop(scene, tickers);
-  const terrainBreakup = createTerrainBreakup(scene, world);
-  const ambientScenery = createAmbientScenery(scene, world);
   const landforms = createLandformRig(scene, colliders);
   const islandEdge = createIslandEdgeBackdrop(scene, tickers);
 
@@ -164,7 +161,7 @@ export function createSceneRuntime(
     ),
   );
 
-  const forestRig = plantForestZones(scene, colliders);
+  const importedValley = createImportedValleyRig(scene, world, colliders);
 
   for (const npcDefinition of world.getNpcDefinitions()) {
     const npc = new NPC(offsetNpcDefinition(npcDefinition));
@@ -204,6 +201,7 @@ export function createSceneRuntime(
     colliders,
     applyRegion(regionId, snapshot) {
       bundles.get(regionId)?.apply(snapshot);
+      importedValley.applyRegion(regionId, snapshot);
     },
     getActiveRegionId(position) {
       let closestId = 'heart_grove';
@@ -220,11 +218,9 @@ export function createSceneRuntime(
       return closestId;
     },
     tick(delta, elapsed, camera) {
-      terrainBreakup.tick(elapsed);
       landforms.tick(elapsed);
       islandEdge.tick(elapsed);
-      forestRig.tick(elapsed);
-      ambientScenery.tick(delta, elapsed, camera);
+      importedValley.tick(delta, elapsed, camera);
       for (const tick of tickers) {
         tick(delta, elapsed, camera);
       }
