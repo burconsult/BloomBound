@@ -64,6 +64,12 @@ Third-party 3D model pilots currently bundled in the project:
   Source: https://poly.pizza/m/nELNHkk0Uh
 - Review Garden scenery candidate: `Market Stalls` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/jSqGy8V0MQ
+- Review Garden scenery candidate: `Storage Shed` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/JrFL3mLOKg
+- Review Garden scenery candidate: `Village Market` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/0TsHLxX6CB
+- Review Garden scenery candidate: `Wooden Fortress` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/cwWP6GkoJc
 - Review Garden bird candidate: `Hummingbird` by Poly by Google via Poly Pizza, Creative Commons Attribution  
   Source: https://poly.pizza/m/1HreVSktbPG
 - Review Garden bird candidate: `Crow` by Poly by Google via Poly Pizza, Creative Commons Attribution  

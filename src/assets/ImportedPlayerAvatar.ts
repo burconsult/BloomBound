@@ -80,10 +80,9 @@ export function createImportedPlayerAvatar(
 
       mixer = new AnimationMixer(importedRoot);
       clips = sanitizeImportedClips(loadedClips, [
-        'Body.position',
+        /\.translation$/,
+        /\.scale$/,
         'Body.quaternion',
-        'FootL.position',
-        'FootR.position',
       ]);
       clipActions = new Map(
         clips

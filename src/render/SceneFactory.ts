@@ -13,6 +13,7 @@ import {
   OctahedronGeometry,
   PlaneGeometry,
   PerspectiveCamera,
+  RepeatWrapping,
   Scene,
   SphereGeometry,
   TorusGeometry,
@@ -20,6 +21,7 @@ import {
 } from 'three';
 import { Cloud, Clouds } from '@pmndrs/vanilla/core/Cloud.js';
 import { Sparkles } from '@pmndrs/vanilla/core/Sparkles.js';
+import { Water } from 'three/addons/objects/Water.js';
 import type { AudioManager } from '../audio/AudioManager';
 import {
   createBloomLanternProp,
@@ -414,23 +416,13 @@ function createReviewGardenRuntime(
       }
     }
 
-    if (display.colliderRadius > 0) {
-      pushCircleCollider(
-        colliders,
-        display.position[0],
-        display.position[2],
-        display.colliderRadius,
-      );
-    }
+    pushReviewSceneryCollider(colliders, display);
   }
 
-  mountReviewForestSample(
-    scene,
-    colliders,
-    importedDisplays,
-    sceneryDisplayMap,
-  );
-  mountReviewWaterSample(scene, tickers);
+  mountReviewForestSample(scene, colliders, importedDisplays, sceneryDisplayMap);
+  mountReviewMixedGroundPatch(scene, importedDisplays, sceneryDisplayMap);
+  mountReviewMountainRing(scene, colliders, importedDisplays, sceneryDisplayMap);
+  mountReviewWaterSample(scene, tickers, lighting);
   mountReviewRoamingAnimals(scene, importedDisplays, tickers, sceneryDisplayMap);
   mountReviewLightDimmer(scene, interactables, lighting, reviewLightState);
 
@@ -636,6 +628,28 @@ function mountReviewForestSample(
       position: [-33.1, 0.02, 27.8],
       rotation: 0.16,
       colliderRadius: 0,
+      modelOverride: {
+        url: '/models/review-plant-big-quaternius.glb',
+        targetHeight: 0.68,
+        yaw: 0.16,
+        materialRoles: {
+          Leaves: 'primary',
+        },
+        theme: createImportedTheme({
+          skin: '#f2ead8',
+          primary: '#5f9965',
+          secondary: '#a3c77d',
+          accent: '#d5f0a8',
+          metal: '#c9c2b5',
+          trim: '#eef8da',
+          hair: '#5b534a',
+          boots: '#5d4a3a',
+          neutral: '#8a8277',
+          eyes: '#2f3436',
+        }),
+        stripTextures: true,
+        allowGlow: false,
+      },
     },
     {
       sourceId: 'review-scenery-plant-big',
@@ -661,6 +675,7 @@ function mountReviewForestSample(
           neutral: '#8a8277',
           eyes: '#2f3436',
         }),
+        stripTextures: true,
         allowGlow: false,
       },
     },
@@ -706,6 +721,7 @@ function mountReviewWaterSample(
   tickers: Array<
     (delta: number, elapsed: number, camera: PerspectiveCamera) => void
   >,
+  lighting: LightingRig,
 ): void {
   const pond = new Group();
   pond.position.set(-8.4, 0.03, 25.2);
@@ -733,16 +749,18 @@ function mountReviewWaterSample(
   shallows.position.y = 0.012;
   pond.add(shallows);
 
-  const waterMaterial = new MeshStandardMaterial({
-    color: '#66adc2',
-    emissive: new Color('#8fdfff'),
-    emissiveIntensity: 0.1,
-    roughness: 0.16,
-    metalness: 0.04,
-    transparent: true,
-    opacity: 0.92,
+  const water = new Water(new CircleGeometry(2.42, 48), {
+    textureWidth: 256,
+    textureHeight: 256,
+    waterNormals: getReviewWaterNormalsTexture(),
+    sunDirection: lighting.sun.position.clone().normalize(),
+    sunColor: '#fff7dc',
+    waterColor: '#4f8fa7',
+    distortionScale: 1.6,
+    alpha: 0.9,
+    fog: true,
+    side: DoubleSide,
   });
-  const water = new Mesh(new CircleGeometry(2.42, 36), waterMaterial);
   water.rotation.x = -Math.PI / 2;
   water.position.y = 0.026;
   pond.add(water);
@@ -810,8 +828,21 @@ function mountReviewWaterSample(
   scene.add(pond);
 
   tickers.push((_delta, elapsed) => {
-    waterMaterial.emissiveIntensity = 0.1 + Math.sin(elapsed * 1.8) * 0.03;
     water.position.y = 0.026 + Math.sin(elapsed * 1.2) * 0.01;
+    const waterMaterial = water.material as {
+      uniforms?: {
+        time?: { value: number };
+        sunDirection?: { value: Vector3 };
+      };
+    };
+    if (waterMaterial.uniforms?.time) {
+      waterMaterial.uniforms.time.value = elapsed * 0.45;
+    }
+    if (waterMaterial.uniforms?.sunDirection) {
+      waterMaterial.uniforms.sunDirection.value
+        .copy(lighting.sun.position)
+        .normalize();
+    }
     foamRing.rotation.z = elapsed * 0.04;
     bubbleMeshes.forEach((bubble, index) => {
       const phase = bubble.userData.phase as number;
@@ -823,6 +854,279 @@ function mountReviewWaterSample(
       bubble.position.z = baseZ + Math.cos(elapsed * 0.18 + phase) * 0.06;
     });
   });
+}
+
+let reviewWaterNormalsTexture: CanvasTexture | null = null;
+
+function getReviewWaterNormalsTexture(): CanvasTexture {
+  if (reviewWaterNormalsTexture) {
+    return reviewWaterNormalsTexture;
+  }
+
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const context = canvas.getContext('2d');
+  if (!context) {
+    throw new Error('Unable to create review water normal texture.');
+  }
+
+  const image = context.createImageData(size, size);
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const index = (y * size + x) * 4;
+      const waveX =
+        Math.sin(x * 0.24) * 0.7 +
+        Math.cos((x + y) * 0.11) * 0.45 +
+        Math.sin((x - y) * 0.08) * 0.35;
+      const waveY =
+        Math.cos(y * 0.21) * 0.72 +
+        Math.sin((x + y) * 0.09) * 0.42 +
+        Math.cos((x - y) * 0.12) * 0.28;
+      image.data[index] = Math.round(128 + waveX * 38);
+      image.data[index + 1] = Math.round(128 + waveY * 38);
+      image.data[index + 2] = 255;
+      image.data[index + 3] = 255;
+    }
+  }
+  context.putImageData(image, 0, 0);
+
+  reviewWaterNormalsTexture = new CanvasTexture(canvas);
+  reviewWaterNormalsTexture.wrapS = RepeatWrapping;
+  reviewWaterNormalsTexture.wrapT = RepeatWrapping;
+  reviewWaterNormalsTexture.repeat.set(4, 4);
+  reviewWaterNormalsTexture.needsUpdate = true;
+  return reviewWaterNormalsTexture;
+}
+
+function mountReviewMixedGroundPatch(
+  scene: Scene,
+  importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>>,
+  sceneryDisplays: Map<string, ReviewGardenSceneryDisplaySpec>,
+): void {
+  const patchPlacements: Array<{
+    sourceId: string;
+    position: [number, number, number];
+    rotation?: number;
+    modelOverride?: ReviewGardenSceneryDisplaySpec['reviewModel'];
+  }> = [
+    {
+      sourceId: 'review-scenery-rocks-rts',
+      position: [7.2, 0.02, 29.0],
+      rotation: -0.18,
+    },
+    {
+      sourceId: 'review-scenery-gold-rocks-rts',
+      position: [10.1, 0.02, 30.2],
+      rotation: 0.14,
+      modelOverride: {
+        url: '/models/review-gold-rocks-rts.glb',
+        targetHeight: 1.04,
+        yaw: 0.14,
+        materialRoles: {
+          Stone: 'secondary',
+          Gold: 'accent',
+        },
+        theme: createImportedTheme({
+          skin: '#f2ead8',
+          primary: '#8b929e',
+          secondary: '#9aa29a',
+          accent: '#d2c792',
+          metal: '#c9c2b5',
+          trim: '#ece3c7',
+          hair: '#5b534a',
+          boots: '#5d4a3a',
+          neutral: '#8a8277',
+          eyes: '#2f3436',
+        }),
+        allowGlow: false,
+      },
+    },
+    {
+      sourceId: 'review-scenery-grass-rts',
+      position: [6.1, 0.02, 27.6],
+      rotation: 0.06,
+    },
+    {
+      sourceId: 'review-scenery-grass-rts',
+      position: [9.5, 0.02, 27.1],
+      rotation: -0.12,
+      modelOverride: {
+        url: '/models/review-grass-rts.glb',
+        targetHeight: 0.66,
+        yaw: -0.12,
+        materialRoles: {
+          Atlas: 'primary',
+          Dirt: 'secondary',
+        },
+        theme: createImportedTheme({
+          skin: '#f2ead8',
+          primary: '#84aa73',
+          secondary: '#9d8468',
+          accent: '#cfe8a8',
+          metal: '#c9c2b5',
+          trim: '#e7efcf',
+          hair: '#5b534a',
+          boots: '#5d4a3a',
+          neutral: '#817c72',
+          eyes: '#2f3436',
+        }),
+        stripTextures: true,
+        allowGlow: false,
+      },
+    },
+    {
+      sourceId: 'review-scenery-flowers-creative',
+      position: [8.0, 0.02, 27.8],
+      rotation: -0.1,
+    },
+    {
+      sourceId: 'review-scenery-flowers-creative',
+      position: [11.1, 0.02, 28.3],
+      rotation: 0.18,
+      modelOverride: {
+        url: '/models/review-flowers-creative.glb',
+        targetHeight: 0.7,
+        yaw: 0.18,
+        materialRoles: {
+          Material: 'accent',
+        },
+        theme: createImportedTheme({
+          skin: '#f2ead8',
+          primary: '#7fa46c',
+          secondary: '#c2ab8b',
+          accent: '#f4c58a',
+          metal: '#c9c2b5',
+          trim: '#fff2e4',
+          hair: '#5b534a',
+          boots: '#5d4a3a',
+          neutral: '#8a8277',
+          eyes: '#2f3436',
+        }),
+        stripTextures: true,
+        allowGlow: false,
+      },
+    },
+    {
+      sourceId: 'review-scenery-plant-big',
+      position: [12.6, 0.02, 29.9],
+      rotation: 0.16,
+      modelOverride: {
+        url: '/models/review-plant-big-quaternius.glb',
+        targetHeight: 0.64,
+        yaw: 0.16,
+        materialRoles: {
+          Leaves: 'primary',
+        },
+        theme: createImportedTheme({
+          skin: '#f2ead8',
+          primary: '#719b73',
+          secondary: '#b0cb91',
+          accent: '#dff0b8',
+          metal: '#c9c2b5',
+          trim: '#eef8da',
+          hair: '#5b534a',
+          boots: '#5d4a3a',
+          neutral: '#8a8277',
+          eyes: '#2f3436',
+        }),
+        stripTextures: true,
+        allowGlow: false,
+      },
+    },
+    {
+      sourceId: 'review-scenery-plant-big',
+      position: [5.2, 0.02, 30.6],
+      rotation: -0.2,
+      modelOverride: {
+        url: '/models/review-plant-big-quaternius.glb',
+        targetHeight: 0.58,
+        yaw: -0.2,
+        materialRoles: {
+          Leaves: 'primary',
+        },
+        theme: createImportedTheme({
+          skin: '#f2ead8',
+          primary: '#82a969',
+          secondary: '#c4d997',
+          accent: '#f2c29b',
+          metal: '#c9c2b5',
+          trim: '#f8edd7',
+          hair: '#5b534a',
+          boots: '#5d4a3a',
+          neutral: '#8a8277',
+          eyes: '#2f3436',
+        }),
+        stripTextures: true,
+        allowGlow: false,
+      },
+    },
+  ];
+
+  for (const placement of patchPlacements) {
+    const source = sceneryDisplays.get(placement.sourceId);
+    if (!source) {
+      continue;
+    }
+
+    const imported = createImportedReviewFigure({
+      ...(placement.modelOverride ?? source.reviewModel),
+      bobAmplitude: 0,
+      bobSpeed: 0,
+      yaw:
+        placement.rotation ??
+        placement.modelOverride?.yaw ??
+        source.reviewModel.yaw ??
+        source.rotation,
+    });
+    imported.group.position.set(
+      placement.position[0],
+      placement.position[1],
+      placement.position[2],
+    );
+    scene.add(imported.group);
+    importedDisplays.push(imported);
+  }
+}
+
+function mountReviewMountainRing(
+  scene: Scene,
+  colliders: TraversalCollider[],
+  importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>>,
+  sceneryDisplays: Map<string, ReviewGardenSceneryDisplaySpec>,
+): void {
+  const source = sceneryDisplays.get('review-scenery-mountain-rts');
+  if (!source) {
+    return;
+  }
+
+  const mountainPlacements = [
+    [-45.5, 0.02, 34.0, 4.8, -0.12],
+    [-50.0, 0.02, 10.4, 4.1, 0.08],
+    [-47.2, 0.02, -16.0, 4.5, -0.24],
+    [-17.4, 0.02, 47.5, 3.8, 0.1],
+    [15.6, 0.02, 48.6, 4.0, -0.08],
+    [44.5, 0.02, 33.5, 4.4, 0.14],
+    [49.6, 0.02, 2.8, 4.9, -0.18],
+    [44.1, 0.02, -28.8, 4.2, 0.16],
+    [10.8, 0.02, -45.6, 4.1, -0.12],
+    [-18.6, 0.02, -44.8, 3.9, 0.06],
+  ] as const;
+
+  for (const [x, y, z, height, yaw] of mountainPlacements) {
+    const imported = createImportedReviewFigure({
+      ...source.reviewModel,
+      bobAmplitude: 0,
+      bobSpeed: 0,
+      targetHeight: height,
+      yaw,
+    });
+    imported.group.position.set(x, y, z);
+    scene.add(imported.group);
+    importedDisplays.push(imported);
+    pushCircleCollider(colliders, x, z, Math.max(2.8, height * 0.78));
+  }
 }
 
 function mountReviewRoamingAnimals(
@@ -1041,24 +1345,24 @@ function mountReviewLightDimmer(
 const REVIEW_LIGHT_LEVELS = [
   {
     label: 'Twilight review preset',
-    background: '#4e6487',
-    fog: '#47556a',
-    sky: '#95bcd4',
-    ground: '#44553a',
-    skyIntensity: 0.62,
-    sunColor: '#d8d2c3',
-    sunIntensity: 0.5,
+    background: '#43536d',
+    fog: '#394553',
+    sky: '#7f9db0',
+    ground: '#30392a',
+    skyIntensity: 0.42,
+    sunColor: '#b7b2a6',
+    sunIntensity: 0.34,
     glow: 0.6,
   },
   {
     label: 'Overcast review preset',
-    background: '#6f86a6',
-    fog: '#67798b',
-    sky: '#b8d4e5',
-    ground: '#536748',
-    skyIntensity: 0.96,
-    sunColor: '#eee1c5',
-    sunIntensity: 1.1,
+    background: '#64768d',
+    fog: '#5d6d7b',
+    sky: '#a8c0cf',
+    ground: '#44543d',
+    skyIntensity: 0.78,
+    sunColor: '#d8cfb8',
+    sunIntensity: 0.82,
     glow: 0.9,
   },
   {
@@ -1104,7 +1408,57 @@ function applyReviewLightLevel(
   lighting.sky.intensity = level.skyIntensity;
   lighting.sun.color.set(level.sunColor);
   lighting.sun.intensity = level.sunIntensity;
+  lighting.sun.shadow.radius = levelIndex === 0 ? 4.5 : levelIndex === 1 ? 3.8 : 3;
   lighting.heartGlow.intensity = level.glow;
+}
+
+function pushReviewSceneryCollider(
+  colliders: TraversalCollider[],
+  display: ReviewGardenSceneryDisplaySpec,
+): void {
+  if (display.colliderRadius <= 0) {
+    return;
+  }
+
+  switch (display.id) {
+    case 'review-scenery-market-stalls-rts':
+      pushBoxCollider(
+        colliders,
+        display.position[0],
+        display.position[2],
+        1.46,
+        0.9,
+        display.rotation,
+      );
+      return;
+    case 'review-scenery-village-market-rts':
+      pushBoxCollider(
+        colliders,
+        display.position[0],
+        display.position[2],
+        1.82,
+        1.14,
+        display.rotation,
+      );
+      return;
+    case 'review-scenery-wooden-fortress-rts':
+      pushBoxCollider(
+        colliders,
+        display.position[0],
+        display.position[2],
+        2.46,
+        1.34,
+        display.rotation,
+      );
+      return;
+    default:
+      pushCircleCollider(
+        colliders,
+        display.position[0],
+        display.position[2],
+        display.colliderRadius,
+      );
+  }
 }
 
 function lerpAngle(current: number, target: number, alpha: number): number {

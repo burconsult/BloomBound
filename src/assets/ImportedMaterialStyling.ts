@@ -46,7 +46,7 @@ export function styleImportedMaterials(
           role === 'metal' ? 0.22 : role === 'accent' ? 0.08 : 0.02;
         next.flatShading = true;
         if (options.allowGlow === false) {
-          next.emissive.set(theme.palette[role]);
+          next.emissive.set('#000000');
           next.emissiveIntensity = 0;
         } else if (role === 'accent' || role === 'trim') {
           next.emissive.set(theme.palette.accent);
@@ -60,10 +60,21 @@ export function styleImportedMaterials(
         next.metalness = Math.min(next.metalness, 0.06);
       }
 
+      if (options.allowGlow === false) {
+        next.roughness = Math.max(
+          next.roughness,
+          role === 'metal' ? 0.78 : role === 'accent' || role === 'trim' ? 0.88 : 0.92,
+        );
+        next.metalness = Math.min(next.metalness, role === 'metal' ? 0.04 : 0.01);
+        next.envMapIntensity = 0.08;
+      }
+
       const materialName = next.name.toLowerCase();
+      const meshName = child.name.toLowerCase();
       const isCutoutFoliage =
         (next.transparent && !!next.map) ||
-        /leaf|leaves|flower|flowers|grass|bush|plant|pine/.test(materialName);
+        /leaf|leaves|flower|flowers|grass|bush|plant|pine|petal|foliage|twig/.test(materialName) ||
+        /leaf|leaves|flower|flowers|grass|bush|plant|pine|petal|foliage|twig/.test(meshName);
 
       if (options.stripTextures) {
         next.map = null;
@@ -73,13 +84,17 @@ export function styleImportedMaterials(
         next.normalMap = null;
         next.metalnessMap = null;
         next.roughnessMap = null;
+        next.bumpMap = null;
       }
 
       if (isCutoutFoliage) {
         next.alphaTest = Math.max(next.alphaTest, 0.48);
         next.transparent = false;
         next.side = DoubleSide;
-        next.roughness = Math.max(next.roughness, 0.82);
+        next.roughness = Math.max(next.roughness, 0.9);
+        next.metalness = 0;
+        next.envMapIntensity = 0.04;
+        next.emissive.set('#000000');
         next.emissiveIntensity = 0;
       }
 
@@ -87,6 +102,7 @@ export function styleImportedMaterials(
         next.transparent = false;
         next.alphaTest = 0;
         next.side = DoubleSide;
+        next.envMapIntensity = Math.min(next.envMapIntensity, 0.05);
       }
 
       next.needsUpdate = true;

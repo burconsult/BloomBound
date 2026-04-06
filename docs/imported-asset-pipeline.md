@@ -9,6 +9,7 @@ The current policy is:
 - only promoted assets should move from review into live regions
 - `GLB` is the preferred runtime format
 - live-world atmosphere upgrades such as sea, shore, and island framing remain procedural even when imported scenery candidates are under review
+- the review pond is the exception for water evaluation and now uses Three's official [Water](https://threejs.org/docs/pages/Water.html) addon with a generated normal map
 
 ## Why `GLB`, Not `FBX`
 
@@ -231,6 +232,9 @@ Current review-garden environment lane includes:
 - Small Watch Tower
 - Small Farm
 - Market Stalls
+- Storage Shed
+- Village Market
+- Wooden Fortress
 - Farm Dirt
 - Cobblestone tile
 - RTS Rock
@@ -252,6 +256,9 @@ Important note:
 - the review lane should prefer small, style-coherent assets that stay below a few hundred kilobytes unless the visual payoff is exceptional
 - cutout foliage needs loader-side alpha handling to avoid white fringe artefacts
 - large water surfaces should stay procedural unless an imported water piece clearly beats the current runtime pond/pool treatment
+- `Plant Big` and similar leafy assets should be texture-stripped and recolored, otherwise they are too noisy and too glitch-prone under dim review lighting
+- `Crops` from the RTS bundle reads correctly as a farm bed, but at roughly 1.9 MB it is currently too heavy for the live path/ground role
+- `Market Stalls Compact` is currently rejected for the same reason: the size-to-value ratio is worse than the simpler market and shed pieces
 
 ## Wiring Assets Into The Review Garden
 

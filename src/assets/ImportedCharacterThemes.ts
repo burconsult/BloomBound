@@ -134,6 +134,8 @@ export const REVIEW_RTS_BUILDING_ROLES: Record<string, ImportedMaterialRole> = {
   Dirt: 'secondary',
   Main: 'accent',
   Walls: 'trim',
+  White: 'trim',
+  Gold: 'accent',
   Stone: 'secondary',
   Stone_Light: 'trim',
 };
@@ -142,6 +144,8 @@ export const REVIEW_RTS_MARKET_ROLES: Record<string, ImportedMaterialRole> = {
   Green: 'primary',
   Yellow: 'accent',
   Red: 'trim',
+  Gold: 'accent',
+  White: 'trim',
   Wood: 'secondary',
   Wood_Light: 'trim',
 };

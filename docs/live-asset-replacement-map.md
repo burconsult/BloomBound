@@ -91,9 +91,12 @@ The point is not to replace everything. The point is to identify the highest-val
 - Best imported match:
   - [Fountain](https://poly.pizza/m/WHc7dwttlk)
   - Review entry: [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L675)
+- Best runtime surface path:
+  - [Water addon](https://threejs.org/docs/pages/Water.html) from the official Three.js docs
 - Promotion rule:
   - Keep broad water surfaces procedural.
   - Use imported fountains only as side landmarks or shrine props.
+  - Use the official Three `Water` surface only for selective ponds, pools, or shrine basins where the reflection/distortion payoff is worth it.
 
 ### Windmill
 
@@ -117,6 +120,9 @@ The point is not to replace everything. The point is to identify the highest-val
   - [Small Watch Tower](https://poly.pizza/m/CygapExMf5)
   - [Small Farm](https://poly.pizza/m/nELNHkk0Uh)
   - [Market Stalls](https://poly.pizza/m/jSqGy8V0MQ)
+  - [Storage Shed](https://poly.pizza/m/JrFL3mLOKg)
+  - [Village Market](https://poly.pizza/m/0TsHLxX6CB)
+  - [Wooden Fortress](https://poly.pizza/m/cwWP6GkoJc)
   - [Wheelbarrow](https://poly.pizza/m/7rvJk5Cc9T0)
   - Review entries:
     - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L280)
@@ -124,6 +130,7 @@ The point is not to replace everything. The point is to identify the highest-val
     - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L337)
 - Promotion rule:
   - Add these only where the level actually benefits from a readable lived-in structure.
+  - `Wooden Fortress` should be treated as a wall/gate piece, not a normal building.
 
 ### Animals
 
@@ -174,6 +181,8 @@ The point is not to replace everything. The point is to identify the highest-val
     - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L774)
 - Promotion rule:
   - Keep these as sparse accents unless they remain stable under live lighting.
+  - Texture-strip and recolor them before judging them.
+  - `Plant Big` is for selective pockets only, not broad filler.
 
 ## Default Promotion Sequence
 
@@ -182,4 +191,4 @@ The point is not to replace everything. The point is to identify the highest-val
 3. Replace the Cloudmill windmill only if a rotatable sail version exists.
 4. Promote the fox into Cinder Meadow and hummingbirds into Cloudmill Ridge.
 5. Add the Oak as a Heart Grove landmark candidate and Autumn/Pine/Trees to the edge forests.
-6. Add House/Hut/Wheelbarrow only where they improve staging, not as blanket clutter.
+6. Add House/Hut/Storage Shed/Village Market/Wheelbarrow only where they improve staging, not as blanket clutter.
