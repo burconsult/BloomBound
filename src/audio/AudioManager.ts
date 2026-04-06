@@ -5,6 +5,7 @@ import {
   ambienceLoopSamples,
   dialogueVoiceSamples,
   movementFxSamples,
+  reviewAnimalFxSamples,
   taskFxSamples,
   uiNarrationSamples,
 } from '../content/audioSamples';
@@ -398,6 +399,15 @@ export class AudioManager {
 
   playRegionBloomCue(): void {
     if (this.experimentalFx && this.playSample(taskFxSamples.restorationCue, 0.92)) {
+      return;
+    }
+    this.playPulseTone();
+  }
+
+  playReviewAnimalCue(
+    animalId: keyof typeof reviewAnimalFxSamples,
+  ): void {
+    if (this.experimentalFx && this.playSample(reviewAnimalFxSamples[animalId], 0.9)) {
       return;
     }
     this.playPulseTone();

@@ -128,6 +128,24 @@ export const REVIEW_RTS_HUT_ROLES: Record<string, ImportedMaterialRole> = {
   Stone: 'secondary',
 };
 
+export const REVIEW_RTS_BUILDING_ROLES: Record<string, ImportedMaterialRole> = {
+  Wood: 'primary',
+  Wood_Light: 'secondary',
+  Dirt: 'secondary',
+  Main: 'accent',
+  Walls: 'trim',
+  Stone: 'secondary',
+  Stone_Light: 'trim',
+};
+
+export const REVIEW_RTS_MARKET_ROLES: Record<string, ImportedMaterialRole> = {
+  Green: 'primary',
+  Yellow: 'accent',
+  Red: 'trim',
+  Wood: 'secondary',
+  Wood_Light: 'trim',
+};
+
 export const REVIEW_RTS_WINDMILL_ROLES: Record<string, ImportedMaterialRole> = {
   Walls: 'trim',
   Main: 'primary',
@@ -183,6 +201,10 @@ export const REVIEW_BIRD_ROLES: Record<string, ImportedMaterialRole> = {
 export const REVIEW_MUSHROOM_ROLES: Record<string, ImportedMaterialRole> = {
   White: 'trim',
   LightRed: 'primary',
+};
+
+export const REVIEW_PLANT_ROLES: Record<string, ImportedMaterialRole> = {
+  Leaves: 'primary',
 };
 
 export const ROLE_THEMES = {

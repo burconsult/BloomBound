@@ -20,11 +20,13 @@ import {
 } from 'three';
 import { Cloud, Clouds } from '@pmndrs/vanilla/core/Cloud.js';
 import { Sparkles } from '@pmndrs/vanilla/core/Sparkles.js';
+import type { AudioManager } from '../audio/AudioManager';
 import {
   createBloomLanternProp,
   createPathBeaconProp,
 } from '../assets/PropFactory';
 import { createGardenerCharacter } from '../assets/CharacterFactory';
+import { createImportedTheme } from '../assets/ImportedCharacterThemes';
 import { createImportedReviewFigure } from '../assets/ImportedReviewFigure';
 import { BloomCharm } from '../entities/BloomCharm';
 import { NPC } from '../entities/NPC';
@@ -258,6 +260,8 @@ function createReviewGardenRuntime(
   lighting.sun.color.set('#fff3cf');
   lighting.sun.intensity = 2.18;
   lighting.sun.position.set(8, 18, 10);
+  const reviewLightState = { index: 2 };
+  applyReviewLightLevel(scene, lighting, reviewLightState.index);
 
   const terrainMaterial = new MeshStandardMaterial({
     color: '#6f9561',
@@ -428,6 +432,7 @@ function createReviewGardenRuntime(
   );
   mountReviewWaterSample(scene, tickers);
   mountReviewRoamingAnimals(scene, importedDisplays, tickers, sceneryDisplayMap);
+  mountReviewLightDimmer(scene, interactables, lighting, reviewLightState);
 
   const defaultSpawn = new Vector3(-0.5, 1.1, 11.8);
   const portalSpawn = defaultSpawn.clone();
@@ -516,13 +521,8 @@ function mountReviewForestSample(
     position: [number, number, number];
     rotation?: number;
     colliderRadius?: number;
+    modelOverride?: ReviewGardenSceneryDisplaySpec['reviewModel'];
   }> = [
-    {
-      sourceId: 'review-scenery-oak-tree',
-      position: [-31.6, 0.02, 26.8],
-      rotation: -0.28,
-      colliderRadius: 1.26,
-    },
     {
       sourceId: 'review-scenery-autumn-tree',
       position: [-27.4, 0.02, 29.4],
@@ -551,7 +551,118 @@ function mountReviewForestSample(
       sourceId: 'review-scenery-mushroom-quaternius',
       position: [-28.8, 0.02, 24.4],
       rotation: 0.1,
-      colliderRadius: 0.42,
+      colliderRadius: 0,
+      modelOverride: {
+        url: '/models/review-mushroom-quaternius.glb',
+        targetHeight: 0.52,
+        yaw: 0.1,
+        materialRoles: {
+          White: 'trim',
+          LightRed: 'primary',
+        },
+        theme: createImportedTheme({
+          skin: '#f2ead8',
+          primary: '#a575d4',
+          secondary: '#e0bfd6',
+          accent: '#f5b7ff',
+          metal: '#c9c2b5',
+          trim: '#fff0fb',
+          hair: '#5b534a',
+          boots: '#604256',
+          neutral: '#8a8277',
+          eyes: '#2f3436',
+        }),
+        allowGlow: false,
+      },
+    },
+    {
+      sourceId: 'review-scenery-mushroom-quaternius',
+      position: [-30.4, 0.02, 25.2],
+      rotation: -0.18,
+      colliderRadius: 0,
+      modelOverride: {
+        url: '/models/review-mushroom-quaternius.glb',
+        targetHeight: 0.44,
+        yaw: -0.18,
+        materialRoles: {
+          White: 'trim',
+          LightRed: 'primary',
+        },
+        theme: createImportedTheme({
+          skin: '#f2ead8',
+          primary: '#db8c68',
+          secondary: '#f1c6af',
+          accent: '#ffd08f',
+          metal: '#c9c2b5',
+          trim: '#fff5e7',
+          hair: '#5b534a',
+          boots: '#604256',
+          neutral: '#8a8277',
+          eyes: '#2f3436',
+        }),
+        allowGlow: false,
+      },
+    },
+    {
+      sourceId: 'review-scenery-mushroom-quaternius',
+      position: [-27.6, 0.02, 23.6],
+      rotation: 0.22,
+      colliderRadius: 0,
+      modelOverride: {
+        url: '/models/review-mushroom-quaternius.glb',
+        targetHeight: 0.38,
+        yaw: 0.22,
+        materialRoles: {
+          White: 'trim',
+          LightRed: 'primary',
+        },
+        theme: createImportedTheme({
+          skin: '#f2ead8',
+          primary: '#72b57c',
+          secondary: '#d6edba',
+          accent: '#b6ffb2',
+          metal: '#c9c2b5',
+          trim: '#eefce5',
+          hair: '#5b534a',
+          boots: '#604256',
+          neutral: '#8a8277',
+          eyes: '#2f3436',
+        }),
+        allowGlow: false,
+      },
+    },
+    {
+      sourceId: 'review-scenery-plant-big',
+      position: [-33.1, 0.02, 27.8],
+      rotation: 0.16,
+      colliderRadius: 0,
+    },
+    {
+      sourceId: 'review-scenery-plant-big',
+      position: [-24.9, 0.02, 27.4],
+      rotation: -0.22,
+      colliderRadius: 0,
+      modelOverride: {
+        url: '/models/review-plant-big-quaternius.glb',
+        targetHeight: 0.92,
+        yaw: -0.22,
+        materialRoles: {
+          Leaves: 'primary',
+        },
+        theme: createImportedTheme({
+          skin: '#f2ead8',
+          primary: '#9cae63',
+          secondary: '#c8d38b',
+          accent: '#e5f3aa',
+          metal: '#c9c2b5',
+          trim: '#f1f7d4',
+          hair: '#5b534a',
+          boots: '#5d4a3a',
+          neutral: '#8a8277',
+          eyes: '#2f3436',
+        }),
+        allowGlow: false,
+      },
     },
   ];
 
@@ -561,12 +672,16 @@ function mountReviewForestSample(
       continue;
     }
 
-    const imported = createImportedReviewFigure({
-      ...source.reviewModel,
-      bobAmplitude: 0,
-      bobSpeed: 0,
-      yaw: placement.rotation ?? source.reviewModel.yaw ?? source.rotation,
-    });
+      const imported = createImportedReviewFigure({
+        ...(placement.modelOverride ?? source.reviewModel),
+        bobAmplitude: 0,
+        bobSpeed: 0,
+        yaw:
+          placement.rotation ??
+          placement.modelOverride?.yaw ??
+          source.reviewModel.yaw ??
+          source.rotation,
+      });
     imported.group.position.set(
       placement.position[0],
       placement.position[1],
@@ -721,29 +836,33 @@ function mountReviewRoamingAnimals(
   const roamingSpecs: Array<{
     sourceId: string;
     center: [number, number, number];
-    radius: [number, number];
-    speed: number;
+    bounds: [number, number];
+    walkSpeed: number;
+    runSpeed: number;
     phase: number;
   }> = [
     {
       sourceId: 'review-animal-fox',
       center: [17.8, 0.02, -7.2],
-      radius: [2.6, 1.5],
-      speed: 0.46,
+      bounds: [2.6, 1.5],
+      walkSpeed: 1.1,
+      runSpeed: 2.2,
       phase: 0.4,
     },
     {
       sourceId: 'review-animal-deer',
       center: [11.4, 0.02, -18.2],
-      radius: [3.4, 1.8],
-      speed: 0.32,
+      bounds: [3.4, 1.8],
+      walkSpeed: 0.92,
+      runSpeed: 1.8,
       phase: 1.3,
     },
     {
       sourceId: 'review-animal-shiba',
       center: [2.3, 0.02, -17.1],
-      radius: [2.2, 1.3],
-      speed: 0.54,
+      bounds: [2.2, 1.3],
+      walkSpeed: 1.04,
+      runSpeed: 1.9,
       phase: 2.2,
     },
   ];
@@ -767,41 +886,233 @@ function mountReviewRoamingAnimals(
       return {
         imported,
         center: new Vector3(spec.center[0], spec.center[1], spec.center[2]),
-        radius: spec.radius,
-        speed: spec.speed,
+        bounds: spec.bounds,
+        walkSpeed: spec.walkSpeed,
+        runSpeed: spec.runSpeed,
         phase: spec.phase,
-        nextGestureAt: 3.4 + Math.random() * 2.6,
+        target: new Vector3(spec.center[0], spec.center[1], spec.center[2]),
+        speed: 0,
+        moving: false,
+        sprinting: false,
+        nextStateAt: 3.4 + Math.random() * 2.6,
+        nextAnimationAt: 0,
       };
     })
     .filter(Boolean) as Array<{
     imported: ReturnType<typeof createImportedReviewFigure>;
     center: Vector3;
-    radius: [number, number];
-    speed: number;
+    bounds: [number, number];
+    walkSpeed: number;
+    runSpeed: number;
     phase: number;
-    nextGestureAt: number;
+    target: Vector3;
+    speed: number;
+    moving: boolean;
+    sprinting: boolean;
+    nextStateAt: number;
+    nextAnimationAt: number;
   }>;
 
-  tickers.push((_delta, elapsed) => {
+  tickers.push((delta, elapsed) => {
     roamers.forEach((roamer, index) => {
-      const angle = elapsed * roamer.speed + roamer.phase;
-      const x = roamer.center.x + Math.cos(angle) * roamer.radius[0];
-      const z = roamer.center.z + Math.sin(angle) * roamer.radius[1];
-      roamer.imported.group.position.set(x, roamer.center.y, z);
-
-      const tangentAngle = Math.atan2(
-        -Math.sin(angle) * roamer.radius[0],
-        Math.cos(angle) * roamer.radius[1],
-      );
-      roamer.imported.group.rotation.y = tangentAngle + Math.PI * 0.5;
-
-      if (elapsed >= roamer.nextGestureAt) {
-        roamer.imported.triggerInteraction();
-        roamer.nextGestureAt =
-          elapsed + 4.8 + Math.random() * 4.2 + index * 0.4;
+      if (!roamer.moving && elapsed >= roamer.nextStateAt) {
+        const heading = elapsed * 0.37 + roamer.phase + index * 0.8;
+        roamer.target.set(
+          roamer.center.x +
+            Math.cos(heading) * (0.6 + Math.random() * roamer.bounds[0]),
+          roamer.center.y,
+          roamer.center.z +
+            Math.sin(heading * 1.14) * (0.4 + Math.random() * roamer.bounds[1]),
+        );
+        roamer.sprinting = Math.random() < 0.24;
+        roamer.speed = roamer.sprinting ? roamer.runSpeed : roamer.walkSpeed;
+        roamer.moving = true;
+        roamer.imported.triggerInteraction([
+          roamer.sprinting ? 'gallop' : 'walk',
+          'walk',
+        ]);
+        roamer.nextAnimationAt = elapsed + (roamer.sprinting ? 0.72 : 1.1);
       }
+
+      if (!roamer.moving) {
+        return;
+      }
+
+      if (elapsed >= roamer.nextAnimationAt) {
+        roamer.imported.triggerInteraction([
+          roamer.sprinting ? 'gallop' : 'walk',
+          'walk',
+        ]);
+        roamer.nextAnimationAt = elapsed + (roamer.sprinting ? 0.72 : 1.1);
+      }
+
+      const offset = roamer.target.clone().sub(roamer.imported.group.position);
+      offset.y = 0;
+      const distance = offset.length();
+      if (distance < 0.12) {
+        roamer.moving = false;
+        roamer.imported.triggerInteraction(['eating', 'idle_headlow', 'idle_2', 'idle']);
+        roamer.nextStateAt =
+          elapsed + 1.8 + Math.random() * 3.2 + index * 0.18;
+        return;
+      }
+
+      offset.normalize();
+      roamer.imported.group.position.addScaledVector(
+        offset,
+        Math.min(distance, roamer.speed * delta),
+      );
+
+      const facing = Math.atan2(offset.x, offset.z);
+      roamer.imported.group.rotation.y = lerpAngle(
+        roamer.imported.group.rotation.y,
+        facing,
+        0.12,
+      );
     });
   });
+}
+
+function mountReviewLightDimmer(
+  scene: Scene,
+  interactables: Interactable[],
+  lighting: LightingRig,
+  state: { index: number },
+): void {
+  const dimmer = new Group();
+  dimmer.position.set(-17.4, 0, 23.2);
+
+  const base = new Mesh(
+    new CylinderGeometry(0.48, 0.56, 0.28, 18),
+    new MeshStandardMaterial({
+      color: '#6a5a48',
+      roughness: 0.88,
+    }),
+  );
+  base.position.y = 0.14;
+  dimmer.add(base);
+
+  const stem = new Mesh(
+    new CylinderGeometry(0.1, 0.12, 0.9, 12),
+    new MeshStandardMaterial({
+      color: '#8c7a63',
+      roughness: 0.74,
+    }),
+  );
+  stem.position.y = 0.72;
+  dimmer.add(stem);
+
+  const crystal = new Mesh(
+    new OctahedronGeometry(0.24, 0),
+    new MeshStandardMaterial({
+      color: '#aee7ff',
+      emissive: new Color('#9fdcff'),
+      emissiveIntensity: 0.24,
+      roughness: 0.2,
+    }),
+  );
+  crystal.position.y = 1.3;
+  dimmer.add(crystal);
+
+  applyShadowPolicy(dimmer);
+  scene.add(dimmer);
+
+  interactables.push({
+    id: 'review-light-dimmer',
+    object: dimmer,
+    isActive: () => true,
+    getPrompt: () => 'E Cycle review lighting',
+    interact(context) {
+      state.index = (state.index + 1) % REVIEW_LIGHT_LEVELS.length;
+      applyReviewLightLevel(scene, lighting, state.index);
+      context.audio.playPulseTone();
+      context.dialogue.show(
+        'Review Light Dimmer',
+        REVIEW_LIGHT_LEVELS[state.index].label,
+        {
+          accent: '#9fdcff',
+          subtitle: 'Shadow and mood tester',
+        },
+      );
+    },
+  });
+}
+
+const REVIEW_LIGHT_LEVELS = [
+  {
+    label: 'Twilight review preset',
+    background: '#4e6487',
+    fog: '#47556a',
+    sky: '#95bcd4',
+    ground: '#44553a',
+    skyIntensity: 0.62,
+    sunColor: '#d8d2c3',
+    sunIntensity: 0.5,
+    glow: 0.6,
+  },
+  {
+    label: 'Overcast review preset',
+    background: '#6f86a6',
+    fog: '#67798b',
+    sky: '#b8d4e5',
+    ground: '#536748',
+    skyIntensity: 0.96,
+    sunColor: '#eee1c5',
+    sunIntensity: 1.1,
+    glow: 0.9,
+  },
+  {
+    label: 'Sunny review preset',
+    background: '#8ec8e8',
+    fog: '#84b5c8',
+    sky: '#c4efff',
+    ground: '#577247',
+    skyIntensity: 1.52,
+    sunColor: '#fff3cf',
+    sunIntensity: 2.18,
+    glow: 1.2,
+  },
+  {
+    label: 'Golden review preset',
+    background: '#d7c8a5',
+    fog: '#c1a98a',
+    sky: '#f4ddbf',
+    ground: '#6e6f4c',
+    skyIntensity: 1.24,
+    sunColor: '#ffd698',
+    sunIntensity: 1.7,
+    glow: 1.05,
+  },
+] as const;
+
+function applyReviewLightLevel(
+  scene: Scene,
+  lighting: LightingRig,
+  levelIndex: number,
+): void {
+  const level = REVIEW_LIGHT_LEVELS[levelIndex] ?? REVIEW_LIGHT_LEVELS[2];
+  if (scene.background instanceof Color) {
+    scene.background.set(level.background);
+  } else {
+    scene.background = new Color(level.background);
+  }
+  if (scene.fog && 'color' in scene.fog) {
+    scene.fog.color.set(level.fog);
+  }
+  lighting.sky.color.set(level.sky);
+  lighting.sky.groundColor.set(level.ground);
+  lighting.sky.intensity = level.skyIntensity;
+  lighting.sun.color.set(level.sunColor);
+  lighting.sun.intensity = level.sunIntensity;
+  lighting.heartGlow.intensity = level.glow;
+}
+
+function lerpAngle(current: number, target: number, alpha: number): number {
+  const delta = Math.atan2(
+    Math.sin(target - current),
+    Math.cos(target - current),
+  );
+  return current + delta * alpha;
 }
 
 function createReviewDisplayInteractable(
@@ -874,7 +1185,10 @@ function createReviewAnimatedSceneryInteractable(
     getFocusStrength: () => 0.82,
     interact(context) {
       imported.triggerInteraction();
-      context.audio.playPulseTone();
+      const playedCue = playReviewSceneryCue(context.audio, display.id);
+      if (!playedCue) {
+        context.audio.playPulseTone();
+      }
       context.dialogue.show(display.title, display.notes[0] ?? display.title, {
         accent: display.accent,
         subtitle: display.subtitle,
@@ -884,6 +1198,34 @@ function createReviewAnimatedSceneryInteractable(
       }
     },
   };
+}
+
+function playReviewSceneryCue(
+  audio: AudioManager,
+  displayId: string,
+): boolean {
+  switch (displayId) {
+    case 'review-animal-wolf':
+      audio.playReviewAnimalCue('wolf');
+      return true;
+    case 'review-animal-fox':
+      audio.playReviewAnimalCue('fox');
+      return true;
+    case 'review-animal-crow':
+      audio.playReviewAnimalCue('crow');
+      return true;
+    case 'review-animal-hummingbird':
+    case 'review-animal-hummingbird-rose':
+    case 'review-animal-hummingbird-gold':
+      audio.playReviewAnimalCue('hummingbird');
+      return true;
+    case 'review-animal-stag':
+    case 'review-animal-deer':
+      audio.playReviewAnimalCue('deer');
+      return true;
+    default:
+      return false;
+  }
 }
 
 function createReviewRepairInteractable(

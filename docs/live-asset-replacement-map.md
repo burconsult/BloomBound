@@ -74,7 +74,8 @@ The point is not to replace everything. The point is to identify the highest-val
     - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L704)
     - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L738)
 - Promotion rule:
-  - Use the Oak as a landmark-scale hero tree.
+  - Use the Oak as a landmark-scale hero tree only.
+  - Do not use the current Oak source in forests unless we make a base-less edited copy.
   - Use Pine/Trees for boundary forests and route framing.
   - Keep dense belts partly procedural or instanced.
 
@@ -113,6 +114,9 @@ The point is not to replace everything. The point is to identify the highest-val
 - Best imported matches:
   - [House](https://poly.pizza/m/oJJIRwv6Bo)
   - [Hut](https://poly.pizza/m/4MJWbyd6vw)
+  - [Small Watch Tower](https://poly.pizza/m/CygapExMf5)
+  - [Small Farm](https://poly.pizza/m/nELNHkk0Uh)
+  - [Market Stalls](https://poly.pizza/m/jSqGy8V0MQ)
   - [Wheelbarrow](https://poly.pizza/m/7rvJk5Cc9T0)
   - Review entries:
     - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L280)
@@ -163,6 +167,7 @@ The point is not to replace everything. The point is to identify the highest-val
   - [Flowers](https://poly.pizza/m/RP8p3h7JHJ)
   - [Grass](https://poly.pizza/m/iw6l7gqcdQ)
   - [Mushroom](https://poly.pizza/m/db1tjMhmiA)
+  - [Plant Big](https://poly.pizza/m/uwJ1rwrZlB)
   - Review entries:
     - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L628)
     - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L592)

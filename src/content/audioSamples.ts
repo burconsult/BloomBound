@@ -78,6 +78,14 @@ export const movementFxSamples = {
   dash: '/audio/sfx/dash-whoosh.mp3',
 } as const;
 
+export const reviewAnimalFxSamples = {
+  wolf: '/audio/review/wolf-howl.mp3',
+  fox: '/audio/review/fox-chirp.mp3',
+  crow: '/audio/review/crow-caw.mp3',
+  hummingbird: '/audio/review/hummingbird-flutter.mp3',
+  deer: '/audio/review/deer-snort.mp3',
+} as const;
+
 export const ambienceLoopSamples = {
   musicBed: '/audio/music/valley-bed-loop.mp3',
   musicBloom: '/audio/music/valley-bloom-loop.mp3',
@@ -99,7 +107,11 @@ export const allDialogueSampleUrls = Object.values(dialogueVoiceSamples).flatMap
 );
 
 export const allEffectSampleUrls = [
-  ...new Set([...Object.values(taskFxSamples), ...Object.values(movementFxSamples)]),
+  ...new Set([
+    ...Object.values(taskFxSamples),
+    ...Object.values(movementFxSamples),
+    ...Object.values(reviewAnimalFxSamples),
+  ]),
 ];
 
 export const allLoopSampleUrls = Object.values(ambienceLoopSamples);

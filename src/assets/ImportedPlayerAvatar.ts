@@ -82,6 +82,8 @@ export function createImportedPlayerAvatar(
       clips = sanitizeImportedClips(loadedClips, [
         'Body.position',
         'Body.quaternion',
+        'FootL.position',
+        'FootR.position',
       ]);
       clipActions = new Map(
         clips

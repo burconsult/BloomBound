@@ -45,13 +45,16 @@ interface ImportedReviewFigureOptions {
   ambientClipMatchers?: string[];
   interactionClipMatchers?: string[];
   motionMode?: 'none' | 'hover' | 'glide';
+  orbitRadius?: [number, number];
+  orbitSpeed?: number;
+  orbitDrift?: number;
   fallback?: Group;
 }
 
 export interface ImportedReviewFigure {
   group: Group;
   update(elapsed: number): void;
-  triggerInteraction(): void;
+  triggerInteraction(matchers?: string[]): void;
 }
 
 const loader = new GLTFLoader();
@@ -75,8 +78,11 @@ export function createImportedReviewFigure(
   let activeAction: AnimationAction | null = null;
   let idleAction: AnimationAction | null = null;
   let lastElapsed = 0;
+  let basePositionX = 0;
   let basePositionY = 0;
+  let basePositionZ = 0;
   let queuedGesture = false;
+  let queuedGestureMatchers: string[] | null = null;
   let gestureEndsAt = 0;
   let nextAmbientAt = 4 + Math.random() * 3.5;
 
@@ -111,7 +117,9 @@ export function createImportedReviewFigure(
         importedRoot.position.y += options.rootOffset[1];
         importedRoot.position.z += options.rootOffset[2];
       }
+      basePositionX = importedRoot.position.x;
       basePositionY = importedRoot.position.y;
+      basePositionZ = importedRoot.position.z;
       group.add(importedRoot);
 
       clips = loadedClips;
@@ -141,8 +149,9 @@ export function createImportedReviewFigure(
 
   return {
     group,
-    triggerInteraction() {
+    triggerInteraction(matchers) {
       queuedGesture = true;
+      queuedGestureMatchers = matchers ?? null;
     },
     update(elapsed) {
       if (!importedRoot) {
@@ -152,7 +161,13 @@ export function createImportedReviewFigure(
       if (mixer) {
         if (queuedGesture) {
           queuedGesture = false;
-          playGesture(options.interactionClipMatchers ?? ['interact', 'wave', 'clapping'], elapsed);
+          playGesture(
+            queuedGestureMatchers ??
+              options.interactionClipMatchers ??
+              ['interact', 'wave', 'clapping'],
+            elapsed,
+          );
+          queuedGestureMatchers = null;
           nextAmbientAt = elapsed + 6.5 + Math.random() * 3.5;
         } else if (
           gestureEndsAt > 0 &&
@@ -189,6 +204,8 @@ export function createImportedReviewFigure(
         resolvedBaseScale * rootScale[2],
       );
       importedRoot.rotation.y = options.yaw ?? 0;
+      importedRoot.position.x = basePositionX;
+      importedRoot.position.z = basePositionZ;
       importedRoot.position.y =
         basePositionY +
         Math.sin(elapsed * (options.bobSpeed ?? 1.5)) *
@@ -197,6 +214,16 @@ export function createImportedReviewFigure(
         importedRoot.position.y += Math.sin(elapsed * 6.2) * 0.06;
         importedRoot.rotation.z = Math.sin(elapsed * 4.2) * 0.16;
         importedRoot.rotation.x = Math.sin(elapsed * 3.6) * 0.06;
+        if (options.orbitRadius) {
+          const drift = options.orbitDrift ?? 0.18;
+          const orbitSpeed = options.orbitSpeed ?? 0.8;
+          const radiusX =
+            options.orbitRadius[0] + Math.sin(elapsed * 0.7) * drift;
+          const radiusZ =
+            options.orbitRadius[1] + Math.cos(elapsed * 0.9) * drift * 0.8;
+          importedRoot.position.x += Math.cos(elapsed * orbitSpeed) * radiusX;
+          importedRoot.position.z += Math.sin(elapsed * orbitSpeed) * radiusZ;
+        }
       } else if (options.motionMode === 'glide') {
         importedRoot.position.y += Math.sin(elapsed * 2.4) * 0.03;
         importedRoot.rotation.z = Math.sin(elapsed * 1.8) * 0.06;

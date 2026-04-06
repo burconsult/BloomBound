@@ -60,19 +60,23 @@ From the intro screen, open `Review Garden` instead of `Enter Grove`.
    - Check whether recoloring and material treatment are enough, or whether the source model still feels too foreign.
    - Pay attention to hands, heads, clothing volume, and idle motion from a normal gameplay camera rather than from very close up.
 3. Imported scenery lane
-   - Walk the north and east lanes and inspect the curated house, pine cluster, broadleaf tree cluster, wheelbarrow, hut, farm plot, both cobblestone path samples, grass, flowers, fountain, autumn tree, oak tree, mushroom, RTS rocks, gold-rock variation, mountain, windmill, hummingbird variants, crow, fox, stag, deer, wolf, and shiba candidates.
+   - Walk the north and east lanes and inspect the curated house, pine cluster, broadleaf tree cluster, wheelbarrow, hut, small watch tower, small farm, market stalls, farm plot, both cobblestone path samples, grass, flowers, fountain, autumn tree, oak tree, mushroom, plant, RTS rocks, gold-rock variation, mountain, windmill, hummingbird variants, crow, fox, stag, deer, wolf, and shiba candidates.
    - Use `E` directly on scenery assets to inspect them. Scenery placards are intentionally removed now so the lane reads more like a real asset yard.
    - Use `E` on the house, fountain, and windmill themselves to toggle the broken-versus-repaired preview.
-   - Use `E` on the fox, stag, deer, wolf, and shiba to trigger their movement clips and judge whether imported fauna is worth the added size.
-   - Check the hummingbird variants and crow as bird-mission candidates even though they currently rely on lightweight hover/glide motion rather than imported animation clips.
+   - Use `E` on the fox, stag, deer, wolf, crow, and hummingbird variants to trigger their motion/sound review and judge whether imported fauna is worth the added size.
+   - Check the hummingbird variants specifically as bird-mission candidates now that they orbit in small expanding circles instead of just hovering in place.
    - Check the winding cobblestone path samples specifically and decide whether imported path dressing is good enough to layer over the procedural route system in the live valley.
    - Confirm the recolored scenery pieces still feel coherent without relying on source textures.
    - Pay attention to which imports feel worth their file size and which ones still lose to the procedural kit despite looking good in a clean showroom.
 4. Forest and fauna motion
    - Walk to the northwest forest pocket and judge the mixed imported forest sample as a future boundary/biome kit.
+   - Check that the Oak reads as a landmark tree only and that the forest patch leans on the other trees instead.
    - Check the pond beside the fountain and decide whether large water should stay procedural while fountains stay imported.
-   - Watch the roaming fox, deer, and shiba copies for a while and judge whether a few ambient roaming animals improve the scene enough to justify their cost.
-5. Windmill note
+   - Watch the roaming fox, deer, and shiba copies for a while and judge whether their stop/walk/run loops feel natural enough without pathfinding.
+5. Light dimmer
+   - Use `E` on the crystal dimmer in the garden to cycle the lighting presets.
+   - Check shadows, pale materials, and white-fringe risk under darker and brighter conditions.
+6. Windmill note
    - The current windmill source cannot support true sail rotation because the sails are fused into one static mesh.
    - Judge the silhouette and repair-state readability separately from animation potential, since a different windmill source may still be needed for a live region.
 

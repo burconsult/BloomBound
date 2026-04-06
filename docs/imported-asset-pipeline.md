@@ -228,6 +228,9 @@ Current review-garden environment lane includes:
 - Trees
 - Wheelbarrow
 - Hut
+- Small Watch Tower
+- Small Farm
+- Market Stalls
 - Farm Dirt
 - Cobblestone tile
 - RTS Rock
@@ -239,6 +242,7 @@ Current review-garden environment lane includes:
 - Autumn Tree
 - Oak Tree
 - Mushroom
+- Plant Big
 - Mountain
 - Windmill
 
@@ -305,6 +309,7 @@ An imported review asset should only move into the playable valley if it passes 
 3. acceptable size for its role
 4. no material glitches under the current lighting
 5. no collision/layout problems in the review garden
+6. no category confusion, for example an Oak with an integrated base should stay a landmark tree unless we make an edited forest-ready copy
 
 Promotion guidance:
 
@@ -321,10 +326,10 @@ Based on the current playable valley, the best replacement order is:
 2. Keep the procedural winding-path system, but layer imported `Cobblestone tile` pieces over key route sections.
 3. Use `Farm Dirt` only as farm plots or hut-side garden patches, not as the main travel surface.
 4. Promote `Mountain` to the outer boundary landforms.
-5. Promote `House`, `Hut`, and `Wheelbarrow` into Heart Grove and one outer region as structure benchmarks.
+5. Promote `House`, `Hut`, `Watch Tower`, `Small Farm`, `Market Stalls`, and `Wheelbarrow` into Heart Grove and one outer region as structure benchmarks where they improve staging.
 6. Promote the imported `Fox` first if fauna move from review into the live valley, then consider deer/stag/wolf as selective ambient wildlife.
 7. Keep bespoke gameplay props procedural for now: portals, bloom arches, charms, beacons, and the meadow cage.
-8. Keep dense flora mostly procedural or instanced, with imported `Flowers` and `Grass` used as sparse accent pieces only if they still read cleanly in live lighting.
+8. Keep dense flora mostly procedural or instanced, with imported `Flowers`, `Grass`, `Mushroom`, and `Plant Big` used as sparse accent pieces only if they still read cleanly in live lighting.
 
 ## Current Curated Candidate Sets
 
@@ -357,8 +362,12 @@ Based on the current playable valley, the best replacement order is:
 - [Autumn Tree](https://poly.pizza/m/2lRubrT6Na)
 - [Oak Tree](https://poly.pizza/m/56cDueZB7TR)
 - [Mushroom](https://poly.pizza/m/db1tjMhmiA)
+- [Plant Big](https://poly.pizza/m/uwJ1rwrZlB)
 - [Mountain](https://poly.pizza/m/7HYR2s9JVi)
 - [Windmill](https://poly.pizza/m/WUbU1Nct2W)
+- [Small Watch Tower](https://poly.pizza/m/CygapExMf5)
+- [Small Farm](https://poly.pizza/m/nELNHkk0Uh)
+- [Market Stalls](https://poly.pizza/m/jSqGy8V0MQ)
 
 ### Animal shortlist
 
@@ -378,6 +387,7 @@ Based on the current playable valley, the best replacement order is:
 - Path note: [Cobblestone tile](https://poly.pizza/m/UAXFoEBU8S) is currently the best lightweight path candidate because it is roughly 32 KB and can be repeated along a procedural spline
 - Path note: the longer warm path sample in the Review Garden still uses the same [Cobblestone tile](https://poly.pizza/m/UAXFoEBU8S); it is a layout/tint variant, not a heavier second source asset
 - Water note: the Review Garden pond is procedural on purpose, because broad water surfaces remain a better fit for runtime shading than imported static water meshes at the current scope
+- Oak note: [Oak Tree](https://poly.pizza/m/56cDueZB7TR) reads best as a landmark tree because its integrated base mound makes it awkward as a general forest tile unless we edit the source
 - Path note: [Rock Path Square Wide](https://poly.pizza/m/8wDmuvrSya), [Rock Path Round Small](https://poly.pizza/m/yHEdadj5I0), and the user-suggested [Crops](https://poly.pizza/m/Ro6K0Yg7mx) all look potentially useful, but they are too heavy for broad live-path use under the current jam constraints and the crops mesh reads more like raised planting beds than a travel path
 
 ### Rejected environment candidates
