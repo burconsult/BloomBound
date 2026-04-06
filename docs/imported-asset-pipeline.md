@@ -320,11 +320,12 @@ Promotion guidance:
 - [Trees](https://poly.pizza/m/jUzojhHoYR)
 - [Wheelbarrow](https://poly.pizza/m/7rvJk5Cc9T0)
 - [Hut](https://poly.pizza/m/4MJWbyd6vw)
-- [Rock Large](https://poly.pizza/m/54jZKTAt5p)
-- [Rock](https://poly.pizza/m/R2UjZAX3By)
+- [Farm Dirt](https://poly.pizza/m/8BQFbUMOeC)
 - [RTS Rock](https://poly.pizza/m/4MUaQTcDdc)
+- [Rocks](https://poly.pizza/m/Gl3pcrdnpW)
+- [Grass](https://poly.pizza/m/iw6l7gqcdQ)
 - [Mountain](https://poly.pizza/m/7HYR2s9JVi)
-- [Windmill](https://poly.pizza/m/ctIRaIM3zXu)
+- [Windmill](https://poly.pizza/m/WUbU1Nct2W)
 
 ### Animal shortlist
 
@@ -338,7 +339,8 @@ Promotion guidance:
 
 - [Animated Animal Pack](https://poly.pizza/bundle/Animated-Animal-Pack-ILAPXeUYiS): strong future source for fauna because it is CC0, animation-rich, and still stylistically close to the Quaternius character family
 - [Ultimate Fantasy RTS](https://poly.pizza/bundle/Ultimate-Fantasy-RTS-nSDjmACoSU): strong future source for buildings, gates, market props, mountains, and route landmarks, but it is a large bundle so promotion into the live valley should stay selective
-- Important windmill note: the current Poly by Google windmill source is visually strong, but its sails are fused into one static mesh, so true wheel animation is not possible without remodeling the asset outside the game runtime
+- Important windmill note: the current Quaternius RTS windmill is the better fit and much smaller than the old Google windmill, but its sails are still fused into one static mesh, so true wheel animation is not possible without remodeling the asset outside the game runtime
+- Path note: [Rock Path Square Wide](https://poly.pizza/m/8wDmuvrSya) and [Rock Path Round Small](https://poly.pizza/m/yHEdadj5I0) look useful, but each is close to 0.9-1.0 MB and therefore too heavy for broad live-path use under the current jam constraints
 
 ### Rejected environment candidates
 

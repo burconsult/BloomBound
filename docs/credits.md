@@ -24,22 +24,24 @@ Third-party 3D model pilots currently bundled in the project:
   Source: https://poly.pizza/m/oJJIRwv6Bo
 - Review Garden scenery candidate: `Pine Trees` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/oYtDty0fR6
+- Review Garden scenery candidate: `Trees` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/jUzojhHoYR
 - Review Garden scenery candidate: `Wheelbarrow` by Poly by Google via Poly Pizza, Creative Commons Attribution  
   Source: https://poly.pizza/m/7rvJk5Cc9T0
 - Review Garden scenery candidate: `Hut` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/4MJWbyd6vw
-- Review Garden scenery candidate: `Rock Large` by Quaternius via Poly Pizza, Public Domain / CC0  
-  Source: https://poly.pizza/m/54jZKTAt5p
-- Review Garden scenery candidate: `Rock` by Quaternius via Poly Pizza, Public Domain / CC0  
-  Source: https://poly.pizza/m/R2UjZAX3By
-- Review Garden scenery candidate: `Trees` by Quaternius via Poly Pizza, Public Domain / CC0  
-  Source: https://poly.pizza/m/jUzojhHoYR
+- Review Garden scenery candidate: `Farm Dirt` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/8BQFbUMOeC
 - Review Garden scenery candidate: `Rock` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/4MUaQTcDdc
+- Review Garden scenery candidate: `Rocks` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/Gl3pcrdnpW
+- Review Garden scenery candidate: `Grass` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/iw6l7gqcdQ
 - Review Garden scenery candidate: `Mountain` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/7HYR2s9JVi
-- Review Garden scenery candidate: `Windmill` by Poly by Google via Poly Pizza, Creative Commons Attribution  
-  Source: https://poly.pizza/m/ctIRaIM3zXu
+- Review Garden scenery candidate: `Windmill` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/WUbU1Nct2W
 - Review Garden animal candidate: `Fox` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/Bc97C66HKi
 - Review Garden animal candidate: `Stag` by Quaternius via Poly Pizza, Public Domain / CC0  

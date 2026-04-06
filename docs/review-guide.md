@@ -59,7 +59,7 @@ From the intro screen, open `Review Garden` instead of `Enter Grove`.
    - Check whether recoloring and material treatment are enough, or whether the source model still feels too foreign.
    - Pay attention to hands, heads, clothing volume, and idle motion from a normal gameplay camera rather than from very close up.
 3. Imported scenery lane
-   - Walk the north and east lanes and inspect the curated house, pine cluster, broadleaf tree cluster, wheelbarrow, hut, rocks, mountain, windmill, fox, stag, deer, wolf, and shiba candidates.
+   - Walk the north and east lanes and inspect the curated house, pine cluster, broadleaf tree cluster, wheelbarrow, hut, farm-dirt path tile, grass, RTS rocks, mountain, windmill, fox, stag, deer, wolf, and shiba candidates.
    - Use `E` on the house and windmill themselves to toggle the broken-versus-repaired preview.
    - Use `E` on the fox, stag, deer, wolf, and shiba to trigger their movement clips and judge whether imported fauna is worth the added size.
    - Confirm the recolored scenery pieces still feel coherent without relying on source textures.

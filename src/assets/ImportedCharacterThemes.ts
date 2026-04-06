@@ -87,10 +87,6 @@ export const REVIEW_IGLOO_ROLES: Record<string, ImportedMaterialRole> = {
   '_crayfishdiffuse-2': 'trim',
 };
 
-export const REVIEW_WINDMILL_ROLES: Record<string, ImportedMaterialRole> = {
-  None: 'primary',
-};
-
 export const REVIEW_DEER_ROLES: Record<string, ImportedMaterialRole> = {
   Main: 'primary',
   Main_Light: 'secondary',
@@ -130,6 +126,21 @@ export const REVIEW_RTS_ROCK_ROLES: Record<string, ImportedMaterialRole> = {
 export const REVIEW_RTS_HUT_ROLES: Record<string, ImportedMaterialRole> = {
   Wood: 'primary',
   Stone: 'secondary',
+};
+
+export const REVIEW_RTS_WINDMILL_ROLES: Record<string, ImportedMaterialRole> = {
+  Walls: 'trim',
+  Main: 'primary',
+  Stone: 'secondary',
+  Wood: 'primary',
+  Fabric: 'accent',
+  Stone_Light: 'trim',
+  Wood_Light: 'secondary',
+};
+
+export const REVIEW_RTS_GRASS_ROLES: Record<string, ImportedMaterialRole> = {
+  Atlas: 'primary',
+  Dirt: 'secondary',
 };
 
 export const ROLE_THEMES = {
