@@ -228,9 +228,13 @@ Current review-garden environment lane includes:
 - Wheelbarrow
 - Hut
 - Farm Dirt
+- Cobblestone tile
 - RTS Rock
 - Rocks
+- Gold rocks
 - Grass
+- Flowers
+- Fountain
 - Mountain
 - Windmill
 
@@ -304,6 +308,19 @@ Promotion guidance:
 - small plants: possible if density stays controlled
 - large trees: only with a conscious load-budget decision
 
+## Current Live Promotion Order
+
+Based on the current playable valley, the best replacement order is:
+
+1. Replace repeated procedural rock clusters with the RTS `Rock`, `Rocks`, and `Gold rocks` families.
+2. Keep the procedural winding-path system, but layer imported `Cobblestone tile` pieces over key route sections.
+3. Use `Farm Dirt` only as farm plots or hut-side garden patches, not as the main travel surface.
+4. Promote `Mountain` to the outer boundary landforms.
+5. Promote `House`, `Hut`, and `Wheelbarrow` into Heart Grove and one outer region as structure benchmarks.
+6. Promote the imported `Fox` first if fauna move from review into the live valley, then consider deer/stag/wolf as selective ambient wildlife.
+7. Keep bespoke gameplay props procedural for now: portals, bloom arches, charms, beacons, and the meadow cage.
+8. Keep dense flora mostly procedural or instanced, with imported `Flowers` and `Grass` used as sparse accent pieces only if they still read cleanly in live lighting.
+
 ## Current Curated Candidate Sets
 
 ### Character shortlist
@@ -325,9 +342,13 @@ Promotion guidance:
 - [Wheelbarrow](https://poly.pizza/m/7rvJk5Cc9T0)
 - [Hut](https://poly.pizza/m/4MJWbyd6vw)
 - [Farm Dirt](https://poly.pizza/m/8BQFbUMOeC)
+- [Cobblestone tile](https://poly.pizza/m/UAXFoEBU8S)
 - [RTS Rock](https://poly.pizza/m/4MUaQTcDdc)
 - [Rocks](https://poly.pizza/m/Gl3pcrdnpW)
+- [Gold rocks](https://poly.pizza/m/r93I0pFAE7)
 - [Grass](https://poly.pizza/m/iw6l7gqcdQ)
+- [Flowers](https://poly.pizza/m/RP8p3h7JHJ)
+- [Fountain](https://poly.pizza/m/WHc7dwttlk)
 - [Mountain](https://poly.pizza/m/7HYR2s9JVi)
 - [Windmill](https://poly.pizza/m/WUbU1Nct2W)
 
@@ -344,7 +365,8 @@ Promotion guidance:
 - [Animated Animal Pack](https://poly.pizza/bundle/Animated-Animal-Pack-ILAPXeUYiS): strong future source for fauna because it is CC0, animation-rich, and still stylistically close to the Quaternius character family
 - [Ultimate Fantasy RTS](https://poly.pizza/bundle/Ultimate-Fantasy-RTS-nSDjmACoSU): strong future source for buildings, gates, market props, mountains, and route landmarks, but it is a large bundle so promotion into the live valley should stay selective
 - Important windmill note: the current Quaternius RTS windmill is the better fit and much smaller than the old Google windmill, but its sails are still fused into one static mesh, so true wheel animation is not possible without remodeling the asset outside the game runtime
-- Path note: [Rock Path Square Wide](https://poly.pizza/m/8wDmuvrSya) and [Rock Path Round Small](https://poly.pizza/m/yHEdadj5I0) look useful, but each is close to 0.9-1.0 MB and therefore too heavy for broad live-path use under the current jam constraints
+- Path note: [Cobblestone tile](https://poly.pizza/m/UAXFoEBU8S) is currently the best lightweight path candidate because it is roughly 32 KB and can be repeated along a procedural spline
+- Path note: [Rock Path Square Wide](https://poly.pizza/m/8wDmuvrSya), [Rock Path Round Small](https://poly.pizza/m/yHEdadj5I0), and the user-suggested [Crops](https://poly.pizza/m/Ro6K0Yg7mx) all look potentially useful, but they are too heavy for broad live-path use under the current jam constraints and the crops mesh reads more like raised planting beds than a travel path
 
 ### Rejected environment candidates
 
@@ -356,6 +378,7 @@ Promotion guidance:
 - [Rocks](https://poly.pizza/m/gYhoEOKItJ): useful only as a hero cluster because the pack is roughly 3.1 MB
 - [Bush](https://poly.pizza/m/EoTERLq3z2): plausible in size terms, but the cutout foliage treatment produced white fringe artefacts under the current lighting
 - [Flowers](https://poly.pizza/m/NBUxHir6FJ): visually attractive, but still dependent on texture cutouts and therefore less robust than simple opaque props
+- [Crops](https://poly.pizza/m/Ro6K0Yg7mx): visually interesting, but roughly 1.98 MB and semantically closer to raised planting beds than to a general path surface
 
 ## Validation
 

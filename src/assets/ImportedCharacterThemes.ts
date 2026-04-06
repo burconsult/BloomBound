@@ -143,6 +143,23 @@ export const REVIEW_RTS_GRASS_ROLES: Record<string, ImportedMaterialRole> = {
   Dirt: 'secondary',
 };
 
+export const REVIEW_COBBLESTONE_ROLES: Record<string, ImportedMaterialRole> = {
+  HalloweenBits: 'secondary',
+};
+
+export const REVIEW_FOUNTAIN_ROLES: Record<string, ImportedMaterialRole> = {
+  tiny_treats_1: 'secondary',
+};
+
+export const REVIEW_FLOWERS_ROLES: Record<string, ImportedMaterialRole> = {
+  Material: 'accent',
+};
+
+export const REVIEW_GOLD_ROCK_ROLES: Record<string, ImportedMaterialRole> = {
+  Stone: 'secondary',
+  Gold: 'accent',
+};
+
 export const ROLE_THEMES = {
   ferrin: createTheme({
     skin: '#e9d9c3',

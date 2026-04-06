@@ -330,38 +330,56 @@ function createReviewGardenRuntime(
 
   for (const display of sceneryDisplays) {
     const displayPosition = new Vector3().fromArray(display.position);
-    const imported = createImportedReviewFigure({
-      ...display.reviewModel,
-      bobAmplitude: 0,
-      bobSpeed: 0,
-    });
-    imported.group.position.set(
-      display.position[0],
-      REVIEW_GROUND_Y,
-      display.position[2],
-    );
-    scene.add(imported.group);
-    importedDisplays.push(imported);
+    if (display.samplePlacements && display.samplePlacements.length > 0) {
+      for (const sample of display.samplePlacements) {
+        const imported = createImportedReviewFigure({
+          ...display.reviewModel,
+          bobAmplitude: 0,
+          bobSpeed: 0,
+          yaw: (display.reviewModel.yaw ?? display.rotation) + (sample.rotation ?? 0),
+        });
+        imported.group.position.set(
+          display.position[0] + sample.offset[0],
+          REVIEW_GROUND_Y + sample.offset[1],
+          display.position[2] + sample.offset[2],
+        );
+        scene.add(imported.group);
+        importedDisplays.push(imported);
+      }
+    } else {
+      const imported = createImportedReviewFigure({
+        ...display.reviewModel,
+        bobAmplitude: 0,
+        bobSpeed: 0,
+      });
+      imported.group.position.set(
+        display.position[0],
+        REVIEW_GROUND_Y,
+        display.position[2],
+      );
+      scene.add(imported.group);
+      importedDisplays.push(imported);
 
-    if (display.adornment === 'wheelbarrow-load') {
-      imported.group.add(createReviewWheelbarrowAdornment(display.accent));
-    }
+      if (display.adornment === 'wheelbarrow-load') {
+        imported.group.add(createReviewWheelbarrowAdornment(display.accent));
+      }
 
-    if (display.interactionMode === 'repair') {
-      const rig = createRepairPreviewRig(
-        display.id === 'review-scenery-house' ? 'house' : 'windmill',
-        imported.group,
-        display.accent,
-        display.reviewModel.targetHeight,
-      );
-      sceneryEffects.push(rig);
-      interactables.push(
-        createReviewRepairInteractable(display, imported.group, rig),
-      );
-    } else if (display.interactionMode === 'observe') {
-      interactables.push(
-        createReviewAnimatedSceneryInteractable(display, imported.group, imported),
-      );
+      if (display.interactionMode === 'repair') {
+        const rig = createRepairPreviewRig(
+          display.id === 'review-scenery-house' ? 'house' : 'windmill',
+          imported.group,
+          display.accent,
+          display.reviewModel.targetHeight,
+        );
+        sceneryEffects.push(rig);
+        interactables.push(
+          createReviewRepairInteractable(display, imported.group, rig),
+        );
+      } else if (display.interactionMode === 'observe') {
+        interactables.push(
+          createReviewAnimatedSceneryInteractable(display, imported.group, imported),
+        );
+      }
     }
 
     pushCircleCollider(

@@ -32,12 +32,20 @@ Third-party 3D model pilots currently bundled in the project:
   Source: https://poly.pizza/m/4MJWbyd6vw
 - Review Garden scenery candidate: `Farm Dirt` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/8BQFbUMOeC
+- Review Garden scenery candidate: `Cobblestone tile` by Kay Lousberg via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/UAXFoEBU8S
 - Review Garden scenery candidate: `Rock` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/4MUaQTcDdc
 - Review Garden scenery candidate: `Rocks` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/Gl3pcrdnpW
+- Review Garden scenery candidate: `Gold rocks` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/r93I0pFAE7
 - Review Garden scenery candidate: `Grass` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/iw6l7gqcdQ
+- Review Garden scenery candidate: `Flowers` by CreativeTrio via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/RP8p3h7JHJ
+- Review Garden scenery candidate: `Fountain` by Isa Lousberg via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/WHc7dwttlk
 - Review Garden scenery candidate: `Mountain` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/7HYR2s9JVi
 - Review Garden scenery candidate: `Windmill` by Quaternius via Poly Pizza, Public Domain / CC0  

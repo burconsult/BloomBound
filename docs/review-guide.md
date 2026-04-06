@@ -59,9 +59,10 @@ From the intro screen, open `Review Garden` instead of `Enter Grove`.
    - Check whether recoloring and material treatment are enough, or whether the source model still feels too foreign.
    - Pay attention to hands, heads, clothing volume, and idle motion from a normal gameplay camera rather than from very close up.
 3. Imported scenery lane
-   - Walk the north and east lanes and inspect the curated house, pine cluster, broadleaf tree cluster, wheelbarrow, hut, farm-dirt path tile, grass, RTS rocks, mountain, windmill, fox, stag, deer, wolf, and shiba candidates.
+   - Walk the north and east lanes and inspect the curated house, pine cluster, broadleaf tree cluster, wheelbarrow, hut, farm plot, cobblestone path sample, grass, flowers, fountain, RTS rocks, gold-rock variation, mountain, windmill, fox, stag, deer, wolf, and shiba candidates.
    - Use `E` on the house and windmill themselves to toggle the broken-versus-repaired preview.
    - Use `E` on the fox, stag, deer, wolf, and shiba to trigger their movement clips and judge whether imported fauna is worth the added size.
+   - Check the winding cobblestone path sample specifically and decide whether imported path dressing is good enough to layer over the procedural route system in the live valley.
    - Confirm the recolored scenery pieces still feel coherent without relying on source textures.
    - Pay attention to which imports feel worth their file size and which ones still lose to the procedural kit despite looking good in a clean showroom.
 4. Windmill note
