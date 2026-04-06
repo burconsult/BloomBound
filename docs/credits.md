@@ -44,6 +44,24 @@ Third-party 3D model pilots currently bundled in the project:
   Source: https://poly.pizza/m/iw6l7gqcdQ
 - Review Garden scenery candidate: `Flowers` by CreativeTrio via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/RP8p3h7JHJ
+- Review Garden scenery candidate: `Dead Trees` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/F5I0Q7TwO5
+- Review Garden scenery candidate: `Sawmill` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/UTJHANd25O
+- Review Garden scenery candidate: `Tree` by Poly by Google via Poly Pizza, Creative Commons Attribution  
+  Source: https://poly.pizza/m/6pwiq7hSrHr
+- Review Garden scenery candidate: `Wood Log` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/L4E32Wee6C
+- Review Garden scenery candidate: `Wooden Wall` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/8C9NBoi9cA
+- Review Garden scenery candidate: `Wood Chest` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/YyAS0OHd4i
+- Review Garden scenery candidate: `Chest Open` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/8kjEXzHC0S
+- Review Garden scenery candidate: `Flower` by Zoe XR via Poly Pizza, Creative Commons Attribution  
+  Source: https://poly.pizza/m/9dubDMkAcZ5
+- Review Garden scenery candidate: `Water Can` by Zoe XR via Poly Pizza, Creative Commons Attribution  
+  Source: https://poly.pizza/m/7EfDXOcziyF
 - Review Garden scenery candidate: `Fountain` by Isa Lousberg via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/WHc7dwttlk
 - Review Garden scenery candidate: `Autumn Tree` by Quaternius via Poly Pizza, Public Domain / CC0  

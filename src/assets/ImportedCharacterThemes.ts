@@ -211,6 +211,42 @@ export const REVIEW_PLANT_ROLES: Record<string, ImportedMaterialRole> = {
   Leaves: 'primary',
 };
 
+export const REVIEW_DEAD_TREES_ROLES: Record<string, ImportedMaterialRole> = {
+  MapleTree_Bark: 'secondary',
+};
+
+export const REVIEW_SAWMILL_ROLES: Record<string, ImportedMaterialRole> = {
+  Atlas: 'primary',
+};
+
+export const REVIEW_GOOGLE_TREE_ROLES: Record<string, ImportedMaterialRole> = {
+  Mat: 'primary',
+};
+
+export const REVIEW_WOOD_LOG_ROLES: Record<string, ImportedMaterialRole> = {
+  Wood: 'primary',
+  LightWood: 'secondary',
+};
+
+export const REVIEW_WOODEN_WALL_ROLES: Record<string, ImportedMaterialRole> = {
+  Wood: 'primary',
+  Wood_Light: 'secondary',
+};
+
+export const REVIEW_CHEST_ROLES: Record<string, ImportedMaterialRole> = {
+  Atlas: 'secondary',
+};
+
+export const REVIEW_FLOWER_ZOE_ROLES: Record<string, ImportedMaterialRole> = {
+  mat10: 'primary',
+  mat21: 'accent',
+  mat12: 'trim',
+};
+
+export const REVIEW_WATER_CAN_ROLES: Record<string, ImportedMaterialRole> = {
+  mat16: 'secondary',
+};
+
 export const ROLE_THEMES = {
   ferrin: createTheme({
     skin: '#e9d9c3',
