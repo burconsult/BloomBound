@@ -20,17 +20,17 @@ Third-party 3D model pilots currently bundled in the project:
   Source: https://poly.pizza/m/zMyPlQXBzq
 - Review Garden candidate: `Man in Long Sleeves` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/DLptRuewTn
-- Review Garden scenery candidate: `Twisted Tree` by Quaternius via Poly Pizza, Public Domain / CC0  
-  Source: https://poly.pizza/m/7PDBpElkQr
-- Review Garden scenery candidate: `Pine` by Quaternius via Poly Pizza, Public Domain / CC0  
-  Source: https://poly.pizza/m/Zt62gceKXZ
-- Review Garden scenery candidate: `Rock Medium` by Quaternius via Poly Pizza, Public Domain / CC0  
-  Source: https://poly.pizza/m/s1OJ3bBzqc
-- Review Garden scenery candidate: `Rock Path Square Wide` by Quaternius via Poly Pizza, Public Domain / CC0  
-  Source: https://poly.pizza/m/8wDmuvrSya
-- Review Garden scenery candidate: `Plant Big` by Quaternius via Poly Pizza, Public Domain / CC0  
-  Source: https://poly.pizza/m/MbhbP7JrTI
-- Review Garden scenery candidate: `Plant` by Quaternius via Poly Pizza, Public Domain / CC0  
-  Source: https://poly.pizza/m/NrJN7UcglF
+- Review Garden scenery candidate: `House` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/oJJIRwv6Bo
+- Review Garden scenery candidate: `Pine Trees` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/oYtDty0fR6
+- Review Garden scenery candidate: `Bush` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/EoTERLq3z2
+- Review Garden scenery candidate: `Flowers` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/NBUxHir6FJ
+- Review Garden scenery candidate: `Rock Large` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/54jZKTAt5p
+- Review Garden scenery candidate: `Rock` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/R2UjZAX3By
 
 These imported assets are being evaluated against the procedural baseline in the Review Garden before any broader rollout into the main valley cast or scenery kit.

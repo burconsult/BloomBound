@@ -58,9 +58,9 @@ From the intro screen, open `Review Garden` instead of `Enter Grove`.
    - Check whether recoloring and material treatment are enough, or whether the source model still feels too foreign.
    - Pay attention to hands, heads, clothing volume, and idle motion from a normal gameplay camera rather than from very close up.
 3. Imported scenery lane
-   - Walk the north lane and inspect the Quaternius tree, rock, path, and plant candidates.
-   - Confirm the tree assets feel stylistically right before considering them for the playable valley.
-   - Notice the scale jump and file-size jump between characters and large trees. Those are deliberate review points, not hidden constraints.
+   - Walk the north lane and inspect the curated Quaternius house, pine cluster, bush, flowers, and rock candidates.
+   - Confirm the small imported scenery pieces feel stylistically right before considering them for the playable valley.
+   - Pay attention to which imports feel worth their file size and which ones still lose to the procedural kit despite looking good on a plinth.
 4. Shared prop checks
    - Inspect the fox station, bloom arch, beacon, lantern, and charm props in the same space.
    - Confirm the imported characters and scenery do not visually overpower the procedural landmarks.

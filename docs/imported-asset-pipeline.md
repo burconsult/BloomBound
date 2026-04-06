@@ -63,8 +63,8 @@ Useful search patterns:
 
 - `site:poly.pizza Quaternius "Farmer" Poly Pizza`
 - `site:poly.pizza Quaternius "Hooded Adventurer" Poly Pizza`
-- `site:poly.pizza Quaternius "Twisted Tree" Poly Pizza`
-- `site:poly.pizza Quaternius "Rock Medium" Poly Pizza`
+- `site:poly.pizza Quaternius "Pine Trees" Poly Pizza`
+- `site:poly.pizza Quaternius "Flowers" Poly Pizza`
 
 For broader bundle discovery, the Quaternius profile page is also useful:
 
@@ -100,7 +100,7 @@ Always rename downloads into a stable review-friendly filename under `public/mod
 Examples:
 
 ```bash
-curl -L "https://static.poly.pizza/229336e6-4632-4bc7-af2e-ec1f3c8245f7.glb" -o public/models/review-tree-twisted.glb
+curl -L "https://static.poly.pizza/65d155f6-705c-4e6c-9e3a-b9974bb82324.glb" -o public/models/review-house.glb
 curl -L "https://static.poly.pizza/e6019b9f-aed0-400c-8df4-ce5b648e9b82.glb" -o public/models/review-man-long-sleeves.glb
 ```
 
@@ -215,17 +215,18 @@ Environment assets use the same loader path, but with different review criteria:
 
 Current review-garden environment lane includes:
 
-- Twisted Tree
-- Pine
-- Rock Medium
-- Rock Path Square Wide
-- Plant Big
-- Plant
+- House
+- Pine Trees
+- Bush
+- Flowers
+- Rock Large
+- Rock
 
 Important note:
 
-- trees are much heavier than the character candidates
-- large environment imports should remain review-only until a clear lazy-load or optimization plan exists
+- dense environment packs can spike in size very quickly, even when the individual props look simple
+- the review lane should prefer small, style-coherent assets that stay below a few hundred kilobytes unless the visual payoff is exceptional
+- cutout foliage needs loader-side alpha handling to avoid white fringe artefacts
 
 ## Wiring Assets Into The Review Garden
 
@@ -306,12 +307,21 @@ Promotion guidance:
 
 ### Environment shortlist
 
-- [Twisted Tree](https://poly.pizza/m/7PDBpElkQr)
-- [Pine](https://poly.pizza/m/Zt62gceKXZ)
-- [Rock Medium](https://poly.pizza/m/s1OJ3bBzqc)
-- [Rock Path Square Wide](https://poly.pizza/m/8wDmuvrSya)
-- [Plant Big](https://poly.pizza/m/MbhbP7JrTI)
-- [Plant](https://poly.pizza/m/NrJN7UcglF)
+- [House](https://poly.pizza/m/oJJIRwv6Bo)
+- [Pine Trees](https://poly.pizza/m/oYtDty0fR6)
+- [Bush](https://poly.pizza/m/EoTERLq3z2)
+- [Flowers](https://poly.pizza/m/NBUxHir6FJ)
+- [Rock Large](https://poly.pizza/m/54jZKTAt5p)
+- [Rock](https://poly.pizza/m/R2UjZAX3By)
+
+### Rejected environment candidates
+
+- [Dead Trees](https://poly.pizza/m/F5I0Q7TwO5): strong silhouette, but too heavy for the current jam baseline at roughly 2.7 MB
+- [Trees](https://poly.pizza/m/etFGNvsiFv): visually richer, but too expensive for this stage at roughly 3.4 MB
+- [Grass](https://poly.pizza/m/UGTOzcO3P2): usable, but poor size-to-value ratio at roughly 768 KB
+- [Grass](https://poly.pizza/m/iw6l7gqcdQ): tiny and valid, but too visually trivial to take a limited review slot
+- [Mushroom](https://poly.pizza/m/aOW08oSrd4): strong personality, but too heavy for a single prop at roughly 1.2 MB
+- [Rocks](https://poly.pizza/m/gYhoEOKItJ): useful only as a hero cluster because the pack is roughly 3.1 MB
 
 ## Validation
 

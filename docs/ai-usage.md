@@ -100,7 +100,7 @@
 ### Scope Completed
 
 - Added more imported Quaternius character candidates for Mira and Sable review
-- Added a north scenery lane in the Review Garden for imported tree, rock, path, and plant candidates
+- Replaced the oversized review-garden scenery lane with a smaller curated Quaternius set: house, pine trees, bush, flowers, and rocks
 - Built a typed review catalog for imported characters and scenery
 - Documented the full sourcing and review workflow in `docs/imported-asset-pipeline.md`
 - Updated credits and review guidance for the expanded imported-candidate batch
@@ -109,7 +109,7 @@
 
 - Chose to keep imported assets in the Review Garden first instead of immediately promoting them into live regions
 - Preferred Quaternius CC0 assets over mixed-source alternatives because style consistency matters more than maximum variety at this stage
-- Treated large tree assets as review-only until there is a clear load-budget decision for live regions
+- Rejected several larger scenery candidates because they added too much weight for too little gain against the current competition constraints
 - Recognized two reusable Quaternius animation families:
   - adventurer-style `Idle/Walk/Run`
   - animated men/women `Man_*` and `Female_*`

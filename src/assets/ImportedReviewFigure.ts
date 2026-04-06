@@ -1,6 +1,7 @@
 import {
   AnimationClip,
   AnimationMixer,
+  DoubleSide,
   Group,
   LoopRepeat,
   MathUtils,
@@ -34,6 +35,7 @@ interface ImportedReviewFigureOptions {
   materialRoles?: Record<string, ImportedMaterialRole>;
   theme?: ImportedCharacterTheme;
   meshTweaks?: ImportedMeshTweak[];
+  minimumRenderableMeshes?: number;
   fallback?: Group;
 }
 
@@ -72,12 +74,13 @@ export function createImportedReviewFigure(
         options.targetHeight,
         options.hiddenNodeNames,
       );
-      applyImportedTheme(
+      styleImportedMaterials(
         importedRoot,
         options.materialRoles ?? {},
         options.theme,
       );
-      if (countRenderableMeshes(importedRoot) < 2) {
+      const minimumRenderableMeshes = options.minimumRenderableMeshes ?? 1;
+      if (countRenderableMeshes(importedRoot) < minimumRenderableMeshes) {
         throw new Error(`Imported review figure ${options.url} did not expose enough meshes.`);
       }
       applyShadowPolicy(importedRoot);
@@ -181,15 +184,11 @@ function findIdleClip(
   );
 }
 
-function applyImportedTheme(
+function styleImportedMaterials(
   root: Group,
   materialRoles: Record<string, ImportedMaterialRole>,
   theme?: ImportedCharacterTheme,
 ): void {
-  if (!theme) {
-    return;
-  }
-
   root.traverse((child) => {
     if (!(child instanceof Mesh || child instanceof SkinnedMesh)) {
       return;
@@ -200,20 +199,37 @@ function applyImportedTheme(
       const role = materialRoles[material.name] ?? 'neutral';
       const next = material.clone();
       if (next instanceof MeshStandardMaterial) {
-        next.color.set(theme.palette[role]);
-        next.roughness =
-          role === 'metal' || role === 'accent'
-            ? 0.34
-            : role === 'skin'
-              ? 0.62
-              : 0.74;
-        next.metalness = role === 'metal' ? 0.22 : role === 'accent' ? 0.08 : 0.02;
-        next.flatShading = true;
-        if (role === 'accent' || role === 'trim') {
-          next.emissive.set(theme.palette.accent);
-          next.emissiveIntensity = role === 'accent' ? 0.16 : 0.08;
+        if (theme) {
+          next.color.set(theme.palette[role]);
+          next.roughness =
+            role === 'metal' || role === 'accent'
+              ? 0.34
+              : role === 'skin'
+                ? 0.62
+                : 0.74;
+          next.metalness = role === 'metal' ? 0.22 : role === 'accent' ? 0.08 : 0.02;
+          next.flatShading = true;
+          if (role === 'accent' || role === 'trim') {
+            next.emissive.set(theme.palette.accent);
+            next.emissiveIntensity = role === 'accent' ? 0.16 : 0.08;
+          } else {
+            next.emissive.set(theme.palette[role]);
+            next.emissiveIntensity = 0;
+          }
         } else {
-          next.emissive.set(theme.palette[role]);
+          next.roughness = Math.max(next.roughness, 0.74);
+          next.metalness = Math.min(next.metalness, 0.06);
+        }
+
+        const materialName = next.name.toLowerCase();
+        const isCutoutFoliage =
+          (next.transparent && !!next.map) ||
+          /leaf|leaves|flower|flowers|grass|bush|plant|pine/.test(materialName);
+        if (isCutoutFoliage) {
+          next.alphaTest = Math.max(next.alphaTest, 0.48);
+          next.transparent = false;
+          next.side = DoubleSide;
+          next.roughness = Math.max(next.roughness, 0.82);
           next.emissiveIntensity = 0;
         }
         next.needsUpdate = true;
