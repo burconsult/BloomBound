@@ -104,6 +104,7 @@
 - Added an exceptional Poly by Google windmill candidate to the Review Garden because it stays small enough to test without breaking the jam budget
 - Added review-only broken-versus-repaired landmark previews for the imported house and windmill
 - Switched the live player pilot from the older character import to the Quaternius Adventurer model
+- Reviewed the Quaternius Animated Animal Pack and Ultimate Fantasy RTS bundle pages as future import sources
 - Built a typed review catalog for imported characters and scenery
 - Documented the full sourcing and review workflow in `docs/imported-asset-pipeline.md`
 - Updated credits and review guidance for the expanded imported-candidate batch
@@ -115,6 +116,7 @@
 - Allowed one `CC-BY` exception for a small Poly by Google windmill because the silhouette fit is strong and the attribution cost is manageable
 - Rejected the bush and flower pilots for promotion because their textured cutout materials were still too fragile compared with simpler opaque props
 - Rejected several larger scenery candidates because they added too much weight for too little gain against the current competition constraints
+- Identified the Animated Animal Pack as the strongest bundle-level source for future fauna, with the Ultimate Fantasy RTS pack as a selective future source for landmarks and buildings
 - Recognized two reusable Quaternius animation families:
   - adventurer-style `Idle/Walk/Run`
   - animated men/women `Man_*` and `Female_*`

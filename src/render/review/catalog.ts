@@ -4,10 +4,16 @@ import type {
   ImportedMeshTweak,
 } from '../../assets/ImportedCharacterThemes';
 import {
+  REVIEW_FOX_ROLES,
+  REVIEW_IGLOO_ROLES,
+  REVIEW_STAG_ROLES,
+  REVIEW_WHEELBARROW_ROLES,
+  REVIEW_WINDMILL_ROLES,
   HOODED_ADVENTURER_TWEAKS,
   QUATERNIUS_ANIMATED_HUMAN_ROLES,
   QUATERNIUS_CASUAL_HUMAN_ROLES,
   ROLE_THEMES,
+  createImportedTheme,
 } from '../../assets/ImportedCharacterThemes';
 import type { CharacterVariant } from '../../assets/CharacterRecipes';
 
@@ -22,6 +28,8 @@ export interface ImportedReviewModelSpec {
   rootOffset?: [number, number, number];
   materialRoles?: Record<string, ImportedMaterialRole>;
   theme?: ImportedCharacterTheme;
+  meshRoles?: Record<string, ImportedMaterialRole>;
+  stripTextures?: boolean;
   meshTweaks?: ImportedMeshTweak[];
 }
 
@@ -310,6 +318,20 @@ export const REVIEW_GARDEN_SCENERY_DISPLAYS: ReviewGardenSceneryDisplaySpec[] = 
       url: '/models/review-wheelbarrow-google.glb',
       targetHeight: 1.24,
       yaw: 0.18,
+      materialRoles: REVIEW_WHEELBARROW_ROLES,
+      theme: createImportedTheme({
+        skin: '#f2ead8',
+        primary: '#7f654c',
+        secondary: '#caa06e',
+        accent: '#ffd88c',
+        metal: '#b9b0a2',
+        trim: '#efe6d4',
+        hair: '#5b534a',
+        boots: '#5d4a3a',
+        neutral: '#857b72',
+        eyes: '#2f3436',
+      }),
+      stripTextures: true,
     },
   },
   {
@@ -331,6 +353,19 @@ export const REVIEW_GARDEN_SCENERY_DISPLAYS: ReviewGardenSceneryDisplaySpec[] = 
       url: '/models/review-igloo-google.glb',
       targetHeight: 1.62,
       yaw: -0.12,
+      materialRoles: REVIEW_IGLOO_ROLES,
+      theme: createImportedTheme({
+        skin: '#f2ead8',
+        primary: '#d9edf4',
+        secondary: '#b4d4e5',
+        accent: '#9fd9ff',
+        metal: '#c9d3d8',
+        trim: '#f8fbff',
+        hair: '#5b534a',
+        boots: '#5d4a3a',
+        neutral: '#8a9aa3',
+        eyes: '#2f3436',
+      }),
     },
   },
   {
@@ -395,6 +430,20 @@ export const REVIEW_GARDEN_SCENERY_DISPLAYS: ReviewGardenSceneryDisplaySpec[] = 
       url: '/models/review-windmill-poly-google.glb',
       targetHeight: 4.26,
       yaw: -0.24,
+      materialRoles: REVIEW_WINDMILL_ROLES,
+      theme: createImportedTheme({
+        skin: '#f2ead8',
+        primary: '#d7c4a6',
+        secondary: '#8f7052',
+        accent: '#ffe29a',
+        metal: '#beb6aa',
+        trim: '#fff5e0',
+        hair: '#5b534a',
+        boots: '#5d4a3a',
+        neutral: '#897e73',
+        eyes: '#2f3436',
+      }),
+      stripTextures: true,
     },
   },
   {
@@ -415,8 +464,21 @@ export const REVIEW_GARDEN_SCENERY_DISPLAYS: ReviewGardenSceneryDisplaySpec[] = 
     interactionMode: 'observe',
     reviewModel: {
       url: '/models/review-fox-quaternius.glb',
-      targetHeight: 1.18,
+      targetHeight: 0.82,
       yaw: -0.24,
+      materialRoles: REVIEW_FOX_ROLES,
+      theme: createImportedTheme({
+        skin: '#f2ead8',
+        primary: '#d68b53',
+        secondary: '#f5d7b8',
+        accent: '#ffbf7b',
+        metal: '#c9c2b5',
+        trim: '#fff2dd',
+        hair: '#6c4634',
+        boots: '#3f2f2b',
+        neutral: '#80675f',
+        eyes: '#23211f',
+      }),
       ambientClipMatchers: ['idle_2', 'idle', 'eating'],
       interactionClipMatchers: ['walk', 'gallop'],
     },
@@ -439,8 +501,24 @@ export const REVIEW_GARDEN_SCENERY_DISPLAYS: ReviewGardenSceneryDisplaySpec[] = 
     interactionMode: 'observe',
     reviewModel: {
       url: '/models/review-stag-quaternius.glb',
-      targetHeight: 1.86,
+      targetHeight: 1.42,
       yaw: -0.34,
+      materialRoles: REVIEW_STAG_ROLES,
+      meshRoles: {
+        Stag_Horns: 'trim',
+      },
+      theme: createImportedTheme({
+        skin: '#f2ead8',
+        primary: '#8d745c',
+        secondary: '#b89c7e',
+        accent: '#d8c8a0',
+        metal: '#c9c2b5',
+        trim: '#efe5cf',
+        hair: '#6b5649',
+        boots: '#4f4039',
+        neutral: '#8a7a6f',
+        eyes: '#22201e',
+      }),
       ambientClipMatchers: ['idle_headlow', 'idle_2', 'idle'],
       interactionClipMatchers: ['walk', 'gallop'],
     },

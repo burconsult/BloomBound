@@ -23,11 +23,9 @@ import { Sparkles } from '@pmndrs/vanilla/core/Sparkles.js';
 import {
   createBloomCharmProp,
   createBloomLanternProp,
-  createMeadowCageProp,
   createPathBeaconProp,
 } from '../assets/PropFactory';
 import { createGardenerCharacter } from '../assets/CharacterFactory';
-import { createFoxVisual } from '../assets/AnimalFactory';
 import { createImportedReviewFigure } from '../assets/ImportedReviewFigure';
 import { BloomCharm } from '../entities/BloomCharm';
 import { NPC } from '../entities/NPC';
@@ -327,35 +325,6 @@ function createReviewGardenRuntime(
     ...sceneryPath.trimMaterials,
   ];
 
-  for (const tree of [
-    { position: [-14.4, 0, 10.2], leaf: '#b8ebb9', glow: '#fff0c8', scale: 1.12 },
-    { position: [-16.2, 0, 3.8], leaf: '#9ed7bc', glow: '#dffdf3', scale: 1.18 },
-    { position: [-13.6, 0, -6.8], leaf: '#b9e3d0', glow: '#b9f5da', scale: 1.06 },
-    { position: [-8.8, 0, -12.2], leaf: '#d5efb4', glow: '#fff0c5', scale: 0.98 },
-    { position: [8.6, 0, -12.4], leaf: '#b9dcf8', glow: '#fff3cb', scale: 1.02 },
-    { position: [13.2, 0, -6.5], leaf: '#bfe6d1', glow: '#dffeff', scale: 1.08 },
-    { position: [15.7, 0, 4.2], leaf: '#acd5f1', glow: '#dce9ff', scale: 1.16 },
-    { position: [13.8, 0, 10.3], leaf: '#d8f0ba', glow: '#fff0c8', scale: 1.04 },
-    { position: [0, 0, 13.8], leaf: '#c7f0d0', glow: '#fce9c4', scale: 1.22 },
-  ]) {
-    const prop = createStylizedTree('#6b4d37', tree.leaf, tree.glow, tree.scale);
-    prop.position.set(tree.position[0], tree.position[1], tree.position[2]);
-    scene.add(prop);
-    pushCircleCollider(colliders, tree.position[0], tree.position[2], 0.84 * tree.scale);
-  }
-
-  for (const cluster of [
-    { position: [-11.3, 0, 4.2], accent: '#9fe6ff', scale: 0.82, blooms: 6 },
-    { position: [-8.2, 0, -8.6], accent: '#ffb8c7', scale: 0.9, blooms: 7 },
-    { position: [-0.2, 0, 10.4], accent: '#b8f3c6', scale: 0.96, blooms: 7 },
-    { position: [4.5, 0, -11.0], accent: '#ffe29a', scale: 0.9, blooms: 7 },
-    { position: [11.3, 0, 4.4], accent: '#b9d7ff', scale: 0.82, blooms: 6 },
-  ]) {
-    const flowers = createFlowerPatch('#fff4dd', cluster.accent, cluster.scale, cluster.blooms);
-    flowers.position.set(cluster.position[0], cluster.position[1], cluster.position[2]);
-    scene.add(flowers);
-  }
-
   for (const display of characterDisplays) {
     const displayPosition = new Vector3().fromArray(display.position);
     const plinth = createReviewDisplayPlinth(display.accent);
@@ -497,28 +466,6 @@ function createReviewGardenRuntime(
     );
   }
 
-  const foxStation = createReviewDisplayPlinth('#ffc57b');
-  foxStation.position.set(0.3, 0, -4.8);
-  scene.add(foxStation);
-
-  const cage = createMeadowCageProp('#ffb56c');
-  cage.group.position.set(0.3, 0.18, -4.8);
-  cage.group.scale.setScalar(0.72);
-  scene.add(cage.group);
-
-  const foxLeft = createFoxVisual('#ffc57b');
-  foxLeft.position.set(-0.12, 0.22, -4.75);
-  foxLeft.rotation.y = 0.46;
-  foxLeft.scale.setScalar(1.08);
-  scene.add(foxLeft);
-
-  const foxRight = createFoxVisual('#ffc57b');
-  foxRight.position.set(0.75, 0.22, -4.88);
-  foxRight.rotation.y = -0.52;
-  foxRight.scale.setScalar(1.02);
-  scene.add(foxRight);
-  pushCircleCollider(colliders, 0.3, -4.8, 1.1);
-
   const archPlinth = createReviewDisplayPlinth('#9fe6ff');
   archPlinth.position.set(-8.7, 0, 5.8);
   scene.add(archPlinth);
@@ -595,11 +542,6 @@ function createReviewGardenRuntime(
       beacon.seed.position.y =
         (beacon.seed.userData.baseY as number) + Math.sin(elapsed * 1.6) * 0.06;
       lantern.group.rotation.y += 0.008;
-      foxLeft.rotation.y = 0.46 + Math.sin(elapsed * 1.8) * 0.08;
-      foxRight.rotation.y = -0.52 + Math.sin(elapsed * 1.7 + 0.8) * 0.08;
-      foxLeft.position.y = 0.22 + Math.sin(elapsed * 2.2) * 0.04;
-      foxRight.position.y = 0.22 + Math.sin(elapsed * 2 + 0.7) * 0.04;
-      cage.doorHinge.rotation.y = Math.sin(elapsed * 0.9) * 0.12;
       charm.group.rotation.y += 0.01;
       charm.group.position.y = 0.72 + Math.sin(elapsed * 1.8) * 0.08;
     },
@@ -789,6 +731,7 @@ function createRepairPreviewRig(
   const smokePuffs: Mesh[] = [];
   const smokeAnchors: Array<{ baseY: number; spread: number; phase: number }> = [];
   let rotor: Group | null = null;
+  let rotorCover: Mesh | null = null;
   let restored = false;
   let initialized = false;
 
@@ -835,10 +778,21 @@ function createRepairPreviewRig(
       });
     }
   } else {
+    rotorCover = new Mesh(
+      new CircleGeometry(targetHeight * 0.28, 28),
+      new MeshStandardMaterial({
+        color: '#8b6f56',
+        roughness: 0.84,
+      }),
+    );
+    rotorCover.userData.reviewFx = true;
+    rotorCover.position.set(0, targetHeight * 0.56, targetHeight * 0.18);
+    effects.add(rotorCover);
+
     rotor = new Group();
     rotor.userData.reviewFx = true;
     const hub = new Mesh(
-      new CylinderGeometry(targetHeight * 0.045, targetHeight * 0.055, targetHeight * 0.06, 12),
+      new CylinderGeometry(targetHeight * 0.05, targetHeight * 0.062, targetHeight * 0.08, 12),
       boardMaterial.clone(),
     );
     hub.userData.reviewFx = true;
@@ -846,20 +800,42 @@ function createRepairPreviewRig(
     rotor.add(hub);
 
     for (let index = 0; index < 4; index += 1) {
-      const blade = new Mesh(
-        new BoxGeometry(targetHeight * 0.08, targetHeight * 0.58, targetHeight * 0.03),
-        index % 2 === 0 ? glowMaterial.clone() : boardMaterial.clone(),
-      );
-      blade.userData.reviewFx = true;
-      blade.position.y = targetHeight * 0.29;
-      blade.rotation.z = index * (Math.PI / 2);
       const bladeRoot = new Group();
       bladeRoot.userData.reviewFx = true;
       bladeRoot.rotation.z = index * (Math.PI / 2);
-      bladeRoot.add(blade);
+      const mast = new Mesh(
+        new BoxGeometry(targetHeight * 0.032, targetHeight * 0.74, targetHeight * 0.03),
+        boardMaterial.clone(),
+      );
+      mast.userData.reviewFx = true;
+      mast.position.y = targetHeight * 0.37;
+      bladeRoot.add(mast);
+
+      const sail = new Mesh(
+        new BoxGeometry(targetHeight * 0.18, targetHeight * 0.46, targetHeight * 0.018),
+        glowMaterial.clone(),
+      );
+      sail.userData.reviewFx = true;
+      sail.position.set(targetHeight * 0.11, targetHeight * 0.38, 0.01);
+      bladeRoot.add(sail);
+
+      for (const rungY of [
+        targetHeight * 0.16,
+        targetHeight * 0.3,
+        targetHeight * 0.44,
+        targetHeight * 0.58,
+      ]) {
+        const rung = new Mesh(
+          new BoxGeometry(targetHeight * 0.16, targetHeight * 0.02, targetHeight * 0.018),
+          boardMaterial.clone(),
+        );
+        rung.userData.reviewFx = true;
+        rung.position.set(targetHeight * 0.08, rungY, 0.016);
+        bladeRoot.add(rung);
+      }
       rotor.add(bladeRoot);
     }
-    rotor.position.set(0, targetHeight * 0.56, targetHeight * 0.19);
+    rotor.position.set(0, targetHeight * 0.56, targetHeight * 0.205);
     effects.add(rotor);
 
     for (const [x, y, rot] of [
@@ -915,7 +891,11 @@ function createRepairPreviewRig(
       }
 
       if (rotor) {
-        rotor.rotation.z = restored ? elapsed * 1.9 : 0.38;
+        rotor.visible = restored;
+        rotor.rotation.z = restored ? elapsed * 1.42 : 0.18;
+      }
+      if (rotorCover) {
+        rotorCover.visible = restored;
       }
     },
   };

@@ -5,14 +5,14 @@ const stages: readonly RegionStage[] = ['blighted', 'awakening', 'thriving'];
 
 const voiceFiles = {
   ferrin: {
-    blighted: ['ferrin-blighted-0.mp3', 'ferrin-blighted-1.mp3'],
-    awakening: ['ferrin-awakening-0.mp3', 'ferrin-awakening-1.mp3'],
-    thriving: ['ferrin-thriving-0.mp3', 'ferrin-thriving-1.mp3'],
-  },
-  ember: {
     blighted: ['ember-blighted-0.mp3', 'ember-blighted-1.mp3'],
     awakening: ['ember-awakening-0.mp3', 'ember-awakening-1.mp3'],
     thriving: ['ember-thriving-0.mp3', 'ember-thriving-1.mp3'],
+  },
+  ember: {
+    blighted: ['ferrin-blighted-0.mp3', 'ferrin-blighted-1.mp3'],
+    awakening: ['ferrin-awakening-0.mp3', 'ferrin-awakening-1.mp3'],
+    thriving: ['ferrin-thriving-0.mp3', 'ferrin-thriving-1.mp3'],
   },
   lumen: {
     blighted: ['lumen-blighted-0.mp3', 'lumen-blighted-1.mp3'],

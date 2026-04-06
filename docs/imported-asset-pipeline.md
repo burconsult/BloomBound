@@ -73,6 +73,8 @@ Useful search patterns:
 For broader bundle discovery, the Quaternius profile page is also useful:
 
 - [Quaternius profile](https://poly.pizza/u/Quaternius)
+- [Animated Animal Pack](https://poly.pizza/bundle/Animated-Animal-Pack-ILAPXeUYiS)
+- [Ultimate Fantasy RTS](https://poly.pizza/bundle/Ultimate-Fantasy-RTS-nSDjmACoSU)
 
 ### 2. Confirm page metadata
 
@@ -325,6 +327,11 @@ Promotion guidance:
 
 - [Fox](https://poly.pizza/m/Bc97C66HKi)
 - [Stag](https://poly.pizza/m/tQdzbZ1Cmw)
+
+### Bundle notes
+
+- [Animated Animal Pack](https://poly.pizza/bundle/Animated-Animal-Pack-ILAPXeUYiS): strong future source for fauna because it is CC0, animation-rich, and still stylistically close to the Quaternius character family
+- [Ultimate Fantasy RTS](https://poly.pizza/bundle/Ultimate-Fantasy-RTS-nSDjmACoSU): strong future source for buildings, gates, market props, mountains, and route landmarks, but it is a large bundle so promotion into the live valley should stay selective
 
 ### Rejected environment candidates
 

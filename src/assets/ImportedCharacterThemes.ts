@@ -62,6 +62,35 @@ export const QUATERNIUS_CASUAL_HUMAN_ROLES: Record<string, ImportedMaterialRole>
   Hair: 'hair',
 };
 
+export const REVIEW_FOX_ROLES: Record<string, ImportedMaterialRole> = {
+  Main: 'primary',
+  Main_Light: 'trim',
+  Grey: 'secondary',
+  Black: 'boots',
+  Eyes: 'eyes',
+};
+
+export const REVIEW_STAG_ROLES: Record<string, ImportedMaterialRole> = {
+  Material: 'primary',
+  'Material.001': 'secondary',
+  'Material.003': 'trim',
+  'Material.010': 'boots',
+  'Material.011': 'eyes',
+};
+
+export const REVIEW_WHEELBARROW_ROLES: Record<string, ImportedMaterialRole> = {
+  mains: 'primary',
+};
+
+export const REVIEW_IGLOO_ROLES: Record<string, ImportedMaterialRole> = {
+  _crayfishdiffuse: 'primary',
+  '_crayfishdiffuse-2': 'trim',
+};
+
+export const REVIEW_WINDMILL_ROLES: Record<string, ImportedMaterialRole> = {
+  None: 'primary',
+};
+
 export const ROLE_THEMES = {
   ferrin: createTheme({
     skin: '#e9d9c3',
@@ -181,6 +210,12 @@ export function createPlayerImportedTheme(
     neutral: '#8f8578',
     eyes: '#39423a',
   });
+}
+
+export function createImportedTheme(
+  palette: Record<ImportedMaterialRole, string>,
+): ImportedCharacterTheme {
+  return createTheme(palette);
 }
 
 function createTheme(

@@ -34,9 +34,9 @@ Third-party 3D model pilots currently bundled in the project:
   Source: https://poly.pizza/m/R2UjZAX3By
 - Review Garden scenery candidate: `Windmill` by Poly by Google via Poly Pizza, Creative Commons Attribution  
   Source: https://poly.pizza/m/ctIRaIM3zXu
-- Review Garden animal candidate: `Fox` by Quaternius via Poly Pizza  
+- Review Garden animal candidate: `Fox` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/Bc97C66HKi
-- Review Garden animal candidate: `Stag` by Quaternius via Poly Pizza  
+- Review Garden animal candidate: `Stag` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/tQdzbZ1Cmw
 
 These imported assets are being evaluated against the procedural baseline in the Review Garden before any broader rollout into the main valley cast or scenery kit.

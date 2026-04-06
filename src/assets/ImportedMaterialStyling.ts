@@ -4,10 +4,16 @@ import type {
   ImportedMaterialRole,
 } from './ImportedCharacterThemes';
 
+interface ImportedMaterialStylingOptions {
+  meshRoles?: Record<string, ImportedMaterialRole>;
+  stripTextures?: boolean;
+}
+
 export function styleImportedMaterials(
   root: Group,
   materialRoles: Record<string, ImportedMaterialRole>,
   theme?: ImportedCharacterTheme,
+  options: ImportedMaterialStylingOptions = {},
 ): void {
   root.traverse((child) => {
     if (!(child instanceof Mesh || child instanceof SkinnedMesh)) {
@@ -18,7 +24,10 @@ export function styleImportedMaterials(
       ? child.material
       : [child.material];
     const styled = materials.map((material) => {
-      const role = materialRoles[material.name] ?? 'neutral';
+      const role =
+        options.meshRoles?.[child.name] ??
+        materialRoles[material.name] ??
+        'neutral';
       const next = material.clone();
       if (!(next instanceof MeshStandardMaterial)) {
         return next;
@@ -51,12 +60,29 @@ export function styleImportedMaterials(
       const isCutoutFoliage =
         (next.transparent && !!next.map) ||
         /leaf|leaves|flower|flowers|grass|bush|plant|pine/.test(materialName);
+
+      if (options.stripTextures) {
+        next.map = null;
+        next.alphaMap = null;
+        next.aoMap = null;
+        next.emissiveMap = null;
+        next.normalMap = null;
+        next.metalnessMap = null;
+        next.roughnessMap = null;
+      }
+
       if (isCutoutFoliage) {
         next.alphaTest = Math.max(next.alphaTest, 0.48);
         next.transparent = false;
         next.side = DoubleSide;
         next.roughness = Math.max(next.roughness, 0.82);
         next.emissiveIntensity = 0;
+      }
+
+      if (options.stripTextures) {
+        next.transparent = false;
+        next.alphaTest = 0;
+        next.side = DoubleSide;
       }
 
       next.needsUpdate = true;
