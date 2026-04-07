@@ -21,7 +21,6 @@ import {
   REVIEW_FLOWER_ZOE_ROLES,
   REVIEW_FOUNTAIN_ROLES,
   REVIEW_GOLD_ROCK_ROLES,
-  REVIEW_GOOGLE_TREE_ROLES,
   REVIEW_HEART_ICON_ROLES,
   REVIEW_HEDGE_ROLES,
   REVIEW_MUSHROOM_ROLES,
@@ -97,6 +96,7 @@ export interface ReviewGardenSceneryDisplaySpec
   reviewModel: ImportedReviewModelSpec;
   displayLift: number;
   colliderRadius: number;
+  sampleColliderBox?: [number, number];
   plinthScale?: [number, number, number];
   interactionMode?: 'repair' | 'observe' | 'ignite';
   adornment?: 'wheelbarrow-load';
@@ -503,7 +503,7 @@ export const REVIEW_GARDEN_SCENERY_DISPLAYS: ReviewGardenSceneryDisplaySpec[] = 
     interactionMode: 'repair',
     reviewModel: {
       url: '/models/review-house.glb',
-      targetHeight: 2.86,
+      targetHeight: 3.12,
       yaw: 0.12,
     },
   },
@@ -596,7 +596,7 @@ export const REVIEW_GARDEN_SCENERY_DISPLAYS: ReviewGardenSceneryDisplaySpec[] = 
     plinthScale: [1.18, 1, 1.18],
     reviewModel: {
       url: '/models/review-hut-rts.glb',
-      targetHeight: 2.04,
+      targetHeight: 2.24,
       yaw: -0.12,
       materialRoles: REVIEW_RTS_HUT_ROLES,
       theme: createImportedTheme({
@@ -1665,7 +1665,7 @@ export const REVIEW_GARDEN_SCENERY_DISPLAYS: ReviewGardenSceneryDisplaySpec[] = 
     colliderRadius: 1.08,
     reviewModel: {
       url: '/models/review-storage-shed-rts.glb',
-      targetHeight: 2.34,
+      targetHeight: 2.58,
       yaw: -0.12,
       materialRoles: REVIEW_RTS_BUILDING_ROLES,
       theme: createImportedTheme({
@@ -1699,7 +1699,7 @@ export const REVIEW_GARDEN_SCENERY_DISPLAYS: ReviewGardenSceneryDisplaySpec[] = 
     colliderRadius: 1.42,
     reviewModel: {
       url: '/models/review-village-market-rts.glb',
-      targetHeight: 2.72,
+      targetHeight: 2.98,
       yaw: -0.16,
       materialRoles: REVIEW_RTS_MARKET_ROLES,
       theme: createImportedTheme({
@@ -1733,7 +1733,7 @@ export const REVIEW_GARDEN_SCENERY_DISPLAYS: ReviewGardenSceneryDisplaySpec[] = 
     colliderRadius: 2.1,
     reviewModel: {
       url: '/models/review-wooden-fortress-rts.glb',
-      targetHeight: 3.92,
+      targetHeight: 4.26,
       yaw: -0.18,
       materialRoles: REVIEW_RTS_BUILDING_ROLES,
       theme: createImportedTheme({
@@ -1791,7 +1791,7 @@ export const REVIEW_GARDEN_SCENERY_DISPLAYS: ReviewGardenSceneryDisplaySpec[] = 
     colliderRadius: 1.08,
     reviewModel: {
       url: '/models/review-sawmill-quaternius.glb',
-      targetHeight: 1.32,
+      targetHeight: 1.48,
       yaw: -0.08,
       materialRoles: REVIEW_SAWMILL_ROLES,
       theme: USER_BATCH_TIMBER_THEME,
@@ -1817,9 +1817,6 @@ export const REVIEW_GARDEN_SCENERY_DISPLAYS: ReviewGardenSceneryDisplaySpec[] = 
       url: '/models/review-tree-google.glb',
       targetHeight: 3.28,
       yaw: 0.18,
-      materialRoles: REVIEW_GOOGLE_TREE_ROLES,
-      theme: USER_BATCH_WOODLAND_THEME,
-      stripTextures: true,
       allowGlow: false,
     },
   },
@@ -2048,7 +2045,7 @@ export const REVIEW_GARDEN_SCENERY_DISPLAYS: ReviewGardenSceneryDisplaySpec[] = 
     interactionMode: 'ignite',
     reviewModel: {
       url: '/models/review-bonfire-quaternius.glb',
-      targetHeight: 0.92,
+      targetHeight: 0.68,
       yaw: -0.08,
       materialRoles: REVIEW_BONFIRE_ROLES,
       theme: USER_BATCH_CAMP_THEME,
@@ -2117,17 +2114,16 @@ export const REVIEW_GARDEN_SCENERY_DISPLAYS: ReviewGardenSceneryDisplaySpec[] = 
     displayLift: 0.42,
     colliderRadius: 0,
     samplePlacements: [
-      { offset: [-2.8, -0.045, 0.4], rotation: 0.06 },
-      { offset: [-1.6, -0.045, 0.2], rotation: 0.02 },
-      { offset: [-0.4, -0.045, 0.02], rotation: 0.01 },
-      { offset: [0.8, -0.045, -0.12], rotation: -0.01 },
-      { offset: [2.0, -0.045, -0.28], rotation: -0.02 },
+      { offset: [-2.35, 0.005, 0.28], rotation: 0.03 },
+      { offset: [-0.82, 0.005, 0.08], rotation: 0.02 },
+      { offset: [0.76, 0.005, -0.06], rotation: -0.01 },
+      { offset: [2.24, 0.005, -0.22], rotation: -0.03 },
     ],
     reviewModel: {
       url: '/models/review-path-straight-quaternius.glb',
-      targetHeight: 0.2,
+      targetHeight: 0.12,
       yaw: 0.02,
-      rootScale: [1.72, 1, 1.1],
+      rootScale: [1.08, 1, 0.86],
       materialRoles: REVIEW_PATH_STRAIGHT_ROLES,
       theme: USER_BATCH_STONE_THEME,
       allowGlow: false,
@@ -2172,7 +2168,7 @@ export const REVIEW_GARDEN_SCENERY_DISPLAYS: ReviewGardenSceneryDisplaySpec[] = 
     colliderRadius: 1.04,
     reviewModel: {
       url: '/models/review-small-bridge-quaternius.glb',
-      targetHeight: 1.34,
+      targetHeight: 1.28,
       yaw: 0.08,
       materialRoles: REVIEW_WOOD_LOG_ROLES,
       theme: USER_BATCH_TIMBER_THEME,
@@ -2291,7 +2287,7 @@ export const REVIEW_GARDEN_SCENERY_DISPLAYS: ReviewGardenSceneryDisplaySpec[] = 
     colliderRadius: 1.02,
     reviewModel: {
       url: '/models/review-sail-ship-quaternius.glb',
-      targetHeight: 1.84,
+      targetHeight: 2.76,
       yaw: 0.16,
       materialRoles: REVIEW_SHIP_ROLES,
       theme: USER_BATCH_SHIP_THEME,
@@ -2317,6 +2313,7 @@ export const REVIEW_GARDEN_SCENERY_DISPLAYS: ReviewGardenSceneryDisplaySpec[] = 
       { offset: [0, 0, 0], rotation: -0.02 },
       { offset: [2.2, 0, -0.22], rotation: -0.04 },
     ],
+    sampleColliderBox: [1.18, 0.16],
     reviewModel: {
       url: '/models/review-fence-quaternius.glb',
       targetHeight: 0.94,

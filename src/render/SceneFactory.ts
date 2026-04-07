@@ -343,19 +343,30 @@ function createReviewGardenRuntime(
     scene.add(inspectAnchor);
     if (display.samplePlacements && display.samplePlacements.length > 0) {
       for (const sample of display.samplePlacements) {
+        const sampleRotation =
+          (display.reviewModel.yaw ?? display.rotation) + (sample.rotation ?? 0);
         const imported = createImportedReviewFigure({
           ...display.reviewModel,
           bobAmplitude: 0,
           bobSpeed: 0,
-          yaw: (display.reviewModel.yaw ?? display.rotation) + (sample.rotation ?? 0),
+          yaw: sampleRotation,
         });
-        imported.group.position.set(
-          display.position[0] + sample.offset[0],
-          REVIEW_GROUND_Y + sample.offset[1],
-          display.position[2] + sample.offset[2],
-        );
+        const sampleX = display.position[0] + sample.offset[0];
+        const sampleY = REVIEW_GROUND_Y + sample.offset[1];
+        const sampleZ = display.position[2] + sample.offset[2];
+        imported.group.position.set(sampleX, sampleY, sampleZ);
         scene.add(imported.group);
         importedDisplays.push(imported);
+        if (display.sampleColliderBox) {
+          pushBoxCollider(
+            colliders,
+            sampleX,
+            sampleZ,
+            display.sampleColliderBox[0],
+            display.sampleColliderBox[1],
+            sampleRotation,
+          );
+        }
       }
       interactables.push(
         createReviewDisplayInteractable(
@@ -425,6 +436,7 @@ function createReviewGardenRuntime(
   mountReviewMixedGroundPatch(scene, importedDisplays, sceneryDisplayMap);
   mountReviewMountainRing(scene, colliders, importedDisplays, sceneryDisplayMap);
   mountReviewWaterSample(scene, tickers, lighting);
+  mountReviewCoastline(scene, tickers, lighting);
   mountReviewSeaShipSample(scene, importedDisplays, tickers, sceneryDisplayMap);
   mountReviewRoamingAnimals(scene, importedDisplays, tickers, sceneryDisplayMap);
   mountReviewLightDimmer(scene, interactables, lighting, reviewLightState);
@@ -859,6 +871,155 @@ function mountReviewWaterSample(
   });
 }
 
+function mountReviewCoastline(
+  scene: Scene,
+  tickers: Array<
+    (delta: number, elapsed: number, camera: PerspectiveCamera) => void
+  >,
+  lighting: LightingRig,
+): void {
+  const coast = new Group();
+  coast.position.set(2.8, 0.01, -52.5);
+
+  const beach = new Mesh(
+    new PlaneGeometry(52, 14),
+    new MeshStandardMaterial({
+      color: '#d8c6a5',
+      roughness: 0.94,
+    }),
+  );
+  beach.rotation.x = -Math.PI / 2;
+  coast.add(beach);
+
+  const dunes = new Mesh(
+    new PlaneGeometry(54, 5.8),
+    new MeshStandardMaterial({
+      color: '#cab28f',
+      roughness: 0.96,
+    }),
+  );
+  dunes.rotation.x = -Math.PI / 2;
+  dunes.position.set(0.4, 0.018, -3.1);
+  coast.add(dunes);
+
+  const sea = new Water(new PlaneGeometry(62, 34), {
+    textureWidth: 512,
+    textureHeight: 512,
+    waterNormals: getReviewWaterNormalsTexture(),
+    sunDirection: lighting.sun.position.clone().normalize(),
+    sunColor: '#fff7dc',
+    waterColor: '#4e87a5',
+    distortionScale: 1.4,
+    alpha: 0.92,
+    fog: true,
+    side: DoubleSide,
+  });
+  sea.rotation.x = -Math.PI / 2;
+  sea.position.set(0, -0.015, -18.4);
+  coast.add(sea);
+
+  const foamStrips: Mesh[] = [];
+  for (const [x, z, scaleX] of [
+    [-16, -7.5, 1.1],
+    [-5.2, -8.2, 0.92],
+    [7.8, -8.1, 1.04],
+    [19.4, -7.6, 0.96],
+  ] as const) {
+    const foam = new Mesh(
+      new PlaneGeometry(7.6 * scaleX, 0.7),
+      new MeshStandardMaterial({
+        color: '#edf9ff',
+        emissive: new Color('#dff7ff'),
+        emissiveIntensity: 0.08,
+        roughness: 0.18,
+        transparent: true,
+        opacity: 0.72,
+      }),
+    );
+    foam.rotation.x = -Math.PI / 2;
+    foam.position.set(x, 0.024, z);
+    coast.add(foam);
+    foamStrips.push(foam);
+  }
+
+  const shorelineRocks = new Group();
+  for (const [x, y, z, sx, sy, sz] of [
+    [-18.4, 0.18, -4.6, 1.2, 0.7, 0.9],
+    [-11.2, 0.16, -5.1, 0.9, 0.58, 0.8],
+    [-1.6, 0.22, -4.2, 1.3, 0.74, 1.0],
+    [9.8, 0.18, -5.0, 1.0, 0.62, 0.86],
+    [18.4, 0.2, -4.4, 1.22, 0.68, 0.94],
+  ] as const) {
+    const rock = new Mesh(
+      new SphereGeometry(0.52, 12, 10),
+      new MeshStandardMaterial({
+        color: '#9ca1a8',
+        roughness: 0.94,
+      }),
+    );
+    rock.position.set(x, y, z);
+    rock.scale.set(sx, sy, sz);
+    shorelineRocks.add(rock);
+  }
+  coast.add(shorelineRocks);
+
+  const reedMaterial = new MeshStandardMaterial({
+    color: '#88a86f',
+    roughness: 0.9,
+  });
+  const reeds: Group[] = [];
+  for (const [x, z, rot] of [
+    [-15.4, -2.8, 0.1],
+    [-4.8, -2.4, -0.14],
+    [6.2, -2.6, 0.08],
+    [15.2, -2.3, -0.1],
+  ] as const) {
+    const clump = new Group();
+    clump.position.set(x, 0.02, z);
+    clump.rotation.y = rot;
+    for (const [offsetX, height] of [
+      [-0.12, 0.7],
+      [0, 0.82],
+      [0.11, 0.62],
+    ] as const) {
+      const reed = new Mesh(new CylinderGeometry(0.018, 0.026, height, 6), reedMaterial);
+      reed.position.set(offsetX, height * 0.5, 0);
+      clump.add(reed);
+    }
+    coast.add(clump);
+    reeds.push(clump);
+  }
+
+  applyShadowPolicy(coast);
+  scene.add(coast);
+
+  tickers.push((_delta, elapsed) => {
+    const seaMaterial = sea.material as {
+      uniforms?: {
+        time?: { value: number };
+        sunDirection?: { value: Vector3 };
+      };
+    };
+    if (seaMaterial.uniforms?.time) {
+      seaMaterial.uniforms.time.value = elapsed * 0.32;
+    }
+    if (seaMaterial.uniforms?.sunDirection) {
+      seaMaterial.uniforms.sunDirection.value
+        .copy(lighting.sun.position)
+        .normalize();
+    }
+    sea.position.y = -0.015 + Math.sin(elapsed * 0.9) * 0.014;
+    foamStrips.forEach((foam, index) => {
+      (foam.material as MeshStandardMaterial).opacity =
+        0.64 + Math.sin(elapsed * 2.1 + index * 0.8) * 0.1;
+      foam.position.z = -7.9 + Math.sin(elapsed * 1.1 + index * 0.6) * 0.22;
+    });
+    reeds.forEach((clump, index) => {
+      clump.rotation.z = Math.sin(elapsed * 1.2 + index) * 0.06;
+    });
+  });
+}
+
 function mountReviewSeaShipSample(
   scene: Scene,
   importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>>,
@@ -877,22 +1038,22 @@ function mountReviewSeaShipSample(
     bobAmplitude: 0,
     bobSpeed: 0,
   });
-  imported.group.position.set(-8.2, 0.08, 25.9);
+  imported.group.position.set(0, 0.08, -69.5);
   scene.add(imported.group);
   importedDisplays.push(imported);
 
   tickers.push((_delta, elapsed) => {
     const heading = elapsed * 0.26;
-    const radiusX = 2.42;
-    const radiusZ = 1.38;
-    imported.group.position.x = -8.2 + Math.cos(heading) * radiusX;
-    imported.group.position.z = 25.6 + Math.sin(heading * 1.08) * radiusZ;
-    imported.group.position.y = 0.08 + Math.sin(elapsed * 1.8) * 0.03;
+    const radiusX = 9.2;
+    const radiusZ = 3.4;
+    imported.group.position.x = Math.cos(heading) * radiusX;
+    imported.group.position.z = -67.8 + Math.sin(heading * 1.08) * radiusZ;
+    imported.group.position.y = 0.09 + Math.sin(elapsed * 1.8) * 0.06;
     const tangentX = -Math.sin(heading) * radiusX;
     const tangentZ = Math.cos(heading * 1.08) * radiusZ * 1.08;
     imported.group.rotation.y = Math.atan2(tangentX, tangentZ) + Math.PI * 0.5;
-    imported.group.rotation.z = Math.sin(elapsed * 1.8) * 0.04;
-    imported.group.rotation.x = Math.sin(elapsed * 1.4) * 0.03;
+    imported.group.rotation.z = Math.sin(elapsed * 1.8) * 0.06;
+    imported.group.rotation.x = Math.sin(elapsed * 1.4) * 0.04;
   });
 }
 
@@ -2012,8 +2173,8 @@ function createBonfirePreviewRig(
     new SphereGeometry(0.11, 12, 12),
     emberMaterial,
   );
-  emberBed.scale.set(1.18, 0.42, 1.12);
-  emberBed.position.set(0, 0.11, 0);
+  emberBed.scale.set(1.05, 0.38, 1.0);
+  emberBed.position.set(0, 0.09, 0);
   emberBed.visible = false;
   effects.add(emberBed);
 
@@ -2025,7 +2186,7 @@ function createBonfirePreviewRig(
   ] as const;
   for (const [x, y, z, rot] of flameOffsets) {
     const flame = new Mesh(
-      new ConeGeometry(0.08, 0.28, 10),
+      new ConeGeometry(0.12, 0.46, 12),
       flameMaterial.clone(),
     );
     flame.position.set(x, y, z);
@@ -2069,12 +2230,12 @@ function createBonfirePreviewRig(
       }
 
       effects.rotation.y = Math.sin(elapsed * 0.8) * 0.05;
-      emberBed.scale.y = 0.34 + Math.sin(elapsed * 3.8) * 0.05;
+      emberBed.scale.y = 0.3 + Math.sin(elapsed * 3.8) * 0.05;
       emberMaterial.opacity = 0.74 + Math.sin(elapsed * 4.6) * 0.08;
 
       flames.forEach((flame, index) => {
-        flame.scale.setScalar(0.94 + Math.sin(elapsed * (5.2 + index) + index) * 0.12);
-        flame.position.y = 0.22 + index * 0.05 + Math.sin(elapsed * 4.2 + index * 0.7) * 0.04;
+        flame.scale.setScalar(0.98 + Math.sin(elapsed * (5.2 + index) + index) * 0.16);
+        flame.position.y = 0.2 + index * 0.07 + Math.sin(elapsed * 4.2 + index * 0.7) * 0.05;
         flame.rotation.y = elapsed * (0.8 + index * 0.26);
       });
 
