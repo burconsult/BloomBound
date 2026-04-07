@@ -9,7 +9,7 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { applyShadowPolicy } from './PrefabFactory';
+import { applyImportedShadowPolicy } from './PrefabFactory';
 import type {
   ImportedCharacterTheme,
   ImportedMaterialRole,
@@ -111,7 +111,7 @@ export function createImportedReviewFigure(
       if (countRenderableMeshes(importedRoot) < minimumRenderableMeshes) {
         throw new Error(`Imported review figure ${options.url} did not expose enough meshes.`);
       }
-      applyShadowPolicy(importedRoot);
+      applyImportedShadowPolicy(importedRoot);
       if (options.rootOffset) {
         importedRoot.position.x += options.rootOffset[0];
         importedRoot.position.y += options.rootOffset[1];

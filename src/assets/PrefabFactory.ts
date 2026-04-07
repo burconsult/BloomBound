@@ -32,6 +32,30 @@ export function applyShadowPolicy(root: Object3D): void {
   });
 }
 
+export function applyImportedShadowPolicy(root: Object3D): void {
+  root.traverse((child) => {
+    if (!(child instanceof Mesh)) {
+      return;
+    }
+
+    child.receiveShadow = false;
+    const materials = Array.isArray(child.material) ? child.material : [child.material];
+    const isMostlyTransparent = materials.some(
+      (material) =>
+        material instanceof MeshStandardMaterial &&
+        material.transparent &&
+        material.opacity < 0.82,
+    );
+
+    child.geometry.computeBoundingSphere();
+    const radius = child.geometry.boundingSphere?.radius ?? 0;
+    child.getWorldScale(SCALE);
+    const scale = Math.max(SCALE.x, SCALE.y, SCALE.z);
+    const forceShadow = child.userData.forceShadow === true;
+    child.castShadow = forceShadow || (!isMostlyTransparent && radius * scale >= 0.22);
+  });
+}
+
 export function collectEmissiveMaterials(root: Object3D): MeshStandardMaterial[] {
   const materials = new Set<MeshStandardMaterial>();
 

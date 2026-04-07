@@ -10,7 +10,7 @@ import {
   TorusGeometry,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { applyShadowPolicy } from './PrefabFactory';
+import { applyImportedShadowPolicy } from './PrefabFactory';
 import {
   createGardenerCharacter,
   type GardenerCharacterVisual,
@@ -75,7 +75,7 @@ export function createImportedPlayerAvatar(
         QUATERNIUS_ANIMATED_HUMAN_ROLES,
         createPlayerImportedTheme(accent),
       );
-      applyShadowPolicy(importedRoot);
+      applyImportedShadowPolicy(importedRoot);
       group.add(importedRoot);
 
       mixer = new AnimationMixer(importedRoot);
