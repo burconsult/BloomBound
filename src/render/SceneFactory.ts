@@ -553,7 +553,7 @@ function mountReviewForestSample(
     position: [number, number, number];
     rotation?: number;
     colliderRadius?: number;
-    modelOverride?: ReviewGardenSceneryDisplaySpec['reviewModel'];
+    modelOverride?: Partial<ReviewGardenSceneryDisplaySpec['reviewModel']>;
   }> = [
     {
       sourceId: 'review-scenery-autumn-tree',
@@ -585,7 +585,6 @@ function mountReviewForestSample(
       rotation: 0.1,
       colliderRadius: 0,
       modelOverride: {
-        url: '/models/review-mushroom-quaternius.glb',
         targetHeight: 0.52,
         yaw: 0.1,
         materialRoles: {
@@ -613,7 +612,6 @@ function mountReviewForestSample(
       rotation: -0.18,
       colliderRadius: 0,
       modelOverride: {
-        url: '/models/review-mushroom-quaternius.glb',
         targetHeight: 0.44,
         yaw: -0.18,
         materialRoles: {
@@ -641,7 +639,6 @@ function mountReviewForestSample(
       rotation: 0.22,
       colliderRadius: 0,
       modelOverride: {
-        url: '/models/review-mushroom-quaternius.glb',
         targetHeight: 0.38,
         yaw: 0.22,
         materialRoles: {
@@ -669,7 +666,6 @@ function mountReviewForestSample(
       rotation: 0.16,
       colliderRadius: 0,
       modelOverride: {
-        url: '/models/review-plant-big-quaternius.glb',
         targetHeight: 0.68,
         yaw: 0.16,
         materialRoles: {
@@ -697,7 +693,6 @@ function mountReviewForestSample(
       rotation: -0.22,
       colliderRadius: 0,
       modelOverride: {
-        url: '/models/review-plant-big-quaternius.glb',
         targetHeight: 0.92,
         yaw: -0.22,
         materialRoles: {
@@ -727,8 +722,13 @@ function mountReviewForestSample(
       continue;
     }
 
-      const imported = createImportedReviewFigure({
-        ...(placement.modelOverride ?? source.reviewModel),
+    const reviewModel = {
+      ...source.reviewModel,
+      ...(placement.modelOverride ?? {}),
+    };
+
+    const imported = createImportedReviewFigure({
+        ...reviewModel,
         bobAmplitude: 0,
         bobSpeed: 0,
         yaw:
@@ -1505,7 +1505,7 @@ function mountReviewMixedGroundPatch(
     sourceId: string;
     position: [number, number, number];
     rotation?: number;
-    modelOverride?: ReviewGardenSceneryDisplaySpec['reviewModel'];
+    modelOverride?: Partial<ReviewGardenSceneryDisplaySpec['reviewModel']>;
   }> = [
     {
       sourceId: 'review-scenery-rocks-rts',
@@ -1517,7 +1517,6 @@ function mountReviewMixedGroundPatch(
       position: [10.1, 0.02, 30.2],
       rotation: 0.14,
       modelOverride: {
-        url: '/models/review-gold-rocks-rts.glb',
         targetHeight: 1.04,
         yaw: 0.14,
         materialRoles: {
@@ -1549,7 +1548,6 @@ function mountReviewMixedGroundPatch(
       position: [9.5, 0.02, 27.1],
       rotation: -0.12,
       modelOverride: {
-        url: '/models/review-grass-rts.glb',
         targetHeight: 0.66,
         yaw: -0.12,
         materialRoles: {
@@ -1582,7 +1580,6 @@ function mountReviewMixedGroundPatch(
       position: [11.1, 0.02, 28.3],
       rotation: 0.18,
       modelOverride: {
-        url: '/models/review-flowers-creative.glb',
         targetHeight: 0.7,
         yaw: 0.18,
         materialRoles: {
@@ -1609,7 +1606,6 @@ function mountReviewMixedGroundPatch(
       position: [12.6, 0.02, 29.9],
       rotation: 0.16,
       modelOverride: {
-        url: '/models/review-plant-big-quaternius.glb',
         targetHeight: 0.64,
         yaw: 0.16,
         materialRoles: {
@@ -1636,7 +1632,6 @@ function mountReviewMixedGroundPatch(
       position: [5.2, 0.02, 30.6],
       rotation: -0.2,
       modelOverride: {
-        url: '/models/review-plant-big-quaternius.glb',
         targetHeight: 0.58,
         yaw: -0.2,
         materialRoles: {
@@ -1666,8 +1661,13 @@ function mountReviewMixedGroundPatch(
       continue;
     }
 
+    const reviewModel = {
+      ...source.reviewModel,
+      ...(placement.modelOverride ?? {}),
+    };
+
     const imported = createImportedReviewFigure({
-      ...(placement.modelOverride ?? source.reviewModel),
+      ...reviewModel,
       bobAmplitude: 0,
       bobSpeed: 0,
       yaw:

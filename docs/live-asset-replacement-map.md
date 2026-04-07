@@ -4,9 +4,14 @@ This document maps the current procedural asset families in the playable valley 
 
 The point is not to replace everything. The point is to identify the highest-value swaps that improve readability and charm without breaking the jam constraints.
 
+Current governance rule:
+
+- only assets marked `approved` or `live` with `liveAllowed: true` in [ImportedAssetCatalog.ts](/Users/john/Developer/Bloombound/src/assets/ImportedAssetCatalog.ts) may be promoted into the playable valley
+- live placements should be mounted through [importedValley.ts](/Users/john/Developer/Bloombound/src/render/regions/importedValley.ts) and region decorator specs, not ad hoc scene edits
+
 ## Replacement Priorities
 
-1. Paths, rocks, and the windmill
+1. Paths and rocks
 2. Selective landmark trees and boundary mountains
 3. Fox and bird fauna
 4. Small structures and fountains
@@ -103,11 +108,12 @@ The point is not to replace everything. The point is to identify the highest-val
 - Current live implementation:
   - Landmark builder: [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L3529)
   - Cloudmill Ridge placement: [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L3066)
-- Best imported match:
-  - [Windmill](https://poly.pizza/m/WUbU1Nct2W)
-  - Review entry: [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts#L853)
+- Current status:
+  - review-only / `needs_edit`
 - Limitation:
   - The current imported windmill has fused sails. True sail rotation is not possible without Blender-side remodeling.
+- Promotion rule:
+  - do not promote this asset as the final Cloudmill gameplay landmark until the sails are editable or the source is replaced
 
 ### Structures
 
@@ -188,7 +194,6 @@ The point is not to replace everything. The point is to identify the highest-val
 
 1. Promote imported rocks into all four regions.
 2. Layer cobblestone tiles over the main route entrances and key corridor stretches.
-3. Replace the Cloudmill windmill only if a rotatable sail version exists.
-4. Promote the fox into Cinder Meadow and hummingbirds into Cloudmill Ridge.
+3. Promote the fox into Cinder Meadow and hummingbirds/crows into Cloudmill Ridge through the governed live kit.
 5. Add the Oak as a Heart Grove landmark candidate and Autumn/Pine/Trees to the edge forests.
 6. Add House/Hut/Storage Shed/Village Market/Wheelbarrow only where they improve staging, not as blanket clutter.

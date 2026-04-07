@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "audit:imports": "node scripts/check-imported-governance.mjs",
     "preview": "vite preview",
     "review": "vite preview --host 0.0.0.0 --port 4174"
   },

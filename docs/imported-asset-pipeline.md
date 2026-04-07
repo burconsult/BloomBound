@@ -4,11 +4,13 @@ This document records the exact process used to source, normalize, theme, review
 
 The current policy is:
 
-- the playable valley remains procedural-first
+- the project uses a curated hybrid pipeline
 - imported assets are staged in the `Review Garden` first
-- only promoted assets should move from review into live regions
+- only `approved` or `live` entries from [ImportedAssetCatalog.ts](/Users/john/Developer/Bloombound/src/assets/ImportedAssetCatalog.ts) may move into live regions
 - `GLB` is the preferred runtime format
-- live-world atmosphere upgrades such as sea, shore, and island framing remain procedural even when imported scenery candidates are under review
+- raw `/models/*` references belong only in the catalog
+- live imported scenery is mounted through region decorators, not ad hoc scene placement
+- live-world atmosphere upgrades such as sea, shore, island framing, and broad water surfaces remain procedural
 - the review pond is the exception for water evaluation and now uses Three's official [Water](https://threejs.org/docs/pages/Water.html) addon with a generated normal map
 
 ## Why `GLB`, Not `FBX`
@@ -26,11 +28,14 @@ Use `GLB` for this project.
 
 Imported review assets currently enter the project through:
 
+- [ImportedAssetCatalog.ts](/Users/john/Developer/Bloombound/src/assets/ImportedAssetCatalog.ts)
 - [ImportedPlayerAvatar.ts](/Users/john/Developer/Bloombound/src/assets/ImportedPlayerAvatar.ts)
 - [ImportedReviewFigure.ts](/Users/john/Developer/Bloombound/src/assets/ImportedReviewFigure.ts)
 - [ImportedFigureUtils.ts](/Users/john/Developer/Bloombound/src/assets/ImportedFigureUtils.ts)
 - [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts)
 - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts)
+- [decoratorSpecs.ts](/Users/john/Developer/Bloombound/src/render/regions/decoratorSpecs.ts)
+- [importedValley.ts](/Users/john/Developer/Bloombound/src/render/regions/importedValley.ts)
 
 Supporting docs live in:
 
@@ -192,6 +197,33 @@ Current normalization behavior:
 - store `userData.baseScale`
 
 This is why review assets can be swapped by data in the catalog without rewriting scene code.
+
+## Promotion Status Meanings
+
+- `review`: visible in the Review Garden only
+- `approved`: suitable for promotion into live biome kits
+- `live`: currently mounted in the playable valley
+- `needs_edit`: promising, but blocked by fidelity, animation, or lighting issues
+- `rejected`: not worth carrying forward
+
+Current constrained examples:
+
+- `Plant Big`: still `needs_edit`
+- imported RTS windmill: still `needs_edit` because the sails are fused and cannot honestly rotate in code
+- deer, stag, and wolf: kept as review/optional fauna tier, not live baseline
+
+## Governance Check
+
+Run this before promoting new imported assets into the playable valley:
+
+```bash
+npm run audit:imports
+```
+
+The script verifies two things:
+
+- live valley placements only reference `approved` or `live` catalog entries with `liveAllowed: true`
+- raw `/models/*` paths do not appear outside the catalog
 
 ## Character Theming Rules
 

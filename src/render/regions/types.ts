@@ -22,6 +22,7 @@ export interface SceneRuntime {
   colliders: TraversalCollider[];
   elevationSurfaces: ElevationSurface[];
   applyRegion(regionId: string, snapshot: RegionSnapshot): void;
+  setActiveRegion?(regionId: string): void;
   getActiveRegionId(position: Vector3): string;
   tick(
     delta: number,

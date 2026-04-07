@@ -25,37 +25,23 @@ import type { TraversalCollider } from '../../player/TraversalCollisionSystem';
 import type { RegionSnapshot } from '../../world/types';
 import type { WorldState } from '../../world/WorldState';
 import {
-  REVIEW_GARDEN_SCENERY_DISPLAYS,
-  type ImportedReviewModelSpec,
-} from '../review/catalog';
+  assertLiveImportedAsset,
+  getImportedAssetModelSpec,
+  type ImportedAssetRenderSpec,
+} from '../../assets/ImportedAssetCatalog';
 import { pushBoxCollider, pushCircleCollider } from './regionPrimitives';
+import type {
+  BiomeKit,
+  DecoratorPlacement,
+  RegionDecoratorSpec,
+  RepairStateVisualSpec,
+  RouteDecoratorSpec,
+} from './decoratorSpecs';
 
 interface ImportedValleyRig {
   tick(delta: number, elapsed: number, camera: PerspectiveCamera): void;
   applyRegion(regionId: string, snapshot: RegionSnapshot): void;
-}
-
-interface CircleColliderSpec {
-  kind: 'circle';
-  radius: number;
-}
-
-interface BoxColliderSpec {
-  kind: 'box';
-  halfX: number;
-  halfZ: number;
-  rotation?: number;
-}
-
-interface LivePlacement {
-  sourceId: string;
-  position: [number, number, number];
-  rotation?: number;
-  collider?: CircleColliderSpec | BoxColliderSpec;
-  modelOverride?: Partial<ImportedReviewModelSpec>;
-  regionId?: string;
-  effect?: 'smoke' | 'bubbles' | 'sparkles' | 'bonfire';
-  effectThreshold?: number;
+  setActiveRegion(regionId: string): void;
 }
 
 interface StageEffectRig {
@@ -73,10 +59,6 @@ interface StageBinding {
   effectThreshold: number;
   materials?: MeshStandardMaterial[];
 }
-
-const SCENERY_BY_ID = new Map(
-  REVIEW_GARDEN_SCENERY_DISPLAYS.map((display) => [display.id, display] as const),
-);
 
 const HEART_STRUCTURE_THEME = createSceneryTheme('#8f6c4d', '#baa88c', '#f4c794', '#fff3d6');
 const SUNKEN_STRUCTURE_THEME = createSceneryTheme('#7b6b56', '#b7aa94', '#8de3d0', '#edfaff');
@@ -102,6 +84,178 @@ const CINDER_PATH_THEME = createSceneryTheme('#a28268', '#c7aa86', '#f1c080', '#
 const MOSS_PATH_THEME = createSceneryTheme('#8f8977', '#b9b49f', '#b9efb5', '#eef7e7');
 const CLOUD_PATH_THEME = createSceneryTheme('#91919a', '#c1c7d2', '#bddcff', '#eef4fb');
 
+const PATH_THEME_BY_KEY = {
+  heart: HEART_PATH_THEME,
+  sunken: SUNKEN_PATH_THEME,
+  cinder: CINDER_PATH_THEME,
+  moss: MOSS_PATH_THEME,
+  cloud: CLOUD_PATH_THEME,
+} as const;
+
+const BIOME_KITS: Record<string, BiomeKit> = {
+  heart_grove: {
+    id: 'heart-grove-kit',
+    regionId: 'heart_grove',
+    families: ['structure', 'tree', 'rock', 'flora', 'landmark'],
+    approvedAssetIds: [
+      'review-scenery-house',
+      'review-scenery-village-market-rts',
+      'review-scenery-storage-shed-rts',
+      'review-scenery-wheelbarrow',
+      'review-scenery-fountain-isa',
+      'review-scenery-oak-tree',
+      'review-scenery-arch-user',
+      'review-scenery-well-user',
+      'review-scenery-bonfire-user',
+      'review-scenery-cart-user',
+      'review-scenery-birch-tree-user',
+      'review-scenery-flag-user',
+      'review-scenery-tree-cluster-rts',
+      'review-scenery-rocks-rts',
+      'review-scenery-gold-rocks-rts',
+    ],
+    targetDensity: 'balanced',
+    placementZones: ['hub', 'festival', 'routes', 'garden'],
+  },
+  sunken_garden: {
+    id: 'sunken-garden-kit',
+    regionId: 'sunken_garden',
+    families: ['structure', 'tree', 'rock', 'flora', 'path'],
+    approvedAssetIds: [
+      'review-scenery-fountain-isa',
+      'review-scenery-small-farm-rts',
+      'review-scenery-hut-rts',
+      'review-scenery-wheelbarrow',
+      'review-scenery-well-user',
+      'review-scenery-small-bridge-user',
+      'review-scenery-birch-tree-user',
+      'review-scenery-flag-user',
+      'review-scenery-tree-cluster-rts',
+      'review-scenery-rocks-rts',
+      'review-scenery-rock-rts',
+      'review-scenery-gold-rocks-rts',
+    ],
+    targetDensity: 'balanced',
+    placementZones: ['gate', 'pools', 'farm', 'banks'],
+  },
+  cinder_meadow: {
+    id: 'cinder-meadow-kit',
+    regionId: 'cinder_meadow',
+    families: ['tree', 'rock', 'structure', 'flora', 'animal'],
+    approvedAssetIds: [
+      'review-scenery-autumn-tree',
+      'review-scenery-rocks-rts',
+      'review-scenery-gold-rocks-rts',
+      'review-scenery-rock-rts',
+      'review-scenery-wheelbarrow',
+      'review-scenery-bonfire-user',
+      'review-scenery-cart-user',
+      'review-scenery-fence-user',
+      'review-animal-fox',
+    ],
+    targetDensity: 'balanced',
+    placementZones: ['cage', 'burrow', 'chimes', 'approach'],
+  },
+  mosslight_hollow: {
+    id: 'mosslight-hollow-kit',
+    regionId: 'mosslight_hollow',
+    families: ['tree', 'rock', 'flora', 'landmark', 'path'],
+    approvedAssetIds: [
+      'review-scenery-tree-cluster-rts',
+      'review-scenery-pine-trees',
+      'review-scenery-rocks-rts',
+      'review-scenery-rock-rts',
+      'review-scenery-arch-user',
+      'review-scenery-birch-tree-user',
+    ],
+    targetDensity: 'lush',
+    placementZones: ['shrine', 'roots', 'shelves'],
+  },
+  cloudmill_ridge: {
+    id: 'cloudmill-ridge-kit',
+    regionId: 'cloudmill_ridge',
+    families: ['structure', 'tree', 'rock', 'flora', 'animal'],
+    approvedAssetIds: [
+      'review-scenery-watch-tower-rts',
+      'review-scenery-hut-rts',
+      'review-scenery-storage-shed-rts',
+      'review-scenery-cart-user',
+      'review-scenery-fence-user',
+      'review-scenery-flag-user',
+      'review-scenery-birch-tree-user',
+      'review-scenery-pine-trees',
+      'review-scenery-tree-cluster-rts',
+      'review-scenery-rock-rts',
+      'review-scenery-rocks-rts',
+      'review-scenery-gold-rocks-rts',
+      'review-animal-hummingbird',
+      'review-animal-hummingbird-rose',
+      'review-animal-hummingbird-gold',
+      'review-animal-crow',
+    ],
+    targetDensity: 'balanced',
+    placementZones: ['mill', 'lookout', 'rope-route', 'sky-lane'],
+  },
+};
+
+const REGION_DECORATOR_SPECS: Record<string, RegionDecoratorSpec> = {
+  heart_grove: {
+    regionId: 'heart_grove',
+    layer: 'boot',
+    biomeKit: BIOME_KITS.heart_grove,
+    placements: [],
+  },
+  sunken_garden: {
+    regionId: 'sunken_garden',
+    layer: 'region',
+    biomeKit: BIOME_KITS.sunken_garden,
+    placements: [],
+  },
+  cinder_meadow: {
+    regionId: 'cinder_meadow',
+    layer: 'region',
+    biomeKit: BIOME_KITS.cinder_meadow,
+    placements: [],
+  },
+  mosslight_hollow: {
+    regionId: 'mosslight_hollow',
+    layer: 'region',
+    biomeKit: BIOME_KITS.mosslight_hollow,
+    placements: [],
+  },
+  cloudmill_ridge: {
+    regionId: 'cloudmill_ridge',
+    layer: 'region',
+    biomeKit: BIOME_KITS.cloudmill_ridge,
+    placements: [],
+  },
+};
+
+interface LivePlacement {
+  sourceId: string;
+  position: [number, number, number];
+  rotation?: number;
+  collider?: DecoratorPlacement['collider'];
+  modelOverride?: Partial<ImportedAssetRenderSpec>;
+  regionId?: string;
+  repairVisual?: RepairStateVisualSpec;
+  effect?: 'smoke' | 'bubbles' | 'sparkles' | 'bonfire';
+  effectThreshold?: number;
+}
+
+function getLiveAssetModelSpec(
+  assetId: string,
+  overrides: Partial<ImportedAssetRenderSpec> = {},
+): ImportedAssetRenderSpec {
+  assertLiveImportedAsset(assetId);
+  return getImportedAssetModelSpec(assetId, overrides);
+}
+
+function getLiveAssetAccentColor(assetId: string): string {
+  const entry = assertLiveImportedAsset(assetId);
+  return entry.model.theme?.palette.accent ?? '#f0d5a2';
+}
+
 export function createImportedValleyRig(
   scene: Scene,
   world: WorldState,
@@ -110,6 +264,7 @@ export function createImportedValleyRig(
   const importedDisplays: ImportedReviewFigure[] = [];
   const stageBindings: StageBinding[] = [];
   const ambientUpdaters: Array<(delta: number, elapsed: number) => void> = [];
+  const mountedRegions = new Set<string>();
 
   mountBoundaryMountains(scene, colliders, importedDisplays);
   mountBoundaryForests(scene, colliders, importedDisplays);
@@ -117,16 +272,51 @@ export function createImportedValleyRig(
   mountSouthCoastline(scene, importedDisplays, ambientUpdaters);
   mountSouthSeaShip(scene, importedDisplays, ambientUpdaters);
   mountAmbientFauna(scene, importedDisplays, ambientUpdaters);
-  mountHeartGroveImports(scene, colliders, importedDisplays, stageBindings);
-  mountSunkenGardenImports(scene, colliders, importedDisplays, stageBindings);
-  mountCinderMeadowImports(scene, colliders, importedDisplays, stageBindings);
-  mountMosslightHollowImports(scene, colliders, importedDisplays);
-  mountCloudmillImports(scene, colliders, importedDisplays, stageBindings);
+  const regionMountHandlers = new Map<string, () => void>([
+    [
+      'heart_grove',
+      () => mountHeartGroveImports(scene, colliders, importedDisplays, stageBindings),
+    ],
+    [
+      'sunken_garden',
+      () => mountSunkenGardenImports(scene, colliders, importedDisplays, stageBindings),
+    ],
+    [
+      'cinder_meadow',
+      () => mountCinderMeadowImports(scene, colliders, importedDisplays, stageBindings),
+    ],
+    [
+      'mosslight_hollow',
+      () => mountMosslightHollowImports(scene, colliders, importedDisplays),
+    ],
+    [
+      'cloudmill_ridge',
+      () => mountCloudmillImports(scene, colliders, importedDisplays, stageBindings),
+    ],
+  ]);
 
-  for (const regionId of world.getRegionIds()) {
-    const snapshot = world.getRegionSnapshot(regionId);
-    applyStage(stageBindings, regionId, snapshot);
-  }
+  const mountRegion = (regionId: string): void => {
+    const spec = REGION_DECORATOR_SPECS[regionId];
+    if (mountedRegions.has(regionId)) {
+      return;
+    }
+    if (!spec) {
+      return;
+    }
+    const handler = regionMountHandlers.get(regionId);
+    if (!handler) {
+      return;
+    }
+    handler();
+    mountedRegions.add(regionId);
+    applyStage(stageBindings, regionId, world.getRegionSnapshot(regionId));
+  };
+
+  Object.values(REGION_DECORATOR_SPECS)
+    .filter((spec) => spec.layer === 'boot')
+    .forEach((spec) => {
+      mountRegion(spec.regionId);
+    });
 
   return {
     tick(delta, elapsed) {
@@ -140,7 +330,13 @@ export function createImportedValleyRig(
       ambientUpdaters.forEach((update) => update(delta, elapsed));
     },
     applyRegion(regionId, snapshot) {
+      if (!mountedRegions.has(regionId)) {
+        return;
+      }
       applyStage(stageBindings, regionId, snapshot);
+    },
+    setActiveRegion(regionId) {
+      mountRegion(regionId);
     },
   };
 }
@@ -192,8 +388,6 @@ function mountBoundaryForests(
     { sourceId: 'review-scenery-tree-cluster-rts', position: [-26, 0.02, 45], rotation: -0.14, collider: { kind: 'circle', radius: 1.14 }, modelOverride: { targetHeight: 4.1, theme: MOSS_TREE_THEME } },
     { sourceId: 'review-scenery-tree-cluster-rts', position: [-41, 0.02, 43], rotation: 0.2, modelOverride: { targetHeight: 3.9, theme: MOSS_TREE_THEME } },
     { sourceId: 'review-scenery-pine-trees', position: [45, 0.02, 45], rotation: -0.16, modelOverride: { targetHeight: 4.2, theme: CLOUD_TREE_THEME } },
-    { sourceId: 'review-scenery-tree-google-user', position: [-50, 0.02, 24], rotation: 0.16, collider: { kind: 'circle', radius: 0.9 }, modelOverride: { targetHeight: 3.1 } },
-    { sourceId: 'review-scenery-tree-google-user', position: [50, 0.02, 26], rotation: -0.14, collider: { kind: 'circle', radius: 0.9 }, modelOverride: { targetHeight: 3.1 } },
     { sourceId: 'review-scenery-birch-tree-user', position: [-6, 0.02, -49], rotation: 0.1, collider: { kind: 'circle', radius: 0.96 }, modelOverride: { targetHeight: 3.2 } },
     { sourceId: 'review-scenery-birch-tree-user', position: [26, 0.02, 49], rotation: -0.16, collider: { kind: 'circle', radius: 0.96 }, modelOverride: { targetHeight: 3.24 } },
   ];
@@ -205,12 +399,13 @@ function mountMainRoutes(
   scene: Scene,
   importedDisplays: ImportedReviewFigure[],
 ): void {
-  const routes = [
-    { points: REGION_LAYOUTS.sunken_garden.travelRoute, theme: SUNKEN_PATH_THEME },
-    { points: REGION_LAYOUTS.cinder_meadow.travelRoute, theme: CINDER_PATH_THEME },
-    { points: REGION_LAYOUTS.mosslight_hollow.travelRoute, theme: MOSS_PATH_THEME },
-    { points: REGION_LAYOUTS.cloudmill_ridge.travelRoute, theme: CLOUD_PATH_THEME },
+  const routes: RouteDecoratorSpec[] = [
+    { assetId: 'review-scenery-cobblestone-path', points: REGION_LAYOUTS.sunken_garden.travelRoute, themeKey: 'sunken' },
+    { assetId: 'review-scenery-cobblestone-path', points: REGION_LAYOUTS.cinder_meadow.travelRoute, themeKey: 'cinder' },
+    { assetId: 'review-scenery-cobblestone-path', points: REGION_LAYOUTS.mosslight_hollow.travelRoute, themeKey: 'moss' },
+    { assetId: 'review-scenery-cobblestone-path', points: REGION_LAYOUTS.cloudmill_ridge.travelRoute, themeKey: 'cloud' },
     {
+      assetId: 'review-scenery-cobblestone-path',
       points: [
         [-17.1, 4.9],
         [-13.8, 4.3],
@@ -218,42 +413,47 @@ function mountMainRoutes(
         [-6.4, 3.1],
         [-2.8, 2.4],
       ] as Array<[number, number]>,
-      theme: HEART_PATH_THEME,
+      themeKey: 'heart',
     },
     {
+      assetId: 'review-scenery-cobblestone-path',
       points: [
         [-1.1, 3.7],
         [-1.7, 4.8],
         [-2.2, 5.7],
       ] as Array<[number, number]>,
-      theme: HEART_PATH_THEME,
+      themeKey: 'heart',
     },
     {
+      assetId: 'review-scenery-cobblestone-path',
       points: [
         [1.2, 3.7],
         [2.6, 4.2],
         [4.2, 4.7],
       ] as Array<[number, number]>,
-      theme: HEART_PATH_THEME,
+      themeKey: 'heart',
     },
     {
+      assetId: 'review-scenery-cobblestone-path',
       points: [
         [0, 4.8],
         [0, 6.3],
         [0, 8],
       ] as Array<[number, number]>,
-      theme: HEART_PATH_THEME,
+      themeKey: 'heart',
     },
     {
+      assetId: 'review-scenery-cobblestone-path',
       points: [
         [25.6, -17.2],
         [28.4, -16],
         [31.1, -14.2],
         [33.2, -12.4],
       ] as Array<[number, number]>,
-      theme: SUNKEN_PATH_THEME,
+      themeKey: 'sunken',
     },
     {
+      assetId: 'review-scenery-cobblestone-path',
       points: [
         [16.8, -13.6],
         [19.8, -14.3],
@@ -261,9 +461,10 @@ function mountMainRoutes(
         [25.6, -15.1],
         [28.8, -16],
       ] as Array<[number, number]>,
-      theme: SUNKEN_PATH_THEME,
+      themeKey: 'sunken',
     },
     {
+      assetId: 'review-scenery-cobblestone-path',
       points: [
         [28.7, -16.1],
         [27.2, -15.2],
@@ -271,9 +472,10 @@ function mountMainRoutes(
         [24.8, -12.6],
         [23.8, -11.9],
       ] as Array<[number, number]>,
-      theme: SUNKEN_PATH_THEME,
+      themeKey: 'sunken',
     },
     {
+      assetId: 'review-scenery-cobblestone-path',
       points: [
         [16.8, -13.5],
         [18.4, -14.9],
@@ -281,21 +483,24 @@ function mountMainRoutes(
         [23.2, -15.2],
         [23.8, -11.9],
       ] as Array<[number, number]>,
-      theme: SUNKEN_PATH_THEME,
+      themeKey: 'sunken',
     },
     {
+      assetId: 'review-scenery-cobblestone-path',
       points: REGION_LAYOUTS.cinder_meadow.landmarks.foxPath,
-      theme: CINDER_PATH_THEME,
+      themeKey: 'cinder',
     },
     {
+      assetId: 'review-scenery-cobblestone-path',
       points: [
         [-24.8, 24.2],
         [-22.9, 26.1],
         [-21.2, 28.5],
       ] as Array<[number, number]>,
-      theme: MOSS_PATH_THEME,
+      themeKey: 'moss',
     },
     {
+      assetId: 'review-scenery-cobblestone-path',
       points: [
         [-22.4, 18.4],
         [-20.2, 18.8],
@@ -304,18 +509,20 @@ function mountMainRoutes(
         [-16.5, 20.8],
         [-18.2, 24.2],
       ] as Array<[number, number]>,
-      theme: MOSS_PATH_THEME,
+      themeKey: 'moss',
     },
     {
+      assetId: 'review-scenery-cobblestone-path',
       points: [
         [-21.2, 18.4],
         [-20.1, 20.2],
         [-19.4, 22],
         [-18.2, 24.2],
       ] as Array<[number, number]>,
-      theme: MOSS_PATH_THEME,
+      themeKey: 'moss',
     },
     {
+      assetId: 'review-scenery-cobblestone-path',
       points: [
         [17.6, 19.2],
         [19.1, 17.5],
@@ -323,40 +530,41 @@ function mountMainRoutes(
         [22.5, 17.4],
         [24.6, 18.8],
       ] as Array<[number, number]>,
-      theme: CLOUD_PATH_THEME,
+      themeKey: 'cloud',
     },
     {
+      assetId: 'review-scenery-cobblestone-path',
       points: [
         [24.6, 18.8],
         [23, 18],
         [21.6, 17.1],
         [20.8, 16.2],
       ] as Array<[number, number]>,
-      theme: CLOUD_PATH_THEME,
+      themeKey: 'cloud',
     },
     {
+      assetId: 'review-scenery-cobblestone-path',
       points: [
         [20.8, 16.2],
         [20, 17.2],
         [19, 18.5],
         [18, 20.2],
       ] as Array<[number, number]>,
-      theme: CLOUD_PATH_THEME,
+      themeKey: 'cloud',
     },
     {
+      assetId: 'review-scenery-cobblestone-path',
       points: [
         [20.8, 16.2],
         [22.4, 16.4],
         [24.1, 16.8],
         [25.6, 17],
       ] as Array<[number, number]>,
-      theme: CLOUD_PATH_THEME,
+      themeKey: 'cloud',
     },
   ];
 
-  for (const route of routes) {
-    mountPathTrail(scene, importedDisplays, route.points, route.theme);
-  }
+  mountPathTrail(scene, importedDisplays, routes);
 }
 
 function mountHeartGroveImports(
@@ -451,25 +659,6 @@ function mountHeartGroveImports(
       modelOverride: { theme: HEART_STRUCTURE_THEME },
     },
     {
-      sourceId: 'review-scenery-hedge-user',
-      position: [-3.5, 0.02, 10.7],
-      rotation: 0.04,
-      modelOverride: { theme: HEART_TREE_THEME },
-    },
-    {
-      sourceId: 'review-scenery-hedge-user',
-      position: [3.5, 0.02, 10.7],
-      rotation: -0.04,
-      modelOverride: { theme: HEART_TREE_THEME },
-    },
-    {
-      sourceId: 'review-scenery-tree-google-user',
-      position: [18.6, 0.02, 7.2],
-      rotation: -0.12,
-      collider: { kind: 'circle', radius: 0.92 },
-      modelOverride: { targetHeight: 3.18 },
-    },
-    {
       sourceId: 'review-scenery-birch-tree-user',
       position: [-18.8, 0.02, 7.6],
       rotation: 0.16,
@@ -487,84 +676,6 @@ function mountHeartGroveImports(
       position: [7.8, 0.02, 6.9],
       rotation: -0.12,
       modelOverride: { theme: HEART_PATH_THEME, targetHeight: 1.82 },
-    },
-    {
-      sourceId: 'review-scenery-flowers-creative',
-      position: [-2.8, 0.02, 6.1],
-      rotation: 0.08,
-      modelOverride: { theme: HEART_TREE_THEME, targetHeight: 0.92 },
-    },
-    {
-      sourceId: 'review-scenery-flowers-creative',
-      position: [4.8, 0.02, 5.9],
-      rotation: -0.12,
-      modelOverride: { theme: HEART_TREE_THEME, targetHeight: 0.88 },
-    },
-    {
-      sourceId: 'review-scenery-flowers-creative',
-      position: [0.1, 0.02, 8.5],
-      rotation: 0.04,
-      modelOverride: { theme: HEART_TREE_THEME, targetHeight: 0.96 },
-    },
-    {
-      sourceId: 'review-scenery-flowers-creative',
-      position: [-16.8, 0.02, 4.8],
-      rotation: 0.16,
-      modelOverride: { theme: HEART_TREE_THEME, targetHeight: 0.84 },
-    },
-    {
-      sourceId: 'review-scenery-flowers-creative',
-      position: [-14.9, 0.02, 5.3],
-      rotation: -0.08,
-      modelOverride: { theme: HEART_TREE_THEME, targetHeight: 0.8 },
-    },
-    {
-      sourceId: 'review-scenery-flowers-creative',
-      position: [8.2, 0.02, -6.1],
-      rotation: 0.1,
-      modelOverride: { theme: HEART_TREE_THEME, targetHeight: 0.9 },
-    },
-    {
-      sourceId: 'review-scenery-flowers-creative',
-      position: [-8.1, 0.02, -6.2],
-      rotation: -0.12,
-      modelOverride: { theme: HEART_TREE_THEME, targetHeight: 0.9 },
-    },
-    {
-      sourceId: 'review-scenery-grass-rts',
-      position: [-10.5, 0.02, -4.6],
-      rotation: 0.18,
-      modelOverride: { theme: HEART_TREE_THEME, targetHeight: 0.92 },
-    },
-    {
-      sourceId: 'review-scenery-grass-rts',
-      position: [10.7, 0.02, -4.7],
-      rotation: -0.14,
-      modelOverride: { theme: HEART_TREE_THEME, targetHeight: 0.88 },
-    },
-    {
-      sourceId: 'review-scenery-grass-rts',
-      position: [-9.9, 0.02, 4.9],
-      rotation: 0.1,
-      modelOverride: { theme: HEART_TREE_THEME, targetHeight: 0.9 },
-    },
-    {
-      sourceId: 'review-scenery-grass-rts',
-      position: [10.2, 0.02, 5.2],
-      rotation: -0.1,
-      modelOverride: { theme: HEART_TREE_THEME, targetHeight: 0.92 },
-    },
-    {
-      sourceId: 'review-scenery-grass-rts',
-      position: [0.2, 0.02, -7.2],
-      rotation: 0.02,
-      modelOverride: { theme: HEART_TREE_THEME, targetHeight: 0.9 },
-    },
-    {
-      sourceId: 'review-scenery-grass-rts',
-      position: [0.1, 0.02, 9.3],
-      rotation: -0.04,
-      modelOverride: { theme: HEART_TREE_THEME, targetHeight: 0.94 },
     },
     {
       sourceId: 'review-scenery-tree-cluster-rts',
@@ -677,27 +788,6 @@ function mountSunkenGardenImports(
       modelOverride: { theme: SUNKEN_STRUCTURE_THEME },
     },
     {
-      sourceId: 'review-scenery-hedge-user',
-      position: [25.6, 0.02, -20.7],
-      rotation: 0.04,
-      modelOverride: { theme: SUNKEN_TREE_THEME },
-    },
-    {
-      sourceId: 'review-scenery-hedge-user',
-      position: [31.6, 0.02, -20.8],
-      rotation: -0.08,
-      modelOverride: { theme: SUNKEN_TREE_THEME },
-    },
-    {
-      sourceId: 'review-scenery-water-can-user',
-      position: [30.7, 0.02, -10.8],
-      rotation: 0.12,
-      modelOverride: {
-        theme: createSceneryTheme('#aeb6bf', '#d7dbe1', '#9de4db', '#f5f8fc'),
-        targetHeight: 0.66,
-      },
-    },
-    {
       sourceId: 'review-scenery-birch-tree-user',
       position: [35.7, 0.02, -13.2],
       rotation: -0.12,
@@ -709,54 +799,6 @@ function mountSunkenGardenImports(
       position: [26.9, 0.02, -13.0],
       rotation: 0.06,
       modelOverride: { theme: SUNKEN_PATH_THEME, targetHeight: 1.84 },
-    },
-    {
-      sourceId: 'review-scenery-flowers-creative',
-      position: [18.9, 0.02, -12.6],
-      rotation: 0.14,
-      modelOverride: { theme: SUNKEN_TREE_THEME, targetHeight: 0.84 },
-    },
-    {
-      sourceId: 'review-scenery-flowers-creative',
-      position: [20.4, 0.02, -16.5],
-      rotation: -0.08,
-      modelOverride: { theme: SUNKEN_TREE_THEME, targetHeight: 0.88 },
-    },
-    {
-      sourceId: 'review-scenery-flowers-creative',
-      position: [24.1, 0.02, -14.2],
-      rotation: 0.12,
-      modelOverride: { theme: SUNKEN_TREE_THEME, targetHeight: 0.92 },
-    },
-    {
-      sourceId: 'review-scenery-flowers-creative',
-      position: [27.8, 0.02, -14.5],
-      rotation: -0.14,
-      modelOverride: { theme: SUNKEN_TREE_THEME, targetHeight: 0.9 },
-    },
-    {
-      sourceId: 'review-scenery-grass-rts',
-      position: [20.0, 0.02, -14.3],
-      rotation: 0.06,
-      modelOverride: { theme: SUNKEN_TREE_THEME, targetHeight: 0.82 },
-    },
-    {
-      sourceId: 'review-scenery-grass-rts',
-      position: [23.7, 0.02, -13.6],
-      rotation: -0.12,
-      modelOverride: { theme: SUNKEN_TREE_THEME, targetHeight: 0.78 },
-    },
-    {
-      sourceId: 'review-scenery-grass-rts',
-      position: [25.5, 0.02, -16.4],
-      rotation: 0.08,
-      modelOverride: { theme: SUNKEN_TREE_THEME, targetHeight: 0.76 },
-    },
-    {
-      sourceId: 'review-scenery-plant-big',
-      position: [29.0, 0.02, -16.0],
-      rotation: 0.18,
-      modelOverride: { theme: SUNKEN_TREE_THEME, targetHeight: 1.18 },
     },
     {
       sourceId: 'review-scenery-tree-cluster-rts',
@@ -863,57 +905,6 @@ function mountCinderMeadowImports(
       modelOverride: { theme: CINDER_STRUCTURE_THEME() },
     },
     {
-      sourceId: 'review-scenery-dead-trees-user',
-      position: [-35.5, 0.02, -20.2],
-      rotation: 0.12,
-      collider: { kind: 'circle', radius: 0.98 },
-      modelOverride: { theme: CINDER_TREE_THEME, targetHeight: 2.24 },
-    },
-    {
-      sourceId: 'review-scenery-dead-trees-user',
-      position: [-33.8, 0.02, -12.8],
-      rotation: -0.18,
-      collider: { kind: 'circle', radius: 0.92 },
-      modelOverride: { theme: CINDER_TREE_THEME, targetHeight: 2.02 },
-    },
-    {
-      sourceId: 'review-scenery-dead-trees-user',
-      position: [-26.0, 0.02, -22.2],
-      rotation: 0.1,
-      collider: { kind: 'circle', radius: 0.96 },
-      modelOverride: { theme: CINDER_TREE_THEME, targetHeight: 2.18 },
-    },
-    {
-      sourceId: 'review-scenery-flowers-creative',
-      position: [-31.0, 0.02, -13.8],
-      rotation: 0.16,
-      modelOverride: { theme: CINDER_TREE_THEME, targetHeight: 0.82 },
-    },
-    {
-      sourceId: 'review-scenery-flowers-creative',
-      position: [-28.4, 0.02, -14.0],
-      rotation: -0.06,
-      modelOverride: { theme: CINDER_TREE_THEME, targetHeight: 0.86 },
-    },
-    {
-      sourceId: 'review-scenery-flowers-creative',
-      position: [-25.8, 0.02, -12.0],
-      rotation: 0.1,
-      modelOverride: { theme: CINDER_TREE_THEME, targetHeight: 0.84 },
-    },
-    {
-      sourceId: 'review-scenery-grass-rts',
-      position: [-34.3, 0.02, -18.7],
-      rotation: 0.14,
-      modelOverride: { theme: CINDER_TREE_THEME, targetHeight: 0.82 },
-    },
-    {
-      sourceId: 'review-scenery-grass-rts',
-      position: [-27.3, 0.02, -20.5],
-      rotation: -0.16,
-      modelOverride: { theme: CINDER_TREE_THEME, targetHeight: 0.8 },
-    },
-    {
       sourceId: 'review-scenery-fence-user',
       position: [-21.2, 0.02, -20.8],
       rotation: 0.06,
@@ -960,24 +951,6 @@ function mountMosslightHollowImports(
       modelOverride: { targetHeight: 3.3, theme: MOSS_TREE_THEME },
     },
     {
-      sourceId: 'review-scenery-mushroom-quaternius',
-      position: [-25.4, 0.02, 26.0],
-      rotation: 0.08,
-      modelOverride: { theme: MOSS_TREE_THEME, targetHeight: 0.7 },
-    },
-    {
-      sourceId: 'review-scenery-mushroom-quaternius',
-      position: [-23.2, 0.02, 28.2],
-      rotation: -0.12,
-      modelOverride: { theme: CINDER_TREE_THEME, targetHeight: 0.56 },
-    },
-    {
-      sourceId: 'review-scenery-mushroom-quaternius',
-      position: [-21.1, 0.02, 24.6],
-      rotation: 0.16,
-      modelOverride: { theme: HEART_TREE_THEME, targetHeight: 0.5 },
-    },
-    {
       sourceId: 'review-scenery-rocks-rts',
       position: [-23.1, 0.02, 25.2],
       rotation: -0.18,
@@ -1002,60 +975,6 @@ function mountMosslightHollowImports(
       collider: { kind: 'circle', radius: 1.0 },
       modelOverride: { targetHeight: 3.18, theme: MOSS_TREE_THEME },
     },
-    {
-      sourceId: 'review-scenery-mushroom-quaternius',
-      position: [-22.6, 0.02, 18.0],
-      rotation: 0.04,
-      modelOverride: { theme: MOSS_TREE_THEME, targetHeight: 0.72 },
-    },
-    {
-      sourceId: 'review-scenery-mushroom-quaternius',
-      position: [-20.2, 0.02, 18.8],
-      rotation: -0.08,
-      modelOverride: { theme: MOSS_TREE_THEME, targetHeight: 0.66 },
-    },
-    {
-      sourceId: 'review-scenery-mushroom-quaternius',
-      position: [-18.7, 0.02, 23.6],
-      rotation: 0.14,
-      modelOverride: { theme: MOSS_TREE_THEME, targetHeight: 0.7 },
-    },
-    {
-      sourceId: 'review-scenery-mushroom-quaternius',
-      position: [-15.5, 0.02, 18.9],
-      rotation: 0.1,
-      modelOverride: { theme: MOSS_TREE_THEME, targetHeight: 0.6 },
-    },
-    {
-      sourceId: 'review-scenery-flowers-creative',
-      position: [-22.3, 0.02, 18.4],
-      rotation: -0.08,
-      modelOverride: { theme: MOSS_TREE_THEME, targetHeight: 0.82 },
-    },
-    {
-      sourceId: 'review-scenery-flowers-creative',
-      position: [-18.6, 0.02, 23.8],
-      rotation: 0.12,
-      modelOverride: { theme: MOSS_TREE_THEME, targetHeight: 0.84 },
-    },
-    {
-      sourceId: 'review-scenery-plant-big',
-      position: [-15.2, 0.02, 20.8],
-      rotation: 0.24,
-      modelOverride: { theme: MOSS_TREE_THEME, targetHeight: 1.06 },
-    },
-    {
-      sourceId: 'review-scenery-grass-rts',
-      position: [-22.6, 0.02, 17.0],
-      rotation: 0.12,
-      modelOverride: { theme: MOSS_TREE_THEME, targetHeight: 0.84 },
-    },
-    {
-      sourceId: 'review-scenery-grass-rts',
-      position: [-19.3, 0.02, 24.2],
-      rotation: -0.1,
-      modelOverride: { theme: MOSS_TREE_THEME, targetHeight: 0.8 },
-    },
   ];
 
   mountPlacements(scene, colliders, importedDisplays, [], placements);
@@ -1069,20 +988,13 @@ function mountCloudmillImports(
 ): void {
   const placements: LivePlacement[] = [
     {
-      sourceId: 'review-scenery-windmill-rts',
+      sourceId: 'review-scenery-watch-tower-rts',
       position: [28.8, 0.02, 23.2],
-      rotation: -0.12,
-      collider: { kind: 'circle', radius: 1.9 },
+      rotation: -0.08,
+      collider: { kind: 'circle', radius: 1.18 },
       regionId: 'cloudmill_ridge',
       effect: 'sparkles',
-      modelOverride: { theme: CLOUDMILL_STRUCTURE_THEME, targetHeight: 4.3 },
-    },
-    {
-      sourceId: 'review-scenery-watch-tower-rts',
-      position: [33.5, 0.02, 24.2],
-      rotation: -0.08,
-      collider: { kind: 'circle', radius: 1.02 },
-      modelOverride: { theme: CLOUDMILL_STRUCTURE_THEME, targetHeight: 3.1 },
+      modelOverride: { theme: CLOUDMILL_STRUCTURE_THEME, targetHeight: 3.6 },
     },
     {
       sourceId: 'review-scenery-hut-rts',
@@ -1097,15 +1009,6 @@ function mountCloudmillImports(
       sourceId: 'review-scenery-storage-shed-rts',
       position: [31.6, 0.02, 21.7],
       rotation: -0.14,
-      collider: { kind: 'circle', radius: 1.08 },
-      regionId: 'cloudmill_ridge',
-      effect: 'smoke',
-      modelOverride: { theme: CLOUDMILL_STRUCTURE_THEME },
-    },
-    {
-      sourceId: 'review-scenery-sawmill-user',
-      position: [35.0, 0.02, 28.7],
-      rotation: 0.1,
       collider: { kind: 'circle', radius: 1.08 },
       regionId: 'cloudmill_ridge',
       effect: 'smoke',
@@ -1145,60 +1048,11 @@ function mountCloudmillImports(
       modelOverride: { theme: CLOUD_PATH_THEME, targetHeight: 1.96 },
     },
     {
-      sourceId: 'review-scenery-wood-log-user',
-      position: [32.7, 0.02, 26.0],
-      rotation: 0.18,
-      modelOverride: { theme: CLOUDMILL_STRUCTURE_THEME },
-    },
-    {
-      sourceId: 'review-scenery-wooden-wall-user',
-      position: [35.7, 0.02, 24.4],
-      rotation: 0.18,
-      collider: { kind: 'box', halfX: 0.82, halfZ: 0.28, rotation: 0.18 },
-      modelOverride: { theme: CLOUDMILL_STRUCTURE_THEME, targetHeight: 1.56 },
-    },
-    {
       sourceId: 'review-scenery-birch-tree-user',
       position: [22.4, 0.02, 31.0],
       rotation: 0.16,
       collider: { kind: 'circle', radius: 0.98 },
       modelOverride: { targetHeight: 3.18, theme: CLOUD_TREE_THEME },
-    },
-    {
-      sourceId: 'review-scenery-flowers-creative',
-      position: [20.9, 0.02, 16.1],
-      rotation: 0.08,
-      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 0.8 },
-    },
-    {
-      sourceId: 'review-scenery-flowers-creative',
-      position: [18.2, 0.02, 20.3],
-      rotation: -0.1,
-      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 0.82 },
-    },
-    {
-      sourceId: 'review-scenery-flowers-creative',
-      position: [24.6, 0.02, 18.8],
-      rotation: 0.12,
-      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 0.84 },
-    },
-    {
-      sourceId: 'review-scenery-grass-rts',
-      position: [18.4, 0.02, 18.1],
-      rotation: 0.14,
-      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 0.84 },
-    },
-    {
-      sourceId: 'review-scenery-grass-rts',
-      position: [21.7, 0.02, 15.1],
-      rotation: -0.1,
-      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 0.82 },
-    },
-    {
-      sourceId: 'review-scenery-grass-rts',
-      position: [24.8, 0.02, 20.8],
-      rotation: 0.08,
-      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 0.82 },
     },
     {
       sourceId: 'review-scenery-pine-trees',
@@ -1378,12 +1232,6 @@ function mountSouthCoastline(
       modelOverride: { theme: CLOUD_ROCK_THEME, targetHeight: 1.28 },
     },
     {
-      sourceId: 'review-scenery-wood-log-user',
-      position: [-4.2, 0.02, -57.6],
-      rotation: -0.34,
-      modelOverride: { theme: CLOUDMILL_STRUCTURE_THEME, targetHeight: 0.92 },
-    },
-    {
       sourceId: 'review-scenery-birch-tree-user',
       position: [-22.6, 0.02, -55.9],
       rotation: 0.14,
@@ -1394,30 +1242,6 @@ function mountSouthCoastline(
       position: [27.4, 0.02, -56.1],
       rotation: -0.16,
       modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 3.18 },
-    },
-    {
-      sourceId: 'review-scenery-grass-rts',
-      position: [-12.2, 0.02, -56.2],
-      rotation: 0.08,
-      modelOverride: { theme: HEART_TREE_THEME, targetHeight: 0.92 },
-    },
-    {
-      sourceId: 'review-scenery-grass-rts',
-      position: [6.8, 0.02, -56.7],
-      rotation: -0.12,
-      modelOverride: { theme: HEART_TREE_THEME, targetHeight: 0.96 },
-    },
-    {
-      sourceId: 'review-scenery-flowers-creative',
-      position: [-15.6, 0.02, -55.4],
-      rotation: 0.1,
-      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 0.86 },
-    },
-    {
-      sourceId: 'review-scenery-flowers-creative',
-      position: [10.5, 0.02, -55.8],
-      rotation: -0.08,
-      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 0.82 },
     },
   ]);
 
@@ -1440,13 +1264,8 @@ function mountSouthSeaShip(
   importedDisplays: ImportedReviewFigure[],
   ambientUpdaters: Array<(delta: number, elapsed: number) => void>,
 ): void {
-  const source = SCENERY_BY_ID.get('review-scenery-sail-ship-user');
-  if (!source) {
-    return;
-  }
-
   const imported = createImportedReviewFigure({
-    ...source.reviewModel,
+    ...getLiveAssetModelSpec('review-scenery-sail-ship-user'),
     targetHeight: 4.6,
     bobAmplitude: 0,
     bobSpeed: 0,
@@ -1475,31 +1294,27 @@ function mountAmbientFauna(
 ): void {
   const groundedSpecs = [
     {
-      sourceId: 'review-animal-deer',
+      sourceId: 'review-animal-fox',
       center: [-13.2, 0.02, 15.4] as [number, number, number],
-      bounds: [3, 2.1] as [number, number],
-      walkSpeed: 0.94,
-      runSpeed: 1.82,
+      bounds: [2.4, 1.6] as [number, number],
+      walkSpeed: 1.02,
+      runSpeed: 2.06,
       phase: 0.4,
     },
     {
-      sourceId: 'review-animal-deer',
+      sourceId: 'review-animal-fox',
       center: [-27.8, 0.02, 21.6] as [number, number, number],
-      bounds: [2.4, 1.8] as [number, number],
-      walkSpeed: 0.9,
-      runSpeed: 1.76,
+      bounds: [2.1, 1.5] as [number, number],
+      walkSpeed: 0.98,
+      runSpeed: 1.94,
       phase: 1.2,
     },
   ];
 
   const roamers = groundedSpecs
     .map((spec) => {
-      const source = SCENERY_BY_ID.get(spec.sourceId);
-      if (!source) {
-        return null;
-      }
       const imported = createImportedReviewFigure({
-        ...source.reviewModel,
+        ...getLiveAssetModelSpec(spec.sourceId),
         bobAmplitude: 0,
         bobSpeed: 0,
       });
@@ -1577,12 +1392,8 @@ function mountAmbientFauna(
 
   const flyers = flyerSpecs
     .map((spec) => {
-      const source = SCENERY_BY_ID.get(spec.sourceId);
-      if (!source) {
-        return null;
-      }
       const imported = createImportedReviewFigure({
-        ...source.reviewModel,
+        ...getLiveAssetModelSpec(spec.sourceId),
         bobAmplitude: 0,
         bobSpeed: 0,
       });
@@ -1690,15 +1501,10 @@ function mountPlacements(
   placements: LivePlacement[],
 ): void {
   for (const placement of placements) {
-    const source = SCENERY_BY_ID.get(placement.sourceId);
-    if (!source) {
-      continue;
-    }
-
-    const reviewModel = {
-      ...source.reviewModel,
-      ...(placement.modelOverride ?? {}),
-    };
+    const reviewModel = getLiveAssetModelSpec(
+      placement.sourceId,
+      placement.modelOverride ?? {},
+    );
 
     const imported = createImportedReviewFigure({
       ...reviewModel,
@@ -1707,8 +1513,8 @@ function mountPlacements(
       yaw:
         placement.rotation ??
         placement.modelOverride?.yaw ??
-        source.reviewModel.yaw ??
-        source.rotation,
+        reviewModel.yaw ??
+        0,
     });
     imported.group.position.set(
       placement.position[0],
@@ -1723,29 +1529,30 @@ function mountPlacements(
         colliders,
         placement.position[0],
         placement.position[2],
-        placement.collider.radius,
+        placement.collider.radius!,
       );
     } else if (placement.collider?.kind === 'box') {
       pushBoxCollider(
         colliders,
         placement.position[0],
         placement.position[2],
-        placement.collider.halfX,
-        placement.collider.halfZ,
+        placement.collider.halfX!,
+        placement.collider.halfZ!,
         placement.collider.rotation ?? placement.rotation,
       );
     }
 
     if (placement.regionId) {
+      const accentColor = getLiveAssetAccentColor(placement.sourceId);
       const effect =
         placement.effect === 'smoke'
-          ? createSmokeEffect(source.accent)
+          ? createSmokeEffect(accentColor)
           : placement.effect === 'bubbles'
-            ? createBubbleEffect(source.accent)
+            ? createBubbleEffect(accentColor)
             : placement.effect === 'sparkles'
-              ? createSparkleEffect(source.accent)
+              ? createSparkleEffect(accentColor)
               : placement.effect === 'bonfire'
-                ? createBonfireEffect(source.accent)
+                ? createBonfireEffect(accentColor)
               : undefined;
       if (effect) {
         imported.group.add(effect.group);
@@ -1753,7 +1560,7 @@ function mountPlacements(
       stageBindings.push({
         regionId: placement.regionId,
         group: imported.group,
-        accentColor: source.accent,
+        accentColor,
         ratio: 0,
         effect,
         effectThreshold:
@@ -1773,44 +1580,42 @@ function mountPlacements(
 function mountPathTrail(
   scene: Scene,
   importedDisplays: ImportedReviewFigure[],
-  points: Array<[number, number]>,
-  theme: ReturnType<typeof createImportedTheme>,
+  routes: RouteDecoratorSpec[],
 ): void {
-  if (points.length < 2) {
-    return;
-  }
+  for (const route of routes) {
+    if (route.points.length < 2) {
+      continue;
+    }
 
-  for (let index = 0; index < points.length - 1; index += 1) {
-    const start = points[index];
-    const end = points[index + 1];
-    const deltaX = end[0] - start[0];
-    const deltaZ = end[1] - start[1];
-    const length = Math.hypot(deltaX, deltaZ);
-    const steps = Math.max(2, Math.round(length / 1.7));
-    const angle = Math.atan2(deltaX, deltaZ);
+    const theme = PATH_THEME_BY_KEY[route.themeKey as keyof typeof PATH_THEME_BY_KEY];
 
-    for (let step = 0; step <= steps; step += 1) {
-      const t = step / steps;
-      const x = start[0] + deltaX * t;
-      const z = start[1] + deltaZ * t;
-      const useLong = step % 3 === 1;
-      const sourceId = useLong
-        ? 'review-scenery-cobblestone-path-long'
-        : 'review-scenery-cobblestone-path';
-      const source = SCENERY_BY_ID.get(sourceId);
-      if (!source) {
-        continue;
+    for (let index = 0; index < route.points.length - 1; index += 1) {
+      const start = route.points[index];
+      const end = route.points[index + 1];
+      const deltaX = end[0] - start[0];
+      const deltaZ = end[1] - start[1];
+      const length = Math.hypot(deltaX, deltaZ);
+      const steps = Math.max(2, Math.round(length / 1.7));
+      const angle = Math.atan2(deltaX, deltaZ);
+
+      for (let step = 0; step <= steps; step += 1) {
+        const t = step / steps;
+        const x = start[0] + deltaX * t;
+        const z = start[1] + deltaZ * t;
+        const useLong = step % 3 === 1;
+        const assetId = useLong
+          ? 'review-scenery-cobblestone-path-long'
+          : route.assetId;
+        const imported = createImportedReviewFigure({
+          ...getLiveAssetModelSpec(assetId, { theme }),
+          bobAmplitude: 0,
+          bobSpeed: 0,
+          yaw: angle + (step % 2 === 0 ? 0.04 : -0.03),
+        });
+        imported.group.position.set(x, -0.02, z);
+        scene.add(imported.group);
+        importedDisplays.push(imported);
       }
-      const imported = createImportedReviewFigure({
-        ...source.reviewModel,
-        theme,
-        bobAmplitude: 0,
-        bobSpeed: 0,
-        yaw: angle + (step % 2 === 0 ? 0.04 : -0.03),
-      });
-      imported.group.position.set(x, -0.02, z);
-      scene.add(imported.group);
-      importedDisplays.push(imported);
     }
   }
 }

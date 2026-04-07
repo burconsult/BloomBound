@@ -18,7 +18,10 @@ Bloombound is a restoration adventure where every helpful action makes the valle
 - Small dependency surface
 - No blocking title screen or loader
 - No heavy art downloads in the live valley baseline
-- Procedural-first runtime art built from shared recipe modules
-- Imported 3D assets are staged in the Review Garden first and only promoted later if they pass style, scale, and load-budget review
+- Curated hybrid runtime art:
+  - imported assets are allowed only through the canonical catalog
+  - procedural systems remain the default for water, VFX, portals, task props, and fallback visuals
+- Imported 3D assets are staged in the Review Garden first and only promoted later if they pass style, scale, load-budget, and governance review
+- Non-critical imported scenery mounts by active region instead of bloating the initial boot path
 - Small reference-only design docs for style locking
 - Single-player first, with portal behavior already integrated

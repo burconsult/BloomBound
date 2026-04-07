@@ -142,6 +142,7 @@ export class Game {
     this.syncHud();
     this.syncRendererMood();
     this.syncAudioWorldState();
+    this.sceneRuntime.setActiveRegion?.(this.activeRegionId);
     this.hud.setPortalMessage(
       this.worldMode === 'review'
         ? 'Review Garden: greet imported cast candidates, inspect the scenery lane, and compare them against the procedural baseline.'
@@ -428,6 +429,7 @@ export class Game {
     }
 
     this.activeRegionId = nextRegionId;
+    this.sceneRuntime.setActiveRegion?.(nextRegionId);
     this.audio.applyStage(this.world.getRegionStage(nextRegionId));
     this.syncAudioWorldState();
     this.syncHud();

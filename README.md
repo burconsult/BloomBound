@@ -18,8 +18,10 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 - Wider valley routes, terrain relief, and guide beacons linking Heart Grove to the four outer regions
 - Renderer-level postprocessing for bloom, contrast, saturation, and vignette tuning
 - `@pmndrs/vanilla` atmosphere helpers for volumetric cloud layers, portal sparkles, and portal-surface vistas
-- Procedural-first art pipeline with typed recipes for characters, animals, props, landmarks, flora, and barriers, plus a bundled CC0 GLB pilot for the player avatar with procedural fallback
-- Review Garden import lane with curated Quaternius character and scenery candidates for side-by-side evaluation before any broader rollout
+- Curated hybrid art pipeline: imported assets are catalog-governed, while water, VFX, portals, task props, and fallback visuals remain procedural
+- Canonical imported asset catalog plus region decorator specs for promotion status, collider rules, animation profiles, and live/review boundaries
+- Boot-layer + region-decorator layering so Heart Grove mounts immediately and non-critical imported scenery is mounted by active region
+- Review Garden intake lane with curated Quaternius / RTS / Poly Pizza candidates for side-by-side evaluation before promotion
 - Four compact playable regions:
   - Sunken Garden
   - Cinder Meadow
@@ -77,9 +79,9 @@ src/
 ## Architecture
 
 - `src/core`: boot, loop timing, input, settings, and event wiring
-- `src/assets`: typed procedural recipes and reusable builders for characters, animals, props, landmarks, scenery, and barriers
+- `src/assets`: procedural builders plus the canonical imported asset catalog and imported-figure theming/normalization path
 - `src/content/layout`: authored world layout specs, travel routes, relief mounds, landmarks, and Bloom Charm placement
-- `src/render`: WebGL renderer, scene assembly, lighting, bloom reaction VFX, and per-region builders under `src/render/regions`
+- `src/render`: WebGL renderer, scene assembly, lighting, bloom reaction VFX, review-garden intake content, and region decorator builders under `src/render/regions`
 - `src/player`: avatar, movement controller, follow camera, and interaction sensor
 - `src/world`: saved progression, vitality thresholds, portal URL logic, and region controllers
 - `src/entities`: NPCs, animals, collectibles, and shared interactable contracts
@@ -109,6 +111,7 @@ Open the local Vite URL printed in the terminal.
 For a production build:
 
 ```bash
+npm run audit:imports
 npm run build
 npm run preview
 ```
@@ -149,6 +152,8 @@ Procedural art rules and reference targets are tracked in [docs/procedural-style
 Imported model attribution is tracked in [docs/credits.md](/Users/john/Developer/Bloombound/docs/credits.md).
 
 The full import and review workflow for Poly Pizza / Quaternius candidates is documented in [docs/imported-asset-pipeline.md](/Users/john/Developer/Bloombound/docs/imported-asset-pipeline.md).
+
+The active scaling and governance policy is documented in [docs/scalable-development-strategy.md](/Users/john/Developer/Bloombound/docs/scalable-development-strategy.md).
 
 ## Portal Notes
 

@@ -11,6 +11,7 @@ import {
   REVIEW_FOX_ROLES,
   createImportedTheme,
 } from './ImportedCharacterThemes';
+import { getImportedAssetModelSpec } from './ImportedAssetCatalog';
 import { createImportedReviewFigure } from './ImportedReviewFigure';
 import { FOX_RECIPE } from './AnimalRecipes';
 import { applyShadowPolicy } from './PrefabFactory';
@@ -24,8 +25,9 @@ export interface AnimalVisualRig {
 export function createFoxVisual(accent = '#ffc57b'): AnimalVisualRig {
   const fallback = createProceduralFoxFallback(accent);
   const imported = createImportedReviewFigure({
-    url: '/models/review-fox-quaternius.glb',
-    targetHeight: 0.84,
+    ...getImportedAssetModelSpec('review-animal-fox', {
+      targetHeight: 0.84,
+    }),
     yaw: 0,
     bobAmplitude: 0,
     bobSpeed: 0,

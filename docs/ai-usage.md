@@ -132,3 +132,26 @@
 - Chose the lighter Quaternius mushroom over the heavier earlier candidate because the size-to-value ratio is dramatically better
 - Kept broad water procedural and used the imported fountain only as a small landmark benchmark
 - Treated the Oak Tree as a landmark-only candidate because its integrated base makes it a poor forest tile unless edited externally
+
+## 2026-04-07
+
+- Tooling: Codex in the local workspace
+- Direction change:
+  - adopted a curated hybrid asset policy as the official scaling strategy
+  - formalized asset governance, region decorator layering, and review-to-live promotion rules
+
+### Scope Completed
+
+- Added a canonical imported asset catalog with promotion status, family, collider, animation, source, and live-allow metadata
+- Added formal decorator interfaces for biome kits, region decorators, and repair-state visuals
+- Refactored the playable valley imported layer to mount Heart Grove at boot and lazy-mount the other regions on first activation
+- Removed raw `/models/*` references from live/runtime and Review Garden data paths so the catalog is now the single runtime source of truth
+- Rewired the player avatar and imported fox path to resolve through the catalog
+- Brought the docs back into alignment with the runtime strategy and added a dedicated scalable-development strategy document
+
+### Manual Judgement / Non-Generated Decisions
+
+- Chose the curated hybrid direction over both fully procedural and import-everything extremes because it best preserves the jam constraints while still allowing targeted art upgrades
+- Kept water, portals, bloom effects, task anchors, and fallback visuals procedural because those systems benefit more from code control than imported meshes
+- Constrained `Plant Big` and the imported RTS windmill to non-live status because they still fail the current fidelity/behavior bar for the playable valley
+- Kept fox plus Cloudmill birds as the baseline live fauna targets, while leaving deer/stag/wolf as optional ambience tier only
