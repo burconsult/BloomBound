@@ -1,6 +1,7 @@
 import {
   Color,
   DoubleSide,
+  FrontSide,
   Group,
   Mesh,
   MeshStandardMaterial,
@@ -118,6 +119,8 @@ export function styleImportedMaterials(
       }
 
       const isCutoutFoliage = needsAlphaCutout || isFoliageLike;
+      next.side = FrontSide;
+      next.shadowSide = FrontSide;
 
       if (options.stripTextures) {
         next.map = null;
@@ -138,6 +141,7 @@ export function styleImportedMaterials(
         next.alphaTest = needsAlphaCutout ? Math.max(next.alphaTest, 0.48) : 0;
         next.transparent = false;
         next.side = DoubleSide;
+        next.shadowSide = FrontSide;
         next.roughness = Math.max(next.roughness, 0.9);
         next.metalness = 0;
         next.envMapIntensity = 0;
@@ -148,7 +152,8 @@ export function styleImportedMaterials(
       if (options.stripTextures) {
         next.transparent = false;
         next.alphaTest = 0;
-        next.side = DoubleSide;
+        next.side = isCutoutFoliage ? DoubleSide : FrontSide;
+        next.shadowSide = FrontSide;
         next.envMapIntensity = 0;
       }
 

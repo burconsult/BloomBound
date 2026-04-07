@@ -2334,12 +2334,12 @@ const REVIEW_LIGHT_LEVELS = [
     background: '#ceb98e',
     fog: '#b39a77',
     sky: '#e9d0ad',
-    ground: '#646845',
-    skyIntensity: 0.82,
+    ground: '#575a3b',
+    skyIntensity: 0.66,
     sunColor: '#f6cf92',
-    sunIntensity: 1.18,
+    sunIntensity: 1.34,
     glow: 0.96,
-    exposure: 0.96,
+    exposure: 0.94,
   },
 ] as const;
 
@@ -2364,9 +2364,9 @@ function applyReviewLightLevel(
   lighting.sun.intensity = level.sunIntensity;
   lighting.sun.shadow.radius = levelIndex === 0 ? 4.5 : levelIndex === 1 ? 3.8 : 3;
   lighting.sun.shadow.bias =
-    levelIndex === 0 ? -0.00008 : levelIndex === 1 ? -0.00012 : levelIndex === 2 ? -0.00018 : -0.00014;
+    levelIndex === 0 ? -0.00008 : levelIndex === 1 ? -0.00012 : levelIndex === 2 ? -0.00018 : -0.00016;
   lighting.sun.shadow.normalBias =
-    levelIndex === 0 ? 0.01 : levelIndex === 1 ? 0.012 : levelIndex === 2 ? 0.018 : 0.014;
+    levelIndex === 0 ? 0.01 : levelIndex === 1 ? 0.012 : levelIndex === 2 ? 0.018 : 0.022;
   lighting.heartGlow.intensity = level.glow;
   scene.userData.toneMappingExposure = level.exposure;
 }
