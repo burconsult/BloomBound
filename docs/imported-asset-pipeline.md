@@ -217,12 +217,23 @@ Current constrained examples:
 Run this before promoting new imported assets into the playable valley:
 
 ```bash
+npm run audit:full
+```
+
+This covers:
+
+- live valley placements only reference `approved` or `live` catalog entries with `liveAllowed: true`
+- generated imported-model payload audit and sizing report refresh
+- TypeScript + production build validation
+
+If you only want the lightweight governance check, run:
+
+```bash
 npm run audit:imports
 ```
 
-The script verifies two things:
+That script verifies two things:
 
-- live valley placements only reference `approved` or `live` catalog entries with `liveAllowed: true`
 - raw `/models/*` paths do not appear outside the catalog
 
 ## Character Theming Rules
@@ -446,7 +457,7 @@ Based on the current playable valley, the best replacement order is:
 After adding or changing imported review assets, always run:
 
 ```bash
-npm run build
+npm run audit:full
 ```
 
 Then manually review:

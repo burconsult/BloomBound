@@ -111,8 +111,7 @@ Open the local Vite URL printed in the terminal.
 For a production build:
 
 ```bash
-npm run audit:imports
-npm run build
+npm run audit:full
 npm run preview
 ```
 
@@ -122,7 +121,7 @@ For the cleanest review pass:
 
 ```bash
 npm install
-npm run build
+npm run audit:full
 npm run review
 ```
 
@@ -155,6 +154,8 @@ The full import and review workflow for Poly Pizza / Quaternius candidates is do
 
 The active scaling and governance policy is documented in [docs/scalable-development-strategy.md](/Users/john/Developer/Bloombound/docs/scalable-development-strategy.md).
 
+The generated import payload report is in [docs/imported-asset-audit.md](/Users/john/Developer/Bloombound/docs/imported-asset-audit.md). Regenerate it with `npm run audit:models` or as part of `npm run audit:full`.
+
 ## Portal Notes
 
 - The runtime defaults `VITE_JAM_PORTAL_URL` to `https://jam.pieter.com/portal/2026`, following the local Bloombound planning docs.
@@ -172,6 +173,6 @@ VITE_JAM_PORTAL_URL="https://your-confirmed-portal-url" npm run dev
 
 ## Known Verification Constraint
 
-- `npm run build` passes cleanly.
+- `npm run audit:full` passes cleanly.
 - The expanded valley build is ready for desktop human review.
 - Headless Chrome in this sandbox still cannot initialize WebGL, so automated screenshot smoke tests fail at renderer creation even though the bundle builds correctly. A normal desktop browser should be used for visual verification.

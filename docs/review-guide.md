@@ -5,7 +5,7 @@
 ```bash
 cd /Users/john/Developer/Bloombound
 npm install
-npm run build
+npm run audit:full
 npm run review
 ```
 

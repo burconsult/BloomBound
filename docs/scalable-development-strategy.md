@@ -56,5 +56,19 @@ The asset/decorator governance layer is formalized through:
 3. Normalize and theme them through the shared imported-figure path.
 4. Classify them in the catalog as `review`, `approved`, `needs_edit`, or `rejected`.
 5. Promote only approved/live assets into a biome kit.
-6. Run build plus manual browser review.
+6. Run `npm run audit:full`, then do manual browser review.
 7. Push only if startup still feels instant and the region remains readable.
+
+## Verification Baseline
+
+Use this command as the default consolidation sweep before pushing:
+
+```bash
+npm run audit:full
+```
+
+That covers:
+
+- live imported-asset governance
+- generated imported-model payload audit
+- TypeScript + production build validation

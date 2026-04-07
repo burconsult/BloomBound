@@ -8,6 +8,7 @@
     "build": "tsc && vite build",
     "audit:imports": "node scripts/check-imported-governance.mjs",
     "audit:models": "node scripts/generate-imported-asset-audit.mjs",
+    "audit:full": "npm run audit:imports && npm run audit:models && npm run build",
     "preview": "vite preview",
     "review": "vite preview --host 0.0.0.0 --port 4174"
   },
