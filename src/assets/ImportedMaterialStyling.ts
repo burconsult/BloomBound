@@ -1,4 +1,11 @@
-import { DoubleSide, Group, Mesh, MeshStandardMaterial, SkinnedMesh } from 'three';
+import {
+  Color,
+  DoubleSide,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  SkinnedMesh,
+} from 'three';
 import type {
   ImportedCharacterTheme,
   ImportedMaterialRole,
@@ -44,7 +51,9 @@ export function styleImportedMaterials(
         (!!next.alphaMap && next.alphaTest > 0);
 
       if (theme) {
-        next.color.set(theme.palette[role]);
+        const themedColor = getSanitizedImportedColor(theme.palette[role], role);
+        const luminance = getImportedColorLuminance(themedColor);
+        next.color.copy(themedColor);
         next.roughness =
           role === 'metal' || role === 'accent'
             ? 0.34
@@ -53,15 +62,22 @@ export function styleImportedMaterials(
               : 0.74;
         next.metalness =
           role === 'metal' ? 0.22 : role === 'accent' ? 0.08 : 0.02;
+        if (luminance < 0.16) {
+          next.roughness = Math.max(next.roughness, 0.94);
+          next.metalness = 0;
+        } else if (luminance > 0.84) {
+          next.roughness = Math.max(next.roughness, 0.9);
+          next.metalness = Math.min(next.metalness, 0.01);
+        }
         next.flatShading = true;
         if (options.allowGlow === false) {
           next.emissive.set('#000000');
           next.emissiveIntensity = 0;
         } else if (role === 'accent' || role === 'trim') {
-          next.emissive.set(theme.palette.accent);
+          next.emissive.copy(getSanitizedImportedColor(theme.palette.accent, 'accent'));
           next.emissiveIntensity = role === 'accent' ? 0.16 : 0.08;
         } else {
-          next.emissive.set(theme.palette[role]);
+          next.emissive.copy(themedColor);
           next.emissiveIntensity = 0;
         }
 
@@ -142,4 +158,34 @@ export function styleImportedMaterials(
 
     child.material = Array.isArray(child.material) ? styled : styled[0];
   });
+}
+
+function getSanitizedImportedColor(
+  value: string,
+  role: ImportedMaterialRole,
+): Color {
+  const color = new Color(value);
+  const hsl = { h: 0, s: 0, l: 0 };
+  color.getHSL(hsl);
+
+  if (role === 'trim') {
+    hsl.l = Math.min(hsl.l, 0.82);
+  } else if (role === 'skin') {
+    hsl.l = Math.min(Math.max(hsl.l, 0.5), 0.82);
+  } else {
+    hsl.l = Math.min(hsl.l, 0.78);
+  }
+
+  if (role === 'primary' || role === 'secondary' || role === 'hair' || role === 'boots' || role === 'eyes') {
+    hsl.l = Math.max(hsl.l, 0.16);
+  } else {
+    hsl.l = Math.max(hsl.l, 0.2);
+  }
+
+  color.setHSL(hsl.h, hsl.s, hsl.l);
+  return color;
+}
+
+function getImportedColorLuminance(color: Color): number {
+  return color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722;
 }
