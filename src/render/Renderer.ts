@@ -75,6 +75,10 @@ export class Renderer {
   }
 
   render(scene: Scene, delta: number): void {
+    this.renderer.toneMappingExposure =
+      typeof scene.userData.toneMappingExposure === 'number'
+        ? scene.userData.toneMappingExposure
+        : 1;
     this.post.attachScene(scene);
     this.portalVista?.render(delta);
     this.post.render(delta);

@@ -2008,25 +2008,27 @@ function mountPlayableLightDimmer(
 const REVIEW_LIGHT_LEVELS = [
   {
     label: 'Twilight review preset',
-    background: '#43536d',
-    fog: '#394553',
-    sky: '#7f9db0',
-    ground: '#30392a',
-    skyIntensity: 0.42,
-    sunColor: '#b7b2a6',
-    sunIntensity: 0.34,
-    glow: 0.6,
+    background: '#364150',
+    fog: '#2f3844',
+    sky: '#5f7283',
+    ground: '#262d22',
+    skyIntensity: 0.18,
+    sunColor: '#9fa2a8',
+    sunIntensity: 0.22,
+    glow: 0.52,
+    exposure: 0.82,
   },
   {
     label: 'Overcast review preset',
-    background: '#64768d',
-    fog: '#5d6d7b',
-    sky: '#a8c0cf',
-    ground: '#44543d',
-    skyIntensity: 0.78,
-    sunColor: '#d8cfb8',
-    sunIntensity: 0.82,
-    glow: 0.9,
+    background: '#5d6d7d',
+    fog: '#53606b',
+    sky: '#8ea4b3',
+    ground: '#3d4a37',
+    skyIntensity: 0.42,
+    sunColor: '#c9c3b6',
+    sunIntensity: 0.56,
+    glow: 0.76,
+    exposure: 0.9,
   },
   {
     label: 'Sunny review preset',
@@ -2038,17 +2040,19 @@ const REVIEW_LIGHT_LEVELS = [
     sunColor: '#fff3cf',
     sunIntensity: 2.18,
     glow: 1.2,
+    exposure: 1,
   },
   {
     label: 'Golden review preset',
-    background: '#d7c8a5',
-    fog: '#c1a98a',
-    sky: '#f4ddbf',
-    ground: '#6e6f4c',
-    skyIntensity: 1.24,
-    sunColor: '#ffd698',
-    sunIntensity: 1.7,
-    glow: 1.05,
+    background: '#ceb98e',
+    fog: '#b39a77',
+    sky: '#e9d0ad',
+    ground: '#646845',
+    skyIntensity: 0.82,
+    sunColor: '#f6cf92',
+    sunIntensity: 1.18,
+    glow: 0.96,
+    exposure: 0.96,
   },
 ] as const;
 
@@ -2073,6 +2077,7 @@ function applyReviewLightLevel(
   lighting.sun.intensity = level.sunIntensity;
   lighting.sun.shadow.radius = levelIndex === 0 ? 4.5 : levelIndex === 1 ? 3.8 : 3;
   lighting.heartGlow.intensity = level.glow;
+  scene.userData.toneMappingExposure = level.exposure;
 }
 
 function pushReviewSceneryCollider(
