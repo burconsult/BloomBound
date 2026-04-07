@@ -8,9 +8,14 @@ Current live state after the latest sweep:
 
 - main routes already use governed imported cobblestone overlays
 - Heart Grove, Sunken Garden, Cinder Meadow, Mosslight Hollow, and Cloudmill Ridge all use approved imported rock/tree/structure sets through the region decorator layer
+- Heart Grove now also uses imported inner footpaths, flower beds, and small rock accents around the festival pocket instead of relying only on procedural breakup
 - Sunken Garden now uses a procedural water moat plus an imported bridge, imported Iris gate arch, and imported flower clusters for the lotus task
+- Sunken Garden also uses imported inner path segments, flower beds, and bank-rock accents around the central island and farm pocket
 - Cloudmill Ridge now uses imported hummingbird/crow figures for the bird-guiding payoff
+- Cloudmill Ridge now also uses imported path pieces, flower clusters, and timber accents around the hut, lookout, and working pocket
 - Cinder Meadow now uses dead-tree to live-tree healing swaps instead of only static live trees
+- Cinder Meadow now also uses imported camp timber and wall pieces around the cage and burrow approach
+- Mosslight Hollow now uses imported mushroom pockets, flower accents, short path segments, and log dressing around the shrine loop
 
 Current governance rule:
 
@@ -24,6 +29,7 @@ Current governance rule:
 3. Fox and bird fauna
 4. Small structures and fountains
 5. Accent flora only after the heavier landmarks prove worth it
+6. Timber, walls, and camp dressing once the route/rock/tree baseline is stable
 
 ## Mapping
 
@@ -44,6 +50,7 @@ Current governance rule:
 - Promotion rule:
   - Keep the spline/path logic procedural.
   - Layer the imported cobblestone tiles on top of key route stretches only.
+  - Use the smaller `path-straight` kit inside regions for readable footpaths between live landmarks.
 
 ### Rocks
 
@@ -66,6 +73,7 @@ Current governance rule:
 - Promotion rule:
   - Replace repeated rock clusters first.
   - Keep a mix of neutral and warm rock families for biome variation.
+  - Use the small Quaternius `rock-user` piece as a local accent, not as the main rock family.
 
 ### Trees
 
@@ -201,6 +209,21 @@ Current governance rule:
   - Texture-strip and recolor them before judging them.
   - `Plant Big` is for selective pockets only, not broad filler.
   - Imported flowers are now approved for live use and should be preferred over bespoke flower bursts when a simple blossom cluster is enough.
+  - Imported mushrooms are now approved for live use and should be concentrated in Mosslight Hollow rather than spread valley-wide.
+
+### Timber And Camp Dressing
+
+- Current live implementation:
+  - Camp and boundary timber is still mostly bespoke in:
+    - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L1208)
+    - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L2288)
+    - [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts#L3168)
+- Best imported matches:
+  - [Wood Log](https://poly.pizza/m/5tGpwXwn4D)
+  - [Wooden Wall](https://poly.pizza/m/y7lQe3p6xk)
+- Promotion rule:
+  - Use timber pieces to dress camps, burrows, rope-route stations, and shrine edges.
+  - Do not use them as the main route blocker system unless the collider fit is intentional.
 
 ### Healing Swaps
 

@@ -91,6 +91,8 @@ const SUNKEN_PATH_THEME = createSceneryTheme('#9c8d7f', '#c6b9a6', '#9de4db', '#
 const CINDER_PATH_THEME = createSceneryTheme('#a28268', '#c7aa86', '#f1c080', '#f8ead6');
 const MOSS_PATH_THEME = createSceneryTheme('#8f8977', '#b9b49f', '#b9efb5', '#eef7e7');
 const CLOUD_PATH_THEME = createSceneryTheme('#91919a', '#c1c7d2', '#bddcff', '#eef4fb');
+const MOSS_MUSHROOM_THEME = createSceneryTheme('#8d7acb', '#dbcce8', '#bdf2e7', '#fff4ff');
+const MOSS_MUSHROOM_ALT_THEME = createSceneryTheme('#7a9a72', '#d7bfd6', '#f3d59f', '#fff8ef');
 
 const PATH_THEME_BY_KEY = {
   heart: HEART_PATH_THEME,
@@ -111,6 +113,9 @@ const BIOME_KITS: Record<string, BiomeKit> = {
       'review-scenery-storage-shed-rts',
       'review-scenery-wheelbarrow',
       'review-scenery-fountain-isa',
+      'review-scenery-flowers-creative',
+      'review-scenery-path-straight-user',
+      'review-scenery-rock-user',
       'review-scenery-oak-tree',
       'review-scenery-arch-user',
       'review-scenery-well-user',
@@ -137,7 +142,9 @@ const BIOME_KITS: Record<string, BiomeKit> = {
       'review-scenery-wheelbarrow',
       'review-scenery-well-user',
       'review-scenery-small-bridge-user',
+      'review-scenery-path-straight-user',
       'review-scenery-flowers-creative',
+      'review-scenery-rock-user',
       'review-scenery-birch-tree-user',
       'review-scenery-flag-user',
       'review-scenery-tree-cluster-rts',
@@ -158,6 +165,10 @@ const BIOME_KITS: Record<string, BiomeKit> = {
       'review-scenery-rocks-rts',
       'review-scenery-gold-rocks-rts',
       'review-scenery-rock-rts',
+      'review-scenery-path-straight-user',
+      'review-scenery-flowers-creative',
+      'review-scenery-wood-log-user',
+      'review-scenery-wooden-wall-user',
       'review-scenery-wheelbarrow',
       'review-scenery-bonfire-user',
       'review-scenery-cart-user',
@@ -176,6 +187,9 @@ const BIOME_KITS: Record<string, BiomeKit> = {
       'review-scenery-pine-trees',
       'review-scenery-rocks-rts',
       'review-scenery-rock-rts',
+      'review-scenery-mushroom-quaternius',
+      'review-scenery-flowers-creative',
+      'review-scenery-path-straight-user',
       'review-scenery-arch-user',
       'review-scenery-birch-tree-user',
     ],
@@ -199,6 +213,9 @@ const BIOME_KITS: Record<string, BiomeKit> = {
       'review-scenery-rock-rts',
       'review-scenery-rocks-rts',
       'review-scenery-gold-rocks-rts',
+      'review-scenery-path-straight-user',
+      'review-scenery-flowers-creative',
+      'review-scenery-wood-log-user',
       'review-animal-hummingbird',
       'review-animal-hummingbird-rose',
       'review-animal-hummingbird-gold',
@@ -625,6 +642,36 @@ function mountHeartGroveImports(
       modelOverride: { theme: HEART_STRUCTURE_THEME },
     },
     {
+      sourceId: 'review-scenery-path-straight-user',
+      position: [-8.6, 0.008, -2.3],
+      rotation: 0.14,
+      modelOverride: { theme: HEART_PATH_THEME, targetHeight: 0.14 },
+    },
+    {
+      sourceId: 'review-scenery-path-straight-user',
+      position: [-5.4, 0.008, -1.0],
+      rotation: 0.18,
+      modelOverride: { theme: HEART_PATH_THEME, targetHeight: 0.14 },
+    },
+    {
+      sourceId: 'review-scenery-path-straight-user',
+      position: [0.1, 0.008, -6.4],
+      rotation: 0.02,
+      modelOverride: { theme: HEART_PATH_THEME, targetHeight: 0.15 },
+    },
+    {
+      sourceId: 'review-scenery-path-straight-user',
+      position: [8.5, 0.008, -0.6],
+      rotation: -0.08,
+      modelOverride: { theme: HEART_PATH_THEME, targetHeight: 0.14 },
+    },
+    {
+      sourceId: 'review-scenery-path-straight-user',
+      position: [10.7, 0.008, 1.2],
+      rotation: 0.32,
+      modelOverride: { theme: HEART_PATH_THEME, targetHeight: 0.14 },
+    },
+    {
       sourceId: 'review-scenery-fountain-isa',
       position: [0.2, 0.02, -9.3],
       rotation: 0.04,
@@ -668,6 +715,36 @@ function mountHeartGroveImports(
       effect: 'bonfire',
       effectThreshold: 0,
       modelOverride: { theme: HEART_CAMP_THEME, targetHeight: 0.54 },
+    },
+    {
+      sourceId: 'review-scenery-flowers-creative',
+      position: [-4.6, 0.02, -8.9],
+      rotation: 0.08,
+      modelOverride: { theme: HEART_TREE_THEME, targetHeight: 0.72 },
+    },
+    {
+      sourceId: 'review-scenery-flowers-creative',
+      position: [4.9, 0.02, -8.7],
+      rotation: -0.1,
+      modelOverride: { theme: HEART_TREE_THEME, targetHeight: 0.74 },
+    },
+    {
+      sourceId: 'review-scenery-flowers-creative',
+      position: [-12.1, 0.02, 4.9],
+      rotation: 0.22,
+      modelOverride: { theme: HEART_TREE_THEME, targetHeight: 0.68 },
+    },
+    {
+      sourceId: 'review-scenery-flowers-creative',
+      position: [12.5, 0.02, 6.8],
+      rotation: -0.22,
+      modelOverride: { theme: HEART_TREE_THEME, targetHeight: 0.7 },
+    },
+    {
+      sourceId: 'review-scenery-flowers-creative',
+      position: [3.8, 0.02, 10.3],
+      rotation: 0.1,
+      modelOverride: { theme: HEART_TREE_THEME, targetHeight: 0.66 },
     },
     {
       sourceId: 'review-scenery-cart-user',
@@ -746,6 +823,24 @@ function mountHeartGroveImports(
       rotation: -0.16,
       modelOverride: { theme: HEART_ROCK_THEME, targetHeight: 1.1 },
     },
+    {
+      sourceId: 'review-scenery-rock-user',
+      position: [-14.2, 0.02, 6.2],
+      rotation: 0.12,
+      modelOverride: { theme: HEART_ROCK_THEME, targetHeight: 0.92 },
+    },
+    {
+      sourceId: 'review-scenery-rock-user',
+      position: [13.6, 0.02, 6.4],
+      rotation: -0.18,
+      modelOverride: { theme: HEART_ROCK_THEME, targetHeight: 0.9 },
+    },
+    {
+      sourceId: 'review-scenery-rock-user',
+      position: [-10.8, 0.02, 10.1],
+      rotation: 0.22,
+      modelOverride: { theme: HEART_ROCK_THEME, targetHeight: 0.88 },
+    },
   ];
 
   mountPlacements(scene, colliders, importedDisplays, stageBindings, placements);
@@ -790,6 +885,36 @@ function mountSunkenGardenImports(
       position: [31.6, 0.02, -12.8],
       rotation: 0.22,
       modelOverride: { theme: SUNKEN_STRUCTURE_THEME },
+    },
+    {
+      sourceId: 'review-scenery-path-straight-user',
+      position: [14.4, 0.008, -11.3],
+      rotation: -0.58,
+      modelOverride: { theme: SUNKEN_PATH_THEME, targetHeight: 0.13 },
+    },
+    {
+      sourceId: 'review-scenery-path-straight-user',
+      position: [18.3, 0.008, -13.4],
+      rotation: -0.38,
+      modelOverride: { theme: SUNKEN_PATH_THEME, targetHeight: 0.13 },
+    },
+    {
+      sourceId: 'review-scenery-path-straight-user',
+      position: [26.1, 0.008, -13.8],
+      rotation: 0.12,
+      modelOverride: { theme: SUNKEN_PATH_THEME, targetHeight: 0.13 },
+    },
+    {
+      sourceId: 'review-scenery-path-straight-user',
+      position: [30.2, 0.008, -14.6],
+      rotation: -0.08,
+      modelOverride: { theme: SUNKEN_PATH_THEME, targetHeight: 0.13 },
+    },
+    {
+      sourceId: 'review-scenery-path-straight-user',
+      position: [27.8, 0.008, -18.2],
+      rotation: 0.86,
+      modelOverride: { theme: SUNKEN_PATH_THEME, targetHeight: 0.13 },
     },
     {
       sourceId: 'review-scenery-well-user',
@@ -849,6 +974,48 @@ function mountSunkenGardenImports(
       rotation: 0.12,
       modelOverride: { theme: SUNKEN_ROCK_THEME, targetHeight: 1.18 },
     },
+    {
+      sourceId: 'review-scenery-flowers-creative',
+      position: [27.0, 0.02, -13.4],
+      rotation: -0.08,
+      modelOverride: { theme: SUNKEN_TREE_THEME, targetHeight: 0.72 },
+    },
+    {
+      sourceId: 'review-scenery-flowers-creative',
+      position: [30.7, 0.02, -17.7],
+      rotation: 0.2,
+      modelOverride: { theme: SUNKEN_TREE_THEME, targetHeight: 0.74 },
+    },
+    {
+      sourceId: 'review-scenery-flowers-creative',
+      position: [23.1, 0.02, -16.9],
+      rotation: -0.18,
+      modelOverride: { theme: SUNKEN_TREE_THEME, targetHeight: 0.68 },
+    },
+    {
+      sourceId: 'review-scenery-flowers-creative',
+      position: [34.4, 0.02, -13.1],
+      rotation: 0.14,
+      modelOverride: { theme: SUNKEN_TREE_THEME, targetHeight: 0.7 },
+    },
+    {
+      sourceId: 'review-scenery-rock-user',
+      position: [19.8, 0.02, -16.8],
+      rotation: 0.12,
+      modelOverride: { theme: SUNKEN_ROCK_THEME, targetHeight: 0.86 },
+    },
+    {
+      sourceId: 'review-scenery-rock-user',
+      position: [34.9, 0.02, -16.0],
+      rotation: -0.2,
+      modelOverride: { theme: SUNKEN_ROCK_THEME, targetHeight: 0.84 },
+    },
+    {
+      sourceId: 'review-scenery-rock-user',
+      position: [28.5, 0.02, -20.3],
+      rotation: 0.18,
+      modelOverride: { theme: SUNKEN_ROCK_THEME, targetHeight: 0.82 },
+    },
   ];
 
   mountPlacements(scene, colliders, importedDisplays, stageBindings, placements);
@@ -893,6 +1060,24 @@ function mountCinderMeadowImports(
       modelOverride: { theme: CINDER_STRUCTURE_THEME() },
     },
     {
+      sourceId: 'review-scenery-path-straight-user',
+      position: [-33.8, 0.008, -16.0],
+      rotation: -0.18,
+      modelOverride: { theme: CINDER_PATH_THEME, targetHeight: 0.14 },
+    },
+    {
+      sourceId: 'review-scenery-path-straight-user',
+      position: [-30.8, 0.008, -16.9],
+      rotation: -0.1,
+      modelOverride: { theme: CINDER_PATH_THEME, targetHeight: 0.14 },
+    },
+    {
+      sourceId: 'review-scenery-path-straight-user',
+      position: [-27.7, 0.008, -18.4],
+      rotation: 0.12,
+      modelOverride: { theme: CINDER_PATH_THEME, targetHeight: 0.14 },
+    },
+    {
       sourceId: 'review-scenery-bonfire-user',
       position: [-22.8, 0.02, -18.4],
       rotation: -0.08,
@@ -921,6 +1106,32 @@ function mountCinderMeadowImports(
       rotation: -0.02,
       collider: { kind: 'box', halfX: 1.18, halfZ: 0.16, rotation: -0.02 },
       modelOverride: { theme: CINDER_STRUCTURE_THEME(), targetHeight: 0.96 },
+    },
+    {
+      sourceId: 'review-scenery-wood-log-user',
+      position: [-30.4, 0.02, -18.6],
+      rotation: 0.16,
+      modelOverride: { theme: CINDER_STRUCTURE_THEME(), targetHeight: 0.84 },
+    },
+    {
+      sourceId: 'review-scenery-wood-log-user',
+      position: [-22.0, 0.02, -16.2],
+      rotation: -0.28,
+      modelOverride: { theme: CINDER_STRUCTURE_THEME(), targetHeight: 0.8 },
+    },
+    {
+      sourceId: 'review-scenery-wooden-wall-user',
+      position: [-33.3, 0.02, -14.4],
+      rotation: 0.08,
+      collider: { kind: 'box', halfX: 0.96, halfZ: 0.24, rotation: 0.08 },
+      modelOverride: { theme: CINDER_STRUCTURE_THEME(), targetHeight: 1.22 },
+    },
+    {
+      sourceId: 'review-scenery-wooden-wall-user',
+      position: [-29.2, 0.02, -13.7],
+      rotation: -0.06,
+      collider: { kind: 'box', halfX: 0.96, halfZ: 0.24, rotation: -0.06 },
+      modelOverride: { theme: CINDER_STRUCTURE_THEME(), targetHeight: 1.16 },
     },
   ];
 
@@ -1009,6 +1220,30 @@ function mountMosslightHollowImports(
       modelOverride: { theme: MOSS_ROCK_THEME, targetHeight: 1.22 },
     },
     {
+      sourceId: 'review-scenery-path-straight-user',
+      position: [-25.8, 0.008, 27.9],
+      rotation: 0.08,
+      modelOverride: { theme: MOSS_PATH_THEME, targetHeight: 0.13 },
+    },
+    {
+      sourceId: 'review-scenery-path-straight-user',
+      position: [-23.3, 0.008, 27.7],
+      rotation: 0.06,
+      modelOverride: { theme: MOSS_PATH_THEME, targetHeight: 0.13 },
+    },
+    {
+      sourceId: 'review-scenery-path-straight-user',
+      position: [-21.1, 0.008, 26.4],
+      rotation: -0.22,
+      modelOverride: { theme: MOSS_PATH_THEME, targetHeight: 0.13 },
+    },
+    {
+      sourceId: 'review-scenery-path-straight-user',
+      position: [-18.8, 0.008, 23.8],
+      rotation: -0.46,
+      modelOverride: { theme: MOSS_PATH_THEME, targetHeight: 0.13 },
+    },
+    {
       sourceId: 'review-scenery-arch-user',
       position: [-24.2, 0.02, 29.0],
       rotation: 0.08,
@@ -1020,6 +1255,54 @@ function mountMosslightHollowImports(
       rotation: -0.12,
       collider: { kind: 'circle', radius: 1.0 },
       modelOverride: { targetHeight: 3.18, theme: MOSS_TREE_THEME },
+    },
+    {
+      sourceId: 'review-scenery-mushroom-quaternius',
+      position: [-27.3, 0.02, 28.7],
+      rotation: 0.14,
+      modelOverride: { theme: MOSS_MUSHROOM_THEME, targetHeight: 0.58 },
+    },
+    {
+      sourceId: 'review-scenery-mushroom-quaternius',
+      position: [-23.4, 0.02, 24.5],
+      rotation: -0.18,
+      modelOverride: { theme: MOSS_MUSHROOM_ALT_THEME, targetHeight: 0.62 },
+    },
+    {
+      sourceId: 'review-scenery-mushroom-quaternius',
+      position: [-19.4, 0.02, 27.8],
+      rotation: 0.18,
+      modelOverride: { theme: MOSS_MUSHROOM_THEME, targetHeight: 0.56 },
+    },
+    {
+      sourceId: 'review-scenery-flowers-creative',
+      position: [-28.0, 0.02, 24.1],
+      rotation: 0.1,
+      modelOverride: { theme: MOSS_TREE_THEME, targetHeight: 0.66 },
+    },
+    {
+      sourceId: 'review-scenery-flowers-creative',
+      position: [-21.4, 0.02, 22.2],
+      rotation: -0.16,
+      modelOverride: { theme: MOSS_TREE_THEME, targetHeight: 0.68 },
+    },
+    {
+      sourceId: 'review-scenery-flowers-creative',
+      position: [-18.8, 0.02, 29.1],
+      rotation: 0.18,
+      modelOverride: { theme: MOSS_TREE_THEME, targetHeight: 0.64 },
+    },
+    {
+      sourceId: 'review-scenery-wood-log-user',
+      position: [-24.7, 0.02, 21.6],
+      rotation: 0.18,
+      modelOverride: { theme: MOSS_STRUCTURE_THEME, targetHeight: 0.84 },
+    },
+    {
+      sourceId: 'review-scenery-wood-log-user',
+      position: [-17.4, 0.02, 24.2],
+      rotation: -0.28,
+      modelOverride: { theme: MOSS_STRUCTURE_THEME, targetHeight: 0.8 },
     },
   ];
 
@@ -1065,6 +1348,30 @@ function mountCloudmillImports(
       position: [25.0, 0.02, 25.6],
       rotation: 0.26,
       modelOverride: { theme: CLOUDMILL_STRUCTURE_THEME },
+    },
+    {
+      sourceId: 'review-scenery-path-straight-user',
+      position: [27.0, 0.008, 24.8],
+      rotation: -0.22,
+      modelOverride: { theme: CLOUD_PATH_THEME, targetHeight: 0.14 },
+    },
+    {
+      sourceId: 'review-scenery-path-straight-user',
+      position: [29.4, 0.008, 22.4],
+      rotation: -0.28,
+      modelOverride: { theme: CLOUD_PATH_THEME, targetHeight: 0.14 },
+    },
+    {
+      sourceId: 'review-scenery-path-straight-user',
+      position: [26.2, 0.008, 20.6],
+      rotation: 0.12,
+      modelOverride: { theme: CLOUD_PATH_THEME, targetHeight: 0.14 },
+    },
+    {
+      sourceId: 'review-scenery-path-straight-user',
+      position: [24.1, 0.008, 18.4],
+      rotation: -0.18,
+      modelOverride: { theme: CLOUD_PATH_THEME, targetHeight: 0.14 },
     },
     {
       sourceId: 'review-scenery-fence-user',
@@ -1145,6 +1452,36 @@ function mountCloudmillImports(
       position: [29.2, 0.02, 28.6],
       rotation: 0.08,
       modelOverride: { theme: CLOUD_ROCK_THEME, targetHeight: 1.04 },
+    },
+    {
+      sourceId: 'review-scenery-flowers-creative',
+      position: [24.3, 0.02, 27.5],
+      rotation: -0.06,
+      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 0.68 },
+    },
+    {
+      sourceId: 'review-scenery-flowers-creative',
+      position: [33.6, 0.02, 24.8],
+      rotation: 0.14,
+      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 0.66 },
+    },
+    {
+      sourceId: 'review-scenery-flowers-creative',
+      position: [29.1, 0.02, 29.4],
+      rotation: -0.18,
+      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 0.64 },
+    },
+    {
+      sourceId: 'review-scenery-wood-log-user',
+      position: [26.8, 0.02, 28.8],
+      rotation: 0.22,
+      modelOverride: { theme: CLOUDMILL_STRUCTURE_THEME, targetHeight: 0.82 },
+    },
+    {
+      sourceId: 'review-scenery-wood-log-user',
+      position: [32.7, 0.02, 20.5],
+      rotation: -0.26,
+      modelOverride: { theme: CLOUDMILL_STRUCTURE_THEME, targetHeight: 0.8 },
     },
     {
       sourceId: 'review-animal-hummingbird',

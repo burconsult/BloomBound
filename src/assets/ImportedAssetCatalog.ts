@@ -765,7 +765,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     }),
     allowGlow: false,
   }),
-  entry('review-scenery-mushroom-quaternius', 'approved', 'flora', 'Quaternius', 'CC0', 10, 'mushroom', { kind: 'none' }, { kind: 'none' }, false, {
+  entry('review-scenery-mushroom-quaternius', 'approved', 'flora', 'Quaternius', 'CC0', 10, 'mushroom', { kind: 'none' }, { kind: 'none' }, true, {
     url: '/models/review-mushroom-quaternius.glb',
     targetHeight: 0.62,
     yaw: 0.08,
@@ -1000,7 +1000,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     yaw: 0.18,
     allowGlow: false,
   }),
-  entry('review-scenery-wood-log-user', 'review', 'structure', 'Quaternius', 'CC0', 42, 'wood-log', { kind: 'circle', radius: 0.88 }, { kind: 'none' }, false, {
+  entry('review-scenery-wood-log-user', 'approved', 'structure', 'Quaternius', 'CC0', 42, 'wood-log', { kind: 'circle', radius: 0.88 }, { kind: 'none' }, true, {
     url: '/models/review-wood-log-quaternius.glb',
     targetHeight: 0.86,
     yaw: -0.22,
@@ -1008,7 +1008,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     theme: USER_BATCH_TIMBER_THEME,
     allowGlow: false,
   }),
-  entry('review-scenery-wooden-wall-user', 'review', 'structure', 'Quaternius', 'CC0', 52, 'wooden-wall', { kind: 'circle', radius: 0.96 }, { kind: 'none' }, false, {
+  entry('review-scenery-wooden-wall-user', 'approved', 'structure', 'Quaternius', 'CC0', 52, 'wooden-wall', { kind: 'circle', radius: 0.96 }, { kind: 'none' }, true, {
     url: '/models/review-wooden-wall-quaternius.glb',
     targetHeight: 1.44,
     yaw: 0.08,
