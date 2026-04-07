@@ -81,8 +81,7 @@ export function createImportedPlayerAvatar(
 
       mixer = new AnimationMixer(importedRoot);
       clips = sanitizeImportedClips(loadedClips, [
-        /\.position$/,
-        /\.scale$/,
+        'Body.position',
         'Body.quaternion',
       ]);
       clipActions = new Map(
@@ -254,7 +253,7 @@ function resolveMovementClip(kind: 'idle' | 'walk' | 'run'): string {
     case 'walk':
       return 'walk';
     case 'run':
-      return 'walk';
+      return 'run';
     default:
       return 'idle_neutral';
   }

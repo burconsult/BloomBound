@@ -29,6 +29,7 @@ import {
   createPathBeaconProp,
 } from '../assets/PropFactory';
 import { createGardenerCharacter } from '../assets/CharacterFactory';
+import { getImportedAssetModelSpec } from '../assets/ImportedAssetCatalog';
 import { createImportedTheme } from '../assets/ImportedCharacterThemes';
 import { createImportedReviewFigure } from '../assets/ImportedReviewFigure';
 import { BloomCharm } from '../entities/BloomCharm';
@@ -2076,6 +2077,10 @@ function applyReviewLightLevel(
   lighting.sun.color.set(level.sunColor);
   lighting.sun.intensity = level.sunIntensity;
   lighting.sun.shadow.radius = levelIndex === 0 ? 4.5 : levelIndex === 1 ? 3.8 : 3;
+  lighting.sun.shadow.bias =
+    levelIndex === 0 ? -0.00008 : levelIndex === 1 ? -0.00012 : levelIndex === 2 ? -0.00018 : -0.00014;
+  lighting.sun.shadow.normalBias =
+    levelIndex === 0 ? 0.01 : levelIndex === 1 ? 0.012 : levelIndex === 2 ? 0.018 : 0.014;
   lighting.heartGlow.intensity = level.glow;
   scene.userData.toneMappingExposure = level.exposure;
 }
@@ -3596,6 +3601,7 @@ function buildSunkenGarden(
   colliders: TraversalCollider[],
 ): RegionBundle {
   const center = new Vector3(23, 0, -14);
+  const importedUpdaters: Array<(elapsed: number) => void> = [];
   const regionGuide = REGION_GUIDES.sunken_garden;
   const landmarks = {
     gate: [16.6, 0, -13.4] as [number, number, number],
@@ -3626,6 +3632,79 @@ function buildSunkenGarden(
   waterRibbon.position.set(22, 0.1, -14);
   waterRibbon.receiveShadow = true;
   scene.add(waterRibbon);
+
+  let islandShallows: Mesh | null = null;
+  let moatWater: Water | null = null;
+  let moatFoam: Mesh | null = null;
+  if (USE_IMPORTED_PLAYABLE_ART) {
+    islandShallows = new Mesh(
+      new CircleGeometry(12.6, 64),
+      new MeshStandardMaterial({
+        color: '#8ebec4',
+        emissive: new Color('#b6ebf2'),
+        emissiveIntensity: 0.04,
+        roughness: 0.42,
+        metalness: 0.02,
+        transparent: true,
+        opacity: 0.88,
+        side: DoubleSide,
+      }),
+    );
+    islandShallows.rotation.x = -Math.PI / 2;
+    islandShallows.position.set(center.x, -0.03, center.z);
+    islandShallows.receiveShadow = true;
+    scene.add(islandShallows);
+
+    moatWater = new Water(new CircleGeometry(11.8, 72), {
+      textureWidth: 256,
+      textureHeight: 256,
+      waterNormals: getReviewWaterNormalsTexture(),
+      sunDirection: new Vector3(0.8, 1.1, 0.4).normalize(),
+      sunColor: '#fff7dc',
+      waterColor: '#4f8fa7',
+      distortionScale: 1.28,
+      alpha: 0.92,
+      fog: true,
+      side: DoubleSide,
+    });
+    moatWater.rotation.x = -Math.PI / 2;
+    moatWater.scale.set(1.18, 0.92, 1);
+    moatWater.position.set(center.x, 0.004, center.z);
+    scene.add(moatWater);
+
+    moatFoam = new Mesh(
+      new TorusGeometry(10.6, 0.26, 10, 64),
+      new MeshStandardMaterial({
+        color: '#eefcff',
+        emissive: new Color('#dff8ff'),
+        emissiveIntensity: 0.06,
+        roughness: 0.22,
+        transparent: true,
+        opacity: 0.68,
+      }),
+    );
+    moatFoam.rotation.x = Math.PI / 2;
+    moatFoam.position.set(center.x, 0.03, center.z);
+    scene.add(moatFoam);
+
+    tickers.push((_delta, elapsed) => {
+      if (moatWater) {
+        const animatedWaterMaterial = moatWater.material as {
+          uniforms?: {
+            time?: { value: number };
+          };
+        };
+        moatWater.position.y = 0.004 + Math.sin(elapsed * 0.52) * 0.01;
+        if (animatedWaterMaterial.uniforms?.time) {
+          animatedWaterMaterial.uniforms.time.value = elapsed * 0.42;
+        }
+      }
+      if (moatFoam) {
+        moatFoam.rotation.z = Math.sin(elapsed * 0.18) * 0.03;
+        moatFoam.position.y = 0.03 + Math.sin(elapsed * 0.9) * 0.006;
+      }
+    });
+  }
 
   const gardenPathMaterials: MeshStandardMaterial[] = [];
   const gardenTrimMaterials: MeshStandardMaterial[] = [];
@@ -3911,12 +3990,101 @@ function buildSunkenGarden(
   const gate = createHeroIrrigationGate('#8de3d0');
   gate.structure.position.y = 0.02;
   gateAnchor.add(gate.structure);
+  let importedIrisGate: ReturnType<typeof createImportedReviewFigure> | null = null;
+  if (USE_IMPORTED_PLAYABLE_ART) {
+    gate.structure.visible = false;
+    importedIrisGate = createImportedReviewFigure({
+      ...getImportedAssetModelSpec('review-scenery-arch-user', {
+        theme: createImportedTheme({
+          skin: '#f2ead8',
+          primary: '#7b6b56',
+          secondary: '#b7aa94',
+          accent: '#8de3d0',
+          metal: '#c9c2b5',
+          trim: '#edfaff',
+          hair: '#5b534a',
+          boots: '#5d4a3a',
+          neutral: '#8a8277',
+          eyes: '#2f3436',
+        }),
+        targetHeight: 3.08,
+      }),
+      bobAmplitude: 0,
+      bobSpeed: 0,
+      yaw: 0.04,
+    });
+    gateAnchor.add(importedIrisGate.group);
+    importedUpdaters.push((elapsed) => importedIrisGate?.update(elapsed));
+  }
   scene.add(gateAnchor);
   pushCircleCollider(colliders, landmarks.gate[0], landmarks.gate[2], 1.24);
 
   const soilAnchor = createTaskAnchor(landmarks.lotusDais, '#ffbfd1');
   const lotusDais = createLotusDais('#ffbfd1');
   soilAnchor.add(lotusDais.group);
+  const importedLotusClusters: Array<ReturnType<typeof createImportedReviewFigure>> = [];
+  if (USE_IMPORTED_PLAYABLE_ART) {
+    lotusDais.group.visible = false;
+    const flowerThemes = [
+      createImportedTheme({
+        skin: '#f2ead8',
+        primary: '#7fa269',
+        secondary: '#baa98f',
+        accent: '#f4b6d7',
+        metal: '#c9c2b5',
+        trim: '#fff2f8',
+        hair: '#5b534a',
+        boots: '#5d4a3a',
+        neutral: '#8a8277',
+        eyes: '#2f3436',
+      }),
+      createImportedTheme({
+        skin: '#f2ead8',
+        primary: '#7aa075',
+        secondary: '#b6a48c',
+        accent: '#9de4db',
+        metal: '#c9c2b5',
+        trim: '#edf9f8',
+        hair: '#5b534a',
+        boots: '#5d4a3a',
+        neutral: '#8a8277',
+        eyes: '#2f3436',
+      }),
+      createImportedTheme({
+        skin: '#f2ead8',
+        primary: '#84a36a',
+        secondary: '#c2ab8b',
+        accent: '#ffe1a4',
+        metal: '#c9c2b5',
+        trim: '#fff5de',
+        hair: '#5b534a',
+        boots: '#5d4a3a',
+        neutral: '#8a8277',
+        eyes: '#2f3436',
+      }),
+    ];
+    for (const [index, [x, z]] of [
+      [22.9, -11.5],
+      [24.8, -12.6],
+      [24.6, -10.7],
+      [22.5, -10.8],
+    ].entries()) {
+      const flowers = createImportedReviewFigure({
+        ...getImportedAssetModelSpec('review-scenery-flowers-creative', {
+          theme: flowerThemes[index % flowerThemes.length],
+          targetHeight: 0.74 + (index % 2) * 0.06,
+        }),
+        bobAmplitude: 0,
+        bobSpeed: 0,
+        yaw: index * 0.5,
+      });
+      flowers.group.position.set(x, 0.02, z);
+      flowers.group.visible = false;
+      scene.add(flowers.group);
+      importedLotusClusters.push(flowers);
+      importedUpdaters.push((elapsed) => flowers.update(elapsed));
+    }
+  }
   scene.add(soilAnchor);
   lotusGlowMaterials.push(...lotusDais.petalMaterials);
   lotusWaterMaterials.push(...lotusDais.waterMaterials);
@@ -3976,6 +4144,7 @@ function buildSunkenGarden(
   );
 
   tickers.push((_delta, elapsed) => {
+    importedUpdaters.forEach((update) => update(elapsed));
     gate.crystals.forEach((crystal, index) => {
       crystal.position.y =
         crystal.userData.baseY + Math.sin(elapsed * 1.7 + index * 0.7) * 0.08;
@@ -4054,6 +4223,27 @@ function buildSunkenGarden(
       lotusGlowMaterials.forEach((material, index) => {
         material.emissiveIntensity = 0.1 + ratio * 0.62 + (index % 3) * 0.04;
       });
+      importedLotusClusters.forEach((flowers, index) => {
+        flowers.group.visible =
+          world.isTaskComplete('plant_lotus_seeds') ||
+          ratio > 0.32 + index * 0.1;
+      });
+      if (islandShallows) {
+        const shallowsMaterial = islandShallows.material as MeshStandardMaterial;
+        shallowsMaterial.color.set(
+          snapshot.stage === 'blighted'
+            ? '#7ea9b0'
+            : snapshot.stage === 'awakening'
+              ? '#8dc9c9'
+              : '#96d8d2',
+        );
+        shallowsMaterial.emissiveIntensity = 0.04 + ratio * 0.1;
+      }
+      if (moatFoam) {
+        const foamMaterial = moatFoam.material as MeshStandardMaterial;
+        foamMaterial.opacity = 0.58 + ratio * 0.12;
+        foamMaterial.emissiveIntensity = 0.04 + ratio * 0.08;
+      }
       gardenPathMaterials.forEach((material) => {
         material.color.copy(
           new Color('#77624f').lerp(new Color('#987d64'), ratio * 0.68),
@@ -4685,6 +4875,13 @@ function buildCloudmillRidge(
   colliders: TraversalCollider[],
 ): RegionBundle {
   const center = new Vector3(20, 0, 18);
+  const importedBirdDisplays: Array<{
+    imported: ReturnType<typeof createImportedReviewFigure>;
+    radius: number;
+    phase: number;
+    height: number;
+    speed: number;
+  }> = [];
   const regionGuide = REGION_GUIDES.cloudmill_ridge;
   const landmarks = {
     windmill: [20.8, 0, 16.2] as [number, number, number],
@@ -5041,13 +5238,37 @@ function buildCloudmillRidge(
   scene.add(lookout.group);
   pushBoxCollider(colliders, landmarks.lookout[0], landmarks.lookout[2], 1.36, 1.04);
 
-  const birds = new Group();
-  for (let index = 0; index < 8; index += 1) {
-    const bird = createCritter('#d7f1ff', '#b0d6ff', 0.28);
-    birds.add(bird);
+  const birds = USE_IMPORTED_PLAYABLE_ART ? null : new Group();
+  if (birds) {
+    for (let index = 0; index < 8; index += 1) {
+      const bird = createCritter('#d7f1ff', '#b0d6ff', 0.28);
+      birds.add(bird);
+    }
+    birds.visible = false;
+    scene.add(birds);
+  } else {
+    for (const config of [
+      { assetId: 'review-animal-hummingbird', radius: 2.9, phase: 0, height: 3.9, speed: 0.92 },
+      { assetId: 'review-animal-hummingbird-rose', radius: 3.2, phase: 1.2, height: 4.15, speed: 1.06 },
+      { assetId: 'review-animal-hummingbird-gold', radius: 3.45, phase: 2.4, height: 4.0, speed: 0.98 },
+      { assetId: 'review-animal-crow', radius: 4.1, phase: 3.1, height: 4.6, speed: 0.58 },
+    ] as const) {
+      const imported = createImportedReviewFigure({
+        ...getImportedAssetModelSpec(config.assetId),
+        bobAmplitude: 0,
+        bobSpeed: 0,
+      });
+      imported.group.visible = false;
+      scene.add(imported.group);
+      importedBirdDisplays.push({
+        imported,
+        radius: config.radius,
+        phase: config.phase,
+        height: config.height,
+        speed: config.speed,
+      });
+    }
   }
-  birds.visible = false;
-  scene.add(birds);
 
   interactables.push(
     createTaskInteractable('restart_windmill', windmillAnchor, '#b0d6ff', regionGuide, {
@@ -5105,7 +5326,7 @@ function buildCloudmillRidge(
         (lantern.userData.baseY as number) + Math.sin(elapsed * 1.6 + index * 0.6) * 0.05;
     });
 
-    if (birds.visible) {
+    if (birds?.visible) {
       birds.children.forEach((child, index) => {
         const bird = child as Group;
         const angle = elapsed * 0.9 + index * 0.75;
@@ -5117,6 +5338,18 @@ function buildCloudmillRidge(
         );
       });
     }
+    importedBirdDisplays.forEach((entry, index) => {
+      entry.imported.update(elapsed);
+      if (!entry.imported.group.visible) {
+        return;
+      }
+      const angle = elapsed * entry.speed + entry.phase + index * 0.22;
+      entry.imported.group.position.set(
+        landmarks.birds[0] + Math.cos(angle) * entry.radius,
+        entry.height + Math.sin(elapsed * (1.6 + index * 0.14) + entry.phase) * 0.22,
+        landmarks.birds[2] + Math.sin(angle * 1.04) * (entry.radius * 0.72),
+      );
+    });
   });
 
   return {
@@ -5198,7 +5431,12 @@ function buildCloudmillRidge(
       windmill.glowMaterials.forEach((material, index) => {
         material.emissiveIntensity = 0.18 + ratio * 0.9 + (index % 3) * 0.04;
       });
-      birds.visible = world.isTaskComplete('guide_birds_skyward');
+      if (birds) {
+        birds.visible = world.isTaskComplete('guide_birds_skyward');
+      }
+      importedBirdDisplays.forEach((entry) => {
+        entry.imported.group.visible = world.isTaskComplete('guide_birds_skyward');
+      });
     },
   };
 }

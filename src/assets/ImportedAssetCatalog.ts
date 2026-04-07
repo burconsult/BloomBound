@@ -248,7 +248,18 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     url: '/models/review-adventurer.glb',
     targetHeight: 1.84,
     materialRoles: QUATERNIUS_ANIMATED_HUMAN_ROLES,
-    theme: ROLE_THEMES.rowan,
+    theme: createImportedTheme({
+      skin: '#e9dcc9',
+      primary: '#1f2328',
+      secondary: '#3b4048',
+      accent: '#88919e',
+      metal: '#c0b7a9',
+      trim: '#d9dde2',
+      hair: '#111317',
+      boots: '#16181c',
+      neutral: '#555d66',
+      eyes: '#1a1d22',
+    }),
     ambientClipMatchers: ['walk', 'interact'],
     interactionClipMatchers: ['interact', 'walk'],
   }),
@@ -671,7 +682,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     stripTextures: true,
     allowGlow: false,
   }),
-  entry('review-scenery-flowers-creative', 'approved', 'flora', 'CreativeTrio', 'CC0', 53, 'flowers', { kind: 'none' }, { kind: 'none' }, false, {
+  entry('review-scenery-flowers-creative', 'approved', 'flora', 'CreativeTrio', 'CC0', 53, 'flowers', { kind: 'none' }, { kind: 'none' }, true, {
     url: '/models/review-flowers-creative.glb',
     targetHeight: 0.76,
     yaw: -0.08,
@@ -965,7 +976,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     allowGlow: false,
   }),
 
-  entry('review-scenery-dead-trees-user', 'review', 'tree', 'Quaternius', 'CC0', 420, 'dead-trees', { kind: 'circle', radius: 1.56 }, { kind: 'none' }, false, {
+  entry('review-scenery-dead-trees-user', 'approved', 'tree', 'Quaternius', 'CC0', 420, 'dead-trees', { kind: 'circle', radius: 1.56 }, { kind: 'none' }, true, {
     url: '/models/review-dead-trees-quaternius.glb',
     targetHeight: 3.72,
     yaw: 0.12,

@@ -385,7 +385,7 @@ const RAW_REVIEW_GARDEN_CHARACTER_DISPLAYS: ReviewGardenCharacterDisplaySeed[] =
   {
     id: 'review-rowan-adventurer',
     variant: 'rowan',
-    accent: '#f3d58d',
+    accent: '#88919e',
     position: [12.1, 0, 0.8],
     rotation: -0.42,
     title: 'Rowan Candidate',
@@ -393,14 +393,25 @@ const RAW_REVIEW_GARDEN_CHARACTER_DISPLAYS: ReviewGardenCharacterDisplaySeed[] =
     notes: [
       'This is a solid all-rounder for Rowan or another Heart Grove steward.',
       'Closer to the player family than the older review pilots, so cast cohesion is much better.',
-      'Neutral gold-and-stone palette applied for a ceremonial but grounded feel.',
+      'Dark ceremonial palette applied here so the silhouette and material treatment can be judged in a higher-contrast role.',
     ],
     reviewLine:
       "The valley isn't gone. It's only waiting for someone to start the first good chain reaction.",
     reviewModel: {
       targetHeight: 1.84,
       materialRoles: QUATERNIUS_ANIMATED_HUMAN_ROLES,
-      theme: ROLE_THEMES.rowan,
+      theme: createImportedTheme({
+        skin: '#e9dcc9',
+        primary: '#1f2328',
+        secondary: '#3b4048',
+        accent: '#88919e',
+        metal: '#c0b7a9',
+        trim: '#d9dde2',
+        hair: '#111317',
+        boots: '#16181c',
+        neutral: '#555d66',
+        eyes: '#1a1d22',
+      }),
       ambientClipMatchers: ['walk', 'interact'],
       interactionClipMatchers: ['interact', 'walk'],
     },

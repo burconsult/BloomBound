@@ -90,12 +90,15 @@ export function styleImportedMaterials(
       }
 
       if (options.allowGlow === false) {
+        next.emissive.set('#000000');
+        next.emissiveIntensity = 0;
+        next.flatShading = true;
         next.roughness = Math.max(
           next.roughness,
-          role === 'metal' ? 0.78 : role === 'accent' || role === 'trim' ? 0.88 : 0.92,
+          role === 'metal' ? 0.88 : role === 'accent' || role === 'trim' ? 0.92 : 0.96,
         );
-        next.metalness = Math.min(next.metalness, role === 'metal' ? 0.04 : 0.01);
-        next.envMapIntensity = 0.08;
+        next.metalness = Math.min(next.metalness, role === 'metal' ? 0.02 : 0);
+        next.envMapIntensity = 0;
       }
 
       const isCutoutFoliage = needsAlphaCutout || isFoliageLike;
@@ -130,7 +133,7 @@ export function styleImportedMaterials(
         next.transparent = false;
         next.alphaTest = 0;
         next.side = DoubleSide;
-        next.envMapIntensity = Math.min(next.envMapIntensity, 0.05);
+        next.envMapIntensity = 0;
       }
 
       next.needsUpdate = true;

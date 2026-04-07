@@ -4,6 +4,14 @@ This document maps the current procedural asset families in the playable valley 
 
 The point is not to replace everything. The point is to identify the highest-value swaps that improve readability and charm without breaking the jam constraints.
 
+Current live state after the latest sweep:
+
+- main routes already use governed imported cobblestone overlays
+- Heart Grove, Sunken Garden, Cinder Meadow, Mosslight Hollow, and Cloudmill Ridge all use approved imported rock/tree/structure sets through the region decorator layer
+- Sunken Garden now uses a procedural water moat plus an imported bridge, imported Iris gate arch, and imported flower clusters for the lotus task
+- Cloudmill Ridge now uses imported hummingbird/crow figures for the bird-guiding payoff
+- Cinder Meadow now uses dead-tree to live-tree healing swaps instead of only static live trees
+
 Current governance rule:
 
 - only assets marked `approved` or `live` with `liveAllowed: true` in [ImportedAssetCatalog.ts](/Users/john/Developer/Bloombound/src/assets/ImportedAssetCatalog.ts) may be promoted into the playable valley
@@ -102,6 +110,7 @@ Current governance rule:
   - Keep broad water surfaces procedural.
   - Use imported fountains only as side landmarks or shrine props.
   - Use the official Three `Water` surface only for selective ponds, pools, or shrine basins where the reflection/distortion payoff is worth it.
+  - Sunken Garden is now the reference implementation for this hybrid approach: procedural moat surface + imported bridge + imported structures on the island.
 
 ### Windmill
 
@@ -137,6 +146,7 @@ Current governance rule:
 - Promotion rule:
   - Add these only where the level actually benefits from a readable lived-in structure.
   - `Wooden Fortress` should be treated as a wall/gate piece, not a normal building.
+  - The Iris Gate replacement path is now the imported `Arch` family, not another bespoke procedural shrine shell.
 
 ### Animals
 
@@ -165,6 +175,7 @@ Current governance rule:
   - Promote the fox first.
   - Birds come next for the Cloudmill mission.
   - Deer/stag/wolf are optional ambience tiers, not baseline requirements.
+  - Cloudmill Ridge now uses the imported bird family for the mission payoff rather than only the old procedural critters.
 
 ### Flowers, Grass, Mushrooms
 
@@ -189,11 +200,19 @@ Current governance rule:
   - Keep these as sparse accents unless they remain stable under live lighting.
   - Texture-strip and recolor them before judging them.
   - `Plant Big` is for selective pockets only, not broad filler.
+  - Imported flowers are now approved for live use and should be preferred over bespoke flower bursts when a simple blossom cluster is enough.
+
+### Healing Swaps
+
+- Current live implementation:
+  - Cinder Meadow now mounts approved imported `Dead Trees` and `Autumn Tree` pairs through the region decorator layer and swaps them by completion ratio.
+- Promotion rule:
+  - Use dead-to-live swaps only where the silhouette change reads clearly from gameplay distance.
+  - Keep the swap system for region mood landmarks, not every small shrub or tree.
 
 ## Default Promotion Sequence
 
-1. Promote imported rocks into all four regions.
-2. Layer cobblestone tiles over the main route entrances and key corridor stretches.
-3. Promote the fox into Cinder Meadow and hummingbirds/crows into Cloudmill Ridge through the governed live kit.
-5. Add the Oak as a Heart Grove landmark candidate and Autumn/Pine/Trees to the edge forests.
-6. Add House/Hut/Storage Shed/Village Market/Wheelbarrow only where they improve staging, not as blanket clutter.
+1. Tune the approved live kit already in the valley before promoting any new families.
+2. Replace the remaining gameplay-facing procedural props only where the imported substitute is clearly better and still stable under dim lighting.
+3. Keep broad water, VFX, portals, and fallback flora procedural.
+4. Promote only one new family at a time after Review Garden approval and build/perf checks.

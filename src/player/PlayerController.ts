@@ -85,7 +85,7 @@ export class PlayerController {
     this.sprintBurstThisFrame = false;
 
     FORWARD.set(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
-    RIGHT.set(-FORWARD.z, 0, FORWARD.x);
+    RIGHT.set(FORWARD.z, 0, -FORWARD.x);
     MOVE.set(0, 0, 0);
 
     if (input.isDown('KeyW')) {

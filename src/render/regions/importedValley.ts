@@ -60,6 +60,14 @@ interface StageBinding {
   materials?: MeshStandardMaterial[];
 }
 
+interface HealingSwapBinding {
+  regionId: string;
+  blightedGroup: Group;
+  restoredGroup: Group;
+  ratio: number;
+  threshold: number;
+}
+
 const HEART_STRUCTURE_THEME = createSceneryTheme('#8f6c4d', '#baa88c', '#f4c794', '#fff3d6');
 const SUNKEN_STRUCTURE_THEME = createSceneryTheme('#7b6b56', '#b7aa94', '#8de3d0', '#edfaff');
 const CLOUDMILL_STRUCTURE_THEME = createSceneryTheme('#8e7255', '#b7a48d', '#b0d6ff', '#edf5ff');
@@ -123,11 +131,13 @@ const BIOME_KITS: Record<string, BiomeKit> = {
     families: ['structure', 'tree', 'rock', 'flora', 'path'],
     approvedAssetIds: [
       'review-scenery-fountain-isa',
+      'review-scenery-arch-user',
       'review-scenery-small-farm-rts',
       'review-scenery-hut-rts',
       'review-scenery-wheelbarrow',
       'review-scenery-well-user',
       'review-scenery-small-bridge-user',
+      'review-scenery-flowers-creative',
       'review-scenery-birch-tree-user',
       'review-scenery-flag-user',
       'review-scenery-tree-cluster-rts',
@@ -144,6 +154,7 @@ const BIOME_KITS: Record<string, BiomeKit> = {
     families: ['tree', 'rock', 'structure', 'flora', 'animal'],
     approvedAssetIds: [
       'review-scenery-autumn-tree',
+      'review-scenery-dead-trees-user',
       'review-scenery-rocks-rts',
       'review-scenery-gold-rocks-rts',
       'review-scenery-rock-rts',
@@ -263,6 +274,7 @@ export function createImportedValleyRig(
 ): ImportedValleyRig {
   const importedDisplays: ImportedReviewFigure[] = [];
   const stageBindings: StageBinding[] = [];
+  const healingSwaps: HealingSwapBinding[] = [];
   const ambientUpdaters: Array<(delta: number, elapsed: number) => void> = [];
   const mountedRegions = new Set<string>();
 
@@ -283,7 +295,7 @@ export function createImportedValleyRig(
     ],
     [
       'cinder_meadow',
-      () => mountCinderMeadowImports(scene, colliders, importedDisplays, stageBindings),
+      () => mountCinderMeadowImports(scene, colliders, importedDisplays, stageBindings, healingSwaps),
     ],
     [
       'mosslight_hollow',
@@ -310,6 +322,7 @@ export function createImportedValleyRig(
     handler();
     mountedRegions.add(regionId);
     applyStage(stageBindings, regionId, world.getRegionSnapshot(regionId));
+    applyHealingStage(healingSwaps, regionId, world.getRegionSnapshot(regionId));
   };
 
   Object.values(REGION_DECORATOR_SPECS)
@@ -327,6 +340,9 @@ export function createImportedValleyRig(
         syncStageBinding(binding);
         binding.effect?.update(elapsed);
       });
+      healingSwaps.forEach((binding) => {
+        syncHealingSwapBinding(binding);
+      });
       ambientUpdaters.forEach((update) => update(delta, elapsed));
     },
     applyRegion(regionId, snapshot) {
@@ -334,6 +350,7 @@ export function createImportedValleyRig(
         return;
       }
       applyStage(stageBindings, regionId, snapshot);
+      applyHealingStage(healingSwaps, regionId, snapshot);
     },
     setActiveRegion(regionId) {
       mountRegion(regionId);
@@ -783,9 +800,9 @@ function mountSunkenGardenImports(
     },
     {
       sourceId: 'review-scenery-small-bridge-user',
-      position: [27.4, 0.02, -18.8],
-      rotation: 0.38,
-      modelOverride: { theme: SUNKEN_STRUCTURE_THEME },
+      position: [11.6, 0.02, -10.8],
+      rotation: -0.58,
+      modelOverride: { theme: SUNKEN_STRUCTURE_THEME, targetHeight: 1.08 },
     },
     {
       sourceId: 'review-scenery-birch-tree-user',
@@ -842,22 +859,9 @@ function mountCinderMeadowImports(
   colliders: TraversalCollider[],
   importedDisplays: ImportedReviewFigure[],
   stageBindings: StageBinding[],
+  healingSwaps: HealingSwapBinding[],
 ): void {
   const placements: LivePlacement[] = [
-    {
-      sourceId: 'review-scenery-autumn-tree',
-      position: [-35.4, 0.02, -12.8],
-      rotation: 0.18,
-      collider: { kind: 'circle', radius: 1.02 },
-      modelOverride: { targetHeight: 3.8, theme: CINDER_TREE_THEME },
-    },
-    {
-      sourceId: 'review-scenery-autumn-tree',
-      position: [-24.1, 0.02, -21.2],
-      rotation: -0.12,
-      collider: { kind: 'circle', radius: 1.04 },
-      modelOverride: { targetHeight: 4.1, theme: CINDER_TREE_THEME },
-    },
     {
       sourceId: 'review-scenery-rocks-rts',
       position: [-35.0, 0.02, -19.2],
@@ -921,6 +925,48 @@ function mountCinderMeadowImports(
   ];
 
   mountPlacements(scene, colliders, importedDisplays, stageBindings, placements);
+  mountHealingTreePair(
+    scene,
+    colliders,
+    importedDisplays,
+    healingSwaps,
+    'cinder_meadow',
+    {
+      sourceId: 'review-scenery-dead-trees-user',
+      position: [-35.4, 0.02, -12.8],
+      rotation: 0.18,
+      collider: { kind: 'circle', radius: 1.16 },
+      modelOverride: { targetHeight: 4.2, theme: CINDER_STRUCTURE_THEME() },
+    },
+    {
+      sourceId: 'review-scenery-autumn-tree',
+      position: [-35.4, 0.02, -12.8],
+      rotation: 0.18,
+      modelOverride: { targetHeight: 3.8, theme: CINDER_TREE_THEME },
+    },
+    0.34,
+  );
+  mountHealingTreePair(
+    scene,
+    colliders,
+    importedDisplays,
+    healingSwaps,
+    'cinder_meadow',
+    {
+      sourceId: 'review-scenery-dead-trees-user',
+      position: [-24.1, 0.02, -21.2],
+      rotation: -0.12,
+      collider: { kind: 'circle', radius: 1.18 },
+      modelOverride: { targetHeight: 4.4, theme: CINDER_STRUCTURE_THEME() },
+    },
+    {
+      sourceId: 'review-scenery-autumn-tree',
+      position: [-24.1, 0.02, -21.2],
+      rotation: -0.12,
+      modelOverride: { targetHeight: 4.1, theme: CINDER_TREE_THEME },
+    },
+    0.52,
+  );
 }
 
 function mountMosslightHollowImports(
@@ -1634,6 +1680,19 @@ function applyStage(
   });
 }
 
+function applyHealingStage(
+  bindings: HealingSwapBinding[],
+  regionId: string,
+  snapshot: RegionSnapshot,
+): void {
+  bindings.forEach((binding) => {
+    if (binding.regionId !== regionId) {
+      return;
+    }
+    binding.ratio = snapshot.completionRatio;
+  });
+}
+
 function syncStageBinding(binding: StageBinding): void {
   if (!binding.materials || binding.materials.length === 0) {
     const materials = collectStageMaterials(binding.group);
@@ -1657,6 +1716,87 @@ function syncStageBinding(binding: StageBinding): void {
       material.emissiveIntensity = baseEmissiveIntensity * (0.6 + binding.ratio * 1.25);
     }
     material.roughness = Math.max(0.16, ((material.userData.liveBaseRoughness as number | undefined) ?? material.roughness) - binding.ratio * 0.08);
+  });
+}
+
+function syncHealingSwapBinding(binding: HealingSwapBinding): void {
+  const revealRatio = MathUtils.clamp(
+    (binding.ratio - binding.threshold * 0.42) / Math.max(0.001, 1 - binding.threshold * 0.42),
+    0,
+    1,
+  );
+  binding.blightedGroup.visible = revealRatio < 0.96;
+  binding.restoredGroup.visible = revealRatio > 0.04;
+  binding.blightedGroup.scale.setScalar(1 - revealRatio * 0.08);
+  binding.restoredGroup.scale.setScalar(0.88 + revealRatio * 0.12);
+}
+
+function mountHealingTreePair(
+  scene: Scene,
+  colliders: TraversalCollider[],
+  importedDisplays: ImportedReviewFigure[],
+  healingSwaps: HealingSwapBinding[],
+  regionId: string,
+  blightedPlacement: LivePlacement,
+  restoredPlacement: LivePlacement,
+  threshold: number,
+): void {
+  const blighted = createImportedReviewFigure({
+    ...getLiveAssetModelSpec(
+      blightedPlacement.sourceId,
+      blightedPlacement.modelOverride ?? {},
+    ),
+    bobAmplitude: 0,
+    bobSpeed: 0,
+    yaw:
+      blightedPlacement.rotation ??
+      blightedPlacement.modelOverride?.yaw ??
+      0,
+  });
+  blighted.group.position.set(
+    blightedPlacement.position[0],
+    blightedPlacement.position[1],
+    blightedPlacement.position[2],
+  );
+  scene.add(blighted.group);
+  importedDisplays.push(blighted);
+
+  const restored = createImportedReviewFigure({
+    ...getLiveAssetModelSpec(
+      restoredPlacement.sourceId,
+      restoredPlacement.modelOverride ?? {},
+    ),
+    bobAmplitude: 0,
+    bobSpeed: 0,
+    yaw:
+      restoredPlacement.rotation ??
+      restoredPlacement.modelOverride?.yaw ??
+      0,
+  });
+  restored.group.position.set(
+    restoredPlacement.position[0],
+    restoredPlacement.position[1],
+    restoredPlacement.position[2],
+  );
+  restored.group.visible = false;
+  scene.add(restored.group);
+  importedDisplays.push(restored);
+
+  if (blightedPlacement.collider?.kind === 'circle') {
+    pushCircleCollider(
+      colliders,
+      blightedPlacement.position[0],
+      blightedPlacement.position[2],
+      blightedPlacement.collider.radius!,
+    );
+  }
+
+  healingSwaps.push({
+    regionId,
+    blightedGroup: blighted.group,
+    restoredGroup: restored.group,
+    ratio: 0,
+    threshold,
   });
 }
 
