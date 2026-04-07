@@ -80,7 +80,7 @@ export function createImportedPlayerAvatar(
 
       mixer = new AnimationMixer(importedRoot);
       clips = sanitizeImportedClips(loadedClips, [
-        /\.translation$/,
+        /\.position$/,
         /\.scale$/,
         'Body.quaternion',
       ]);
@@ -127,6 +127,16 @@ export function createImportedPlayerAvatar(
         !grounded ? (sprinting ? 'run' : 'walk') : movementRatio > 0.82 ? 'run' : movementRatio > 0.08 ? 'walk' : 'idle',
       );
       activateAction(targetClip, 0.22);
+      const movementAction = findImportedAction(clipActions, clips, [targetClip]);
+      if (movementAction) {
+        movementAction.setEffectiveTimeScale(
+          targetClip === 'walk'
+            ? sprinting
+              ? 1.72
+              : 1
+            : 1,
+        );
+      }
       mixer.update(delta);
 
       importedRoot.position.y = grounded
@@ -243,7 +253,7 @@ function resolveMovementClip(kind: 'idle' | 'walk' | 'run'): string {
     case 'walk':
       return 'walk';
     case 'run':
-      return 'run';
+      return 'walk';
     default:
       return 'idle_neutral';
   }

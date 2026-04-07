@@ -1183,26 +1183,22 @@ function mountReviewBridgeCrossing(
     bobAmplitude: 0,
     bobSpeed: 0,
     yaw: Math.PI / 2,
+    theme: createImportedTheme({
+      skin: '#f2ead8',
+      primary: '#7a5b3f',
+      secondary: '#b59470',
+      accent: '#e7cf9e',
+      metal: '#c9c2b5',
+      trim: '#f7e9d3',
+      hair: '#5b534a',
+      boots: '#5d4a3a',
+      neutral: '#88796b',
+      eyes: '#2f3436',
+    }),
   });
   bridge.group.position.set(25.6, 0.02, 27.8);
   scene.add(bridge.group);
   importedDisplays.push(bridge);
-
-  const bridgeEdgeMaterial = new MeshStandardMaterial({
-    color: '#6f4f34',
-    roughness: 0.92,
-    metalness: 0.03,
-  });
-  for (const x of [25.0, 26.2]) {
-    const edgeRail = new Mesh(
-      new BoxGeometry(0.12, 0.12, 4.3),
-      bridgeEdgeMaterial,
-    );
-    edgeRail.position.set(x, 1.52, 27.8);
-    edgeRail.castShadow = true;
-    edgeRail.receiveShadow = true;
-    scene.add(edgeRail);
-  }
 
   for (const z of [23.95, 25.5, 30.1, 31.65]) {
     const path = createImportedReviewFigure({
