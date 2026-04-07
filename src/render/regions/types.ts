@@ -1,6 +1,7 @@
 import type { Mesh, PerspectiveCamera, Scene, Vector3 } from 'three';
 import type { Interactable } from '../../entities/Interactable';
 import type { NPC } from '../../entities/NPC';
+import type { ElevationSurface } from '../../player/ElevationSurface';
 import type { TraversalCollider } from '../../player/TraversalCollisionSystem';
 import type { RegionSnapshot } from '../../world/types';
 
@@ -18,6 +19,7 @@ export interface SceneRuntime {
   portalSpawn: Vector3;
   portalSurfaces: Mesh[];
   colliders: TraversalCollider[];
+  elevationSurfaces: ElevationSurface[];
   applyRegion(regionId: string, snapshot: RegionSnapshot): void;
   getActiveRegionId(position: Vector3): string;
   tick(delta: number, elapsed: number, camera: PerspectiveCamera): void;

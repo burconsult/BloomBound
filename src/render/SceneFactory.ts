@@ -40,6 +40,7 @@ import { Palette } from './Materials';
 import type { PortalSystem } from '../world/PortalSystem';
 import type { WorldState } from '../world/WorldState';
 import { applyShadowPolicy } from '../assets/PrefabFactory';
+import type { ElevationSurface } from '../player/ElevationSurface';
 import type { TraversalCollider } from '../player/TraversalCollisionSystem';
 import { BLOOM_CHARMS, REGION_LAYOUTS, WORLD_HALF_EXTENT } from '../content/layout/worldLayout';
 import { buildCinderMeadowRegion } from './regions/cinderMeadow';
@@ -94,6 +95,7 @@ export function createSceneRuntime(
   const interactables: Interactable[] = [];
   const npcs: NPC[] = [];
   const colliders: TraversalCollider[] = [];
+  const elevationSurfaces: ElevationSurface[] = [];
   const bundles = new Map<string, RegionBundle>();
   const tickers: Array<
     (delta: number, elapsed: number, camera: PerspectiveCamera) => void
@@ -202,6 +204,7 @@ export function createSceneRuntime(
     portalSpawn: heart.portalSpawn,
     portalSurfaces: heart.portalSurfaces,
     colliders,
+    elevationSurfaces,
     applyRegion(regionId, snapshot) {
       bundles.get(regionId)?.apply(snapshot);
       importedValley.applyRegion(regionId, snapshot);
@@ -238,6 +241,7 @@ function createReviewGardenRuntime(
   const scene = new Scene();
   const lighting = createLighting(scene);
   const colliders: TraversalCollider[] = [];
+  const elevationSurfaces: ElevationSurface[] = [];
   const interactables: Interactable[] = [];
   const npcs: NPC[] = [];
   const portalSurfaces: Mesh[] = [];
@@ -442,6 +446,7 @@ function createReviewGardenRuntime(
   mountReviewBridgeCrossing(
     scene,
     colliders,
+    elevationSurfaces,
     interactables,
     importedDisplays,
     tickers,
@@ -464,6 +469,7 @@ function createReviewGardenRuntime(
     portalSpawn,
     portalSurfaces,
     colliders,
+    elevationSurfaces,
     applyRegion() {
       reviewDecorMaterials.forEach((material) => {
         material.emissiveIntensity = 0.1;
@@ -1035,6 +1041,7 @@ function mountReviewCoastline(
 function mountReviewBridgeCrossing(
   scene: Scene,
   colliders: TraversalCollider[],
+  elevationSurfaces: ElevationSurface[],
   interactables: Interactable[],
   importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>>,
   tickers: Array<
@@ -1137,22 +1144,38 @@ function mountReviewBridgeCrossing(
     ...bridgeDisplay.reviewModel,
     bobAmplitude: 0,
     bobSpeed: 0,
-    yaw: 0,
+    yaw: Math.PI / 2,
   });
   bridge.group.position.set(25.6, 0.02, 27.8);
   scene.add(bridge.group);
   importedDisplays.push(bridge);
 
-  for (const z of [23.8, 31.8]) {
+  for (const z of [23.6, 31.9]) {
     const path = createImportedReviewFigure({
       ...pathDisplay.reviewModel,
       bobAmplitude: 0,
       bobSpeed: 0,
-      yaw: 0,
+      yaw: Math.PI / 2,
     });
     path.group.position.set(25.6, 0.005, z);
     scene.add(path.group);
     importedDisplays.push(path);
+  }
+
+  for (const surface of [
+    { z: 26.35, halfZ: 0.92, topY: 1.24 },
+    { z: 27.8, halfZ: 0.88, topY: 1.44 },
+    { z: 29.25, halfZ: 0.92, topY: 1.24 },
+  ] as const) {
+    elevationSurfaces.push({
+      kind: 'box',
+      x: 25.6,
+      z: surface.z,
+      halfX: 0.74,
+      halfZ: surface.halfZ,
+      topY: surface.topY,
+      rotation: Math.PI / 2,
+    });
   }
 
   if (rockDisplay) {
@@ -1234,13 +1257,13 @@ function mountReviewBridgeCrossing(
       context.audio.playPulseTone();
       context.dialogue.show(
         'Bridge Crossing Demo',
-        'The water lane uses blocker volumes, and the open span under the imported bridge is the crossing route.',
+        'The imported bridge now spans the channel, and stepped deck surfaces lift the player onto the crossing.',
         {
           accent: bridgeDisplay.accent,
-          subtitle: 'Current flat-ground traversal test',
+          subtitle: 'Localized bridge elevation test',
         },
       );
-      context.hud.setToast('Cross here to test a bridge over water without enabling full hill traversal yet.');
+      context.hud.setToast('Cross the bridge to test a stepped walkable surface without enabling full terrain heights.');
     },
   });
 

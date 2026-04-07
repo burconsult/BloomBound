@@ -88,6 +88,7 @@ export class Game {
       ),
       this.portal.getPlayerAccent(),
       this.traversal,
+      this.sceneRuntime.elevationSurfaces,
       WORLD_HALF_EXTENT,
     );
     this.sceneRuntime.scene.add(this.player.group);

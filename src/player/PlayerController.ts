@@ -1,6 +1,7 @@
-import { Group, MathUtils, Vector3 } from 'three';
+import { Group, MathUtils, Vector2, Vector3 } from 'three';
 import { buildPlayerAvatar } from './PlayerAvatar';
 import type { Input } from '../core/Input';
+import type { ElevationSurface } from './ElevationSurface';
 import { TraversalCollisionSystem } from './TraversalCollisionSystem';
 import type { GardenerCharacterVisual } from '../assets/CharacterFactory';
 
@@ -8,6 +9,10 @@ const FORWARD = new Vector3();
 const RIGHT = new Vector3();
 const MOVE = new Vector3();
 const DESIRED_OFFSET = new Vector3();
+const ELEVATION_LOCAL = new Vector2();
+const ELEVATION_ORIGIN = new Vector2(0, 0);
+const BASE_GROUND_Y = 1.1;
+const GROUND_SNAP_THRESHOLD = 0.42;
 
 export class PlayerController {
   readonly group: Group;
@@ -26,6 +31,7 @@ export class PlayerController {
     spawnPoint: Vector3,
     accent: string,
     private readonly collisionSystem: TraversalCollisionSystem,
+    private readonly elevationSurfaces: ElevationSurface[] = [],
     private readonly boundsHalfExtent = 52,
   ) {
     this.group = new Group();
@@ -118,9 +124,15 @@ export class PlayerController {
     }
 
     const wasGrounded = this.grounded;
-    this.grounded = this.group.position.y <= 1.1;
+    const groundY = this.resolveGroundHeight(
+      this.group.position.x,
+      this.group.position.z,
+    );
+    this.grounded =
+      this.group.position.y <= groundY + GROUND_SNAP_THRESHOLD &&
+      this.verticalVelocity <= 1.6;
     if (this.grounded) {
-      this.group.position.y = 1.1;
+      this.group.position.y = groundY;
       this.verticalVelocity = Math.max(this.verticalVelocity, 0);
       if (input.isDown('Space')) {
         this.verticalVelocity = 4.8;
@@ -132,7 +144,15 @@ export class PlayerController {
     }
 
     this.group.position.y += this.verticalVelocity * delta;
-    if (!wasGrounded && this.group.position.y <= 1.1) {
+    const resolvedGroundY = this.resolveGroundHeight(
+      this.group.position.x,
+      this.group.position.z,
+    );
+    if (this.group.position.y <= resolvedGroundY) {
+      this.group.position.y = resolvedGroundY;
+      this.verticalVelocity = Math.max(this.verticalVelocity, 0);
+    }
+    if (!wasGrounded && this.group.position.y <= resolvedGroundY + 0.01) {
       this.landedThisFrame = true;
       this.grounded = true;
     }
@@ -155,5 +175,25 @@ export class PlayerController {
       this.sprinting,
     );
     this.avatarVisual.group.position.y += bodyBob * 0.18;
+  }
+
+  private resolveGroundHeight(x: number, z: number): number {
+    let groundY = BASE_GROUND_Y;
+
+    for (const surface of this.elevationSurfaces) {
+      ELEVATION_LOCAL.set(x - surface.x, z - surface.z);
+      if (surface.rotation) {
+        ELEVATION_LOCAL.rotateAround(ELEVATION_ORIGIN, -surface.rotation);
+      }
+
+      if (
+        Math.abs(ELEVATION_LOCAL.x) <= surface.halfX &&
+        Math.abs(ELEVATION_LOCAL.y) <= surface.halfZ
+      ) {
+        groundY = Math.max(groundY, surface.topY);
+      }
+    }
+
+    return groundY;
   }
 }
