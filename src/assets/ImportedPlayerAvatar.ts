@@ -66,7 +66,7 @@ export function createImportedPlayerAvatar(
       importedRoot = scene;
       importedRoot.visible = false;
       importedRoot.name = 'poly-pizza-player';
-      normalizeImportedFigure(importedRoot, TARGET_HEIGHT, ['Rogue001']);
+      normalizeImportedFigure(importedRoot, TARGET_HEIGHT, ['Rogue001'], true);
       if (countRenderableMeshes(importedRoot) < 4) {
         throw new Error('Imported player avatar did not expose enough renderable meshes.');
       }

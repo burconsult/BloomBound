@@ -9,6 +9,7 @@ export function normalizeImportedFigure(
   root: Group,
   targetHeight: number,
   hiddenNodeNames: string[] = [],
+  disableFrustumCulling = false,
 ): void {
   const nodesToRemove: Object3D[] = [];
   root.traverse((child) => {
@@ -20,7 +21,7 @@ export function normalizeImportedFigure(
       nodesToRemove.push(child);
     }
     if (child instanceof Mesh) {
-      child.frustumCulled = false;
+      child.frustumCulled = !(disableFrustumCulling || child instanceof SkinnedMesh);
     }
   });
   nodesToRemove.forEach((child) => child.removeFromParent());

@@ -45,6 +45,7 @@ interface ImportedReviewFigureOptions {
   ambientClipMatchers?: string[];
   interactionClipMatchers?: string[];
   motionMode?: 'none' | 'hover' | 'glide';
+  disableFrustumCulling?: boolean;
   orbitRadius?: [number, number];
   orbitSpeed?: number;
   orbitDrift?: number;
@@ -60,7 +61,7 @@ export interface ImportedReviewFigure {
 const loader = new GLTFLoader();
 const assetPromises = new Map<
   string,
-  Promise<{ scene: Group; clips: AnimationClip[] }>
+  Promise<{ scene: Group; clips: AnimationClip[]; hasSkinnedMeshes: boolean }>
 >();
 
 export function createImportedReviewFigure(
@@ -85,17 +86,26 @@ export function createImportedReviewFigure(
   let queuedGestureMatchers: string[] | null = null;
   let gestureEndsAt = 0;
   let nextAmbientAt = 4 + Math.random() * 3.5;
+  let hasDynamicMotion = false;
 
   void loadImportedAsset(options.url)
-    .then(({ scene, clips: loadedClips }) => {
+    .then(({ scene, clips: loadedClips, hasSkinnedMeshes }) => {
       importedRoot = scene;
       importedRoot.visible = false;
       importedRoot.name = `review-figure:${options.url}`;
       applyMeshTweaks(importedRoot, options.meshTweaks ?? []);
+      const bobAmplitude = options.bobAmplitude ?? 0;
+      const usesProceduralMotion =
+        bobAmplitude > 0 ||
+        options.motionMode === 'hover' ||
+        options.motionMode === 'glide' ||
+        !!options.orbitRadius;
       normalizeImportedFigure(
         importedRoot,
         options.targetHeight,
         options.hiddenNodeNames,
+        options.disableFrustumCulling ??
+          (hasSkinnedMeshes || usesProceduralMotion || loadedClips.length > 0),
       );
       styleImportedMaterials(
         importedRoot,
@@ -124,7 +134,13 @@ export function createImportedReviewFigure(
 
       clips = loadedClips;
       const idleClip = findIdleClip(clips, options.idleClipMatchers ?? []);
-      if (idleClip && clips.length > 0) {
+      if (
+        clips.length > 0 &&
+        (idleClip ||
+          (options.ambientClipMatchers && options.ambientClipMatchers.length > 0) ||
+          (options.interactionClipMatchers &&
+            options.interactionClipMatchers.length > 0))
+      ) {
         mixer = new AnimationMixer(importedRoot);
         actions = new Map(
           clips.map((clip) => {
@@ -132,15 +148,21 @@ export function createImportedReviewFigure(
             return [clip.name.toLowerCase(), action] as const;
           }),
         );
-        idleAction = actions.get(idleClip.name.toLowerCase()) ?? null;
+        idleAction = idleClip ? actions.get(idleClip.name.toLowerCase()) ?? null : null;
         if (idleAction) {
           activateLoopAction(idleAction, 0);
         }
       }
+      hasDynamicMotion = !!mixer || usesProceduralMotion;
 
       importedRoot.visible = true;
       if (options.fallback) {
         options.fallback.visible = false;
+      }
+      if (!hasDynamicMotion) {
+        applyResolvedTransform(0);
+        importedRoot.updateMatrix();
+        importedRoot.matrixAutoUpdate = false;
       }
     })
     .catch((error) => {
@@ -194,46 +216,55 @@ export function createImportedReviewFigure(
         mixer.update(delta);
         lastElapsed = elapsed;
       }
-
-      const baseScale = importedRoot.userData.baseScale as number | undefined;
-      const rootScale = options.rootScale ?? [1, 1, 1];
-      const resolvedBaseScale = baseScale ?? 1;
-      importedRoot.scale.set(
-        resolvedBaseScale * rootScale[0],
-        resolvedBaseScale * rootScale[1],
-        resolvedBaseScale * rootScale[2],
-      );
-      importedRoot.rotation.y = options.yaw ?? 0;
-      importedRoot.position.x = basePositionX;
-      importedRoot.position.z = basePositionZ;
-      importedRoot.position.y =
-        basePositionY +
-        Math.sin(elapsed * (options.bobSpeed ?? 1.5)) *
-          (options.bobAmplitude ?? 0.018);
-      if (options.motionMode === 'hover') {
-        importedRoot.position.y += Math.sin(elapsed * 6.2) * 0.06;
-        importedRoot.rotation.z = Math.sin(elapsed * 4.2) * 0.16;
-        importedRoot.rotation.x = Math.sin(elapsed * 3.6) * 0.06;
-        if (options.orbitRadius) {
-          const drift = options.orbitDrift ?? 0.18;
-          const orbitSpeed = options.orbitSpeed ?? 0.8;
-          const radiusX =
-            options.orbitRadius[0] + Math.sin(elapsed * 0.7) * drift;
-          const radiusZ =
-            options.orbitRadius[1] + Math.cos(elapsed * 0.9) * drift * 0.8;
-          importedRoot.position.x += Math.cos(elapsed * orbitSpeed) * radiusX;
-          importedRoot.position.z += Math.sin(elapsed * orbitSpeed) * radiusZ;
-        }
-      } else if (options.motionMode === 'glide') {
-        importedRoot.position.y += Math.sin(elapsed * 2.4) * 0.03;
-        importedRoot.rotation.z = Math.sin(elapsed * 1.8) * 0.06;
-        importedRoot.rotation.x = Math.sin(elapsed * 1.2) * 0.03;
-      } else {
-        importedRoot.rotation.z = 0;
-        importedRoot.rotation.x = 0;
+      if (hasDynamicMotion) {
+        applyResolvedTransform(elapsed);
       }
     },
   };
+
+  function applyResolvedTransform(elapsed: number): void {
+    if (!importedRoot) {
+      return;
+    }
+
+    const baseScale = importedRoot.userData.baseScale as number | undefined;
+    const rootScale = options.rootScale ?? [1, 1, 1];
+    const resolvedBaseScale = baseScale ?? 1;
+    importedRoot.scale.set(
+      resolvedBaseScale * rootScale[0],
+      resolvedBaseScale * rootScale[1],
+      resolvedBaseScale * rootScale[2],
+    );
+    importedRoot.rotation.y = options.yaw ?? 0;
+    importedRoot.position.x = basePositionX;
+    importedRoot.position.z = basePositionZ;
+    importedRoot.position.y =
+      basePositionY +
+      Math.sin(elapsed * (options.bobSpeed ?? 1.5)) *
+        (options.bobAmplitude ?? 0);
+    if (options.motionMode === 'hover') {
+      importedRoot.position.y += Math.sin(elapsed * 6.2) * 0.06;
+      importedRoot.rotation.z = Math.sin(elapsed * 4.2) * 0.16;
+      importedRoot.rotation.x = Math.sin(elapsed * 3.6) * 0.06;
+      if (options.orbitRadius) {
+        const drift = options.orbitDrift ?? 0.18;
+        const orbitSpeed = options.orbitSpeed ?? 0.8;
+        const radiusX =
+          options.orbitRadius[0] + Math.sin(elapsed * 0.7) * drift;
+        const radiusZ =
+          options.orbitRadius[1] + Math.cos(elapsed * 0.9) * drift * 0.8;
+        importedRoot.position.x += Math.cos(elapsed * orbitSpeed) * radiusX;
+        importedRoot.position.z += Math.sin(elapsed * orbitSpeed) * radiusZ;
+      }
+    } else if (options.motionMode === 'glide') {
+      importedRoot.position.y += Math.sin(elapsed * 2.4) * 0.03;
+      importedRoot.rotation.z = Math.sin(elapsed * 1.8) * 0.06;
+      importedRoot.rotation.x = Math.sin(elapsed * 1.2) * 0.03;
+    } else {
+      importedRoot.rotation.z = 0;
+      importedRoot.rotation.x = 0;
+    }
+  }
 
   function playGesture(matchers: string[], elapsed: number): void {
     if (!mixer || clips.length === 0) {
@@ -274,21 +305,37 @@ export function createImportedReviewFigure(
 
 async function loadImportedAsset(
   url: string,
-): Promise<{ scene: Group; clips: AnimationClip[] }> {
+): Promise<{ scene: Group; clips: AnimationClip[]; hasSkinnedMeshes: boolean }> {
   if (!assetPromises.has(url)) {
     assetPromises.set(
       url,
-      loader.loadAsync(url).then((gltf) => ({
-        scene: gltf.scene,
-        clips: gltf.animations,
-      })),
+      loader.loadAsync(url).then((gltf) => {
+        let hasSkinnedMeshes = false;
+        gltf.scene.traverse((child) => {
+          if (child instanceof Group) {
+            return;
+          }
+          if ('isSkinnedMesh' in child && child.isSkinnedMesh) {
+            hasSkinnedMeshes = true;
+          }
+        });
+        return {
+          scene: gltf.scene,
+          clips: gltf.animations,
+          hasSkinnedMeshes,
+        };
+      }),
     );
   }
 
   const loaded = await assetPromises.get(url)!;
   return {
-    scene: clone(loaded.scene) as Group,
+    scene:
+      loaded.hasSkinnedMeshes || loaded.clips.length > 0
+        ? (clone(loaded.scene) as Group)
+        : loaded.scene.clone(true),
     clips: loaded.clips,
+    hasSkinnedMeshes: loaded.hasSkinnedMeshes,
   };
 }
 

@@ -35,6 +35,7 @@ import {
   type AssetEntry,
   type ImportedAssetFamily,
 } from '../assets/ImportedAssetCatalog';
+import { getImportedAssetMetric } from '../assets/ImportedAssetMetrics';
 import { createImportedTheme } from '../assets/ImportedCharacterThemes';
 import { createImportedReviewFigure } from '../assets/ImportedReviewFigure';
 import { BloomCharm } from '../entities/BloomCharm';
@@ -2443,17 +2444,27 @@ function buildReviewInspection(
   toast: string;
 } {
   const lines: string[] = [];
+  const metric = getImportedAssetMetric(entry.id);
   if (options.preface) {
     lines.push(options.preface, '');
   }
   lines.push(
     `Catalog label: ${display.subtitle}`,
     `Family: ${REVIEW_FAMILY_LABELS[entry.family]} • Status: ${formatPromotionStatus(entry.status)} • Live valley: ${entry.liveAllowed ? 'yes' : 'review only'}`,
-    `Source: ${entry.source} • License: ${entry.license} • Size: ~${entry.compressedSizeKb} KB`,
+    `Source: ${entry.source} • License: ${entry.license} • Catalog target: ~${entry.compressedSizeKb} KB`,
     `Theme: ${entry.themeProfile}`,
     `Collider: ${formatColliderProfile(entry.colliderProfile)}`,
     `Animation: ${formatAnimationProfile(entry.animationProfile)}`,
   );
+  if (metric) {
+    lines.push(
+      `Payload audit: ${metric.actualSizeKb.toFixed(1)} KB shipped • ${metric.meshGpuKb.toFixed(1)} KB mesh upload • ${metric.materialCount} materials • ${metric.textureCount} textures • ${metric.animationCount} clips`,
+      `Colors: ${metric.colorReview}`,
+      `Shadows: ${metric.shadowReview}`,
+      `Runtime: ${metric.runtimeReview}`,
+      `Optimization priority: ${metric.optimizationPriority.toUpperCase()} • ${metric.recommendation}`,
+    );
+  }
   if (options.interactionLabel) {
     lines.push(`Interaction: ${options.interactionLabel}`);
   }
@@ -2463,9 +2474,9 @@ function buildReviewInspection(
   }
 
   return {
-    subtitle: `${REVIEW_FAMILY_LABELS[entry.family]} • ${entry.source} • ${entry.license} • ${entry.compressedSizeKb} KB`,
+    subtitle: `${REVIEW_FAMILY_LABELS[entry.family]} • ${entry.source} • ${entry.license} • ${metric ? `${metric.actualSizeKb.toFixed(1)} KB shipped` : `${entry.compressedSizeKb} KB`}`,
     line: lines.join('\n'),
-    toast: `${formatPromotionStatus(entry.status)} • ${entry.liveAllowed ? 'live allowed' : 'review only'} • ${formatColliderProfile(entry.colliderProfile)}`,
+    toast: `${formatPromotionStatus(entry.status)} • ${entry.liveAllowed ? 'live allowed' : 'review only'} • ${formatColliderProfile(entry.colliderProfile)}${metric ? ` • ${metric.optimizationPriority} priority` : ''}`,
   };
 }
 
