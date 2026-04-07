@@ -2,7 +2,7 @@
 
 ## Goal
 
-Bloombound now ships with a procedural-first live valley and an imported-model review lane. The visual target stays low-poly, whimsical, pastel, and kawaii, but the quality bar still comes from better silhouette discipline and reusable shape grammar rather than dropping random third-party models straight into gameplay.
+Bloombound now ships with a curated hybrid live valley and an imported-model review lane. The visual target stays low-poly, whimsical, pastel, and kawaii, but the quality bar still comes from better silhouette discipline, reusable shape grammar, and governed asset promotion rather than dropping random third-party models straight into gameplay.
 
 ## Core Shape Rules
 
