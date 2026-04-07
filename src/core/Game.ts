@@ -319,7 +319,12 @@ export class Game {
     this.time.tick();
 
     if (this.introOverlay.isOpen || this.farewellOverlay.isOpen) {
-      this.sceneRuntime.tick(this.time.delta, this.time.elapsed, this.renderer.camera);
+      this.sceneRuntime.tick(
+        this.time.delta,
+        this.time.elapsed,
+        this.renderer.camera,
+        this.audio,
+      );
       this.bloom.update(this.time.delta);
       this.audio.update(this.time.delta);
       this.renderer.render(this.sceneRuntime.scene, this.time.delta);
@@ -366,7 +371,12 @@ export class Game {
         this.getAmbientPrompt(),
     );
 
-    this.sceneRuntime.tick(this.time.delta, this.time.elapsed, this.renderer.camera);
+    this.sceneRuntime.tick(
+      this.time.delta,
+      this.time.elapsed,
+      this.renderer.camera,
+      this.audio,
+    );
     this.bloom.update(this.time.delta);
     this.renderer.render(this.sceneRuntime.scene, this.time.delta);
 

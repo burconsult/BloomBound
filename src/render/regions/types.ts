@@ -1,4 +1,5 @@
 import type { Mesh, PerspectiveCamera, Scene, Vector3 } from 'three';
+import type { AudioManager } from '../../audio/AudioManager';
 import type { Interactable } from '../../entities/Interactable';
 import type { NPC } from '../../entities/NPC';
 import type { ElevationSurface } from '../../player/ElevationSurface';
@@ -22,5 +23,10 @@ export interface SceneRuntime {
   elevationSurfaces: ElevationSurface[];
   applyRegion(regionId: string, snapshot: RegionSnapshot): void;
   getActiveRegionId(position: Vector3): string;
-  tick(delta: number, elapsed: number, camera: PerspectiveCamera): void;
+  tick(
+    delta: number,
+    elapsed: number,
+    camera: PerspectiveCamera,
+    audio?: AudioManager,
+  ): void;
 }

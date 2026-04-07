@@ -248,6 +248,7 @@ function createReviewGardenRuntime(
   const tickers: Array<
     (delta: number, elapsed: number, camera: PerspectiveCamera) => void
   > = [];
+  const audioTickers: Array<(elapsed: number, audio: AudioManager) => void> = [];
   const characterDisplays = REVIEW_GARDEN_CHARACTER_DISPLAYS;
   const sceneryDisplays = REVIEW_GARDEN_SCENERY_DISPLAYS;
   const sceneryDisplayMap = new Map(
@@ -450,6 +451,7 @@ function createReviewGardenRuntime(
     interactables,
     importedDisplays,
     tickers,
+    audioTickers,
     lighting,
     sceneryDisplayMap,
   );
@@ -478,11 +480,16 @@ function createReviewGardenRuntime(
     getActiveRegionId() {
       return 'heart_grove';
     },
-    tick(delta, elapsed, camera) {
+    tick(delta, elapsed, camera, audio) {
       void delta;
       void camera;
       for (const tick of tickers) {
         tick(delta, elapsed, camera);
+      }
+      if (audio) {
+        for (const tick of audioTickers) {
+          tick(elapsed, audio);
+        }
       }
       visuals.forEach((visual) => {
         visual.setSpeaking(false);
@@ -1047,6 +1054,7 @@ function mountReviewBridgeCrossing(
   tickers: Array<
     (delta: number, elapsed: number, camera: PerspectiveCamera) => void
   >,
+  audioTickers: Array<(elapsed: number, audio: AudioManager) => void>,
   lighting: LightingRig,
   sceneryDisplays: Map<string, ReviewGardenSceneryDisplaySpec>,
 ): void {
@@ -1055,6 +1063,10 @@ function mountReviewBridgeCrossing(
   const rockDisplay = sceneryDisplays.get('review-scenery-rocks-rts');
   const grassDisplay = sceneryDisplays.get('review-scenery-grass-rts');
   const flowerDisplay = sceneryDisplays.get('review-scenery-flowers-creative');
+  const birchDisplay = sceneryDisplays.get('review-scenery-birch-tree-user');
+  const flagDisplay = sceneryDisplays.get('review-scenery-flag-user');
+  const crowDisplay = sceneryDisplays.get('review-animal-crow');
+  const deerDisplay = sceneryDisplays.get('review-animal-deer');
   if (!bridgeDisplay || !pathDisplay) {
     return;
   }
@@ -1063,31 +1075,31 @@ function mountReviewBridgeCrossing(
   crossing.position.set(25.6, 0.02, 27.8);
 
   const bankSouth = new Mesh(
-    new PlaneGeometry(8.6, 5.2),
+    new PlaneGeometry(8.6, 5.6),
     new MeshStandardMaterial({
       color: '#7da067',
       roughness: 0.96,
     }),
   );
   bankSouth.rotation.x = -Math.PI / 2;
-  bankSouth.position.set(0, 0, 4.2);
+  bankSouth.position.set(0, 0, 4.05);
   bankSouth.receiveShadow = true;
   crossing.add(bankSouth);
 
   const bankNorth = new Mesh(
-    new PlaneGeometry(8.6, 5.2),
+    new PlaneGeometry(8.6, 5.6),
     new MeshStandardMaterial({
       color: '#7fa46d',
       roughness: 0.96,
     }),
   );
   bankNorth.rotation.x = -Math.PI / 2;
-  bankNorth.position.set(0, 0, -4.2);
+  bankNorth.position.set(0, 0, -4.05);
   bankNorth.receiveShadow = true;
   crossing.add(bankNorth);
 
   const shallows = new Mesh(
-    new PlaneGeometry(18.4, 4.8),
+    new PlaneGeometry(18.4, 4.1),
     new MeshStandardMaterial({
       color: '#8eb9bf',
       emissive: new Color('#a8dde6'),
@@ -1117,6 +1129,32 @@ function mountReviewBridgeCrossing(
   water.rotation.x = -Math.PI / 2;
   water.position.set(0, 0.006, 0);
   crossing.add(water);
+
+  const pathShoulderMaterial = new MeshStandardMaterial({
+    color: '#5a6153',
+    roughness: 0.98,
+    metalness: 0.02,
+  });
+  for (const x of [-0.92, 0.92]) {
+    const shoulder = new Mesh(new PlaneGeometry(0.44, 9.2), pathShoulderMaterial);
+    shoulder.rotation.x = -Math.PI / 2;
+    shoulder.position.set(x, 0.008, 0.05);
+    shoulder.receiveShadow = true;
+    crossing.add(shoulder);
+  }
+
+  const pathCenter = new Mesh(
+    new PlaneGeometry(1.2, 8.8),
+    new MeshStandardMaterial({
+      color: '#92907d',
+      roughness: 0.94,
+      metalness: 0.02,
+    }),
+  );
+  pathCenter.rotation.x = -Math.PI / 2;
+  pathCenter.position.set(0, 0.009, 0.05);
+  pathCenter.receiveShadow = true;
+  crossing.add(pathCenter);
 
   const foamBands: Mesh[] = [];
   for (const z of [-1.8, 1.8]) {
@@ -1150,12 +1188,29 @@ function mountReviewBridgeCrossing(
   scene.add(bridge.group);
   importedDisplays.push(bridge);
 
-  for (const z of [23.6, 31.9]) {
+  const bridgeEdgeMaterial = new MeshStandardMaterial({
+    color: '#6f4f34',
+    roughness: 0.92,
+    metalness: 0.03,
+  });
+  for (const x of [25.0, 26.2]) {
+    const edgeRail = new Mesh(
+      new BoxGeometry(0.12, 0.12, 4.3),
+      bridgeEdgeMaterial,
+    );
+    edgeRail.position.set(x, 1.52, 27.8);
+    edgeRail.castShadow = true;
+    edgeRail.receiveShadow = true;
+    scene.add(edgeRail);
+  }
+
+  for (const z of [23.95, 25.5, 30.1, 31.65]) {
     const path = createImportedReviewFigure({
       ...pathDisplay.reviewModel,
       bobAmplitude: 0,
       bobSpeed: 0,
       yaw: Math.PI / 2,
+      rootScale: [0.84, 1, 0.62],
     });
     path.group.position.set(25.6, 0.005, z);
     scene.add(path.group);
@@ -1163,15 +1218,17 @@ function mountReviewBridgeCrossing(
   }
 
   for (const surface of [
-    { z: 26.35, halfZ: 0.92, topY: 1.24 },
-    { z: 27.8, halfZ: 0.88, topY: 1.44 },
-    { z: 29.25, halfZ: 0.92, topY: 1.24 },
+    { z: 25.65, halfZ: 0.55, topY: 1.26 },
+    { z: 26.55, halfZ: 0.5, topY: 1.48 },
+    { z: 27.8, halfZ: 0.74, topY: 1.7 },
+    { z: 29.05, halfZ: 0.5, topY: 1.48 },
+    { z: 29.95, halfZ: 0.55, topY: 1.26 },
   ] as const) {
     elevationSurfaces.push({
       kind: 'box',
       x: 25.6,
       z: surface.z,
-      halfX: 0.74,
+      halfX: 0.66,
       halfZ: surface.halfZ,
       topY: surface.topY,
       rotation: Math.PI / 2,
@@ -1199,10 +1256,12 @@ function mountReviewBridgeCrossing(
 
   if (grassDisplay) {
     for (const [x, z, yaw] of [
-      [22.4, 24.5, 0.12],
-      [28.6, 24.4, -0.1],
-      [22.1, 31.2, 0.08],
-      [29.2, 31.1, -0.12],
+      [21.9, 24.2, 0.12],
+      [28.9, 24.1, -0.1],
+      [21.7, 31.3, 0.08],
+      [29.4, 31.25, -0.12],
+      [23.3, 32.2, 0.18],
+      [27.8, 23.2, -0.16],
     ] as const) {
       const grass = createImportedReviewFigure({
         ...grassDisplay.reviewModel,
@@ -1218,10 +1277,12 @@ function mountReviewBridgeCrossing(
 
   if (flowerDisplay) {
     for (const [x, z, yaw] of [
-      [24.2, 24.8, 0.1],
-      [27.0, 24.9, -0.08],
-      [24.1, 30.9, 0.12],
-      [27.1, 31.0, -0.06],
+      [23.9, 24.7, 0.1],
+      [27.2, 24.75, -0.08],
+      [23.85, 30.95, 0.12],
+      [27.2, 31.05, -0.06],
+      [29.05, 25.4, -0.1],
+      [21.9, 30.5, 0.14],
     ] as const) {
       const flowers = createImportedReviewFigure({
         ...flowerDisplay.reviewModel,
@@ -1235,8 +1296,63 @@ function mountReviewBridgeCrossing(
     }
   }
 
-  pushBoxCollider(colliders, 19.0, 27.8, 5.2, 2.15);
-  pushBoxCollider(colliders, 32.2, 27.8, 5.2, 2.15);
+  if (birchDisplay) {
+    const birch = createImportedReviewFigure({
+      ...birchDisplay.reviewModel,
+      bobAmplitude: 0,
+      bobSpeed: 0,
+      yaw: -0.22,
+      rootScale: [0.94, 1, 0.94],
+    });
+    birch.group.position.set(30.25, 0.02, 22.9);
+    scene.add(birch.group);
+    importedDisplays.push(birch);
+  }
+
+  if (deerDisplay) {
+    const deer = createImportedReviewFigure({
+      ...deerDisplay.reviewModel,
+      bobAmplitude: 0,
+      bobSpeed: 0,
+      yaw: -2.24,
+      rootScale: [0.92, 0.92, 0.92],
+    });
+    deer.group.position.set(29.5, 0.02, 32.9);
+    scene.add(deer.group);
+    importedDisplays.push(deer);
+  }
+
+  let crow: ReturnType<typeof createImportedReviewFigure> | null = null;
+  if (flagDisplay) {
+    const flag = createImportedReviewFigure({
+      ...flagDisplay.reviewModel,
+      bobAmplitude: 0,
+      bobSpeed: 0,
+      yaw: -0.16,
+      rootScale: [0.9, 1, 0.9],
+    });
+    flag.group.position.set(21.55, 0.02, 24.1);
+    scene.add(flag.group);
+    importedDisplays.push(flag);
+
+    if (crowDisplay) {
+      crow = createImportedReviewFigure({
+        ...crowDisplay.reviewModel,
+        bobAmplitude: 0.01,
+        bobSpeed: 0.9,
+        yaw: -0.24,
+        motionMode: 'glide',
+        rootOffset: [0, 2.14, 0],
+        rootScale: [0.9, 0.9, 0.9],
+      });
+      crow.group.position.set(21.62, 0.02, 24.08);
+      scene.add(crow.group);
+      importedDisplays.push(crow);
+    }
+  }
+
+  pushBoxCollider(colliders, 19.2, 27.8, 5.3, 2.05);
+  pushBoxCollider(colliders, 32.0, 27.8, 5.3, 2.05);
 
   const placard = createReviewPlacard(
     'Bridge Crossing Demo',
@@ -1288,6 +1404,18 @@ function mountReviewBridgeCrossing(
         0.64 + Math.sin(elapsed * 2 + index * 0.8) * 0.08;
       foam.position.z = (index === 0 ? -1.8 : 1.8) + Math.sin(elapsed * 1.2 + index) * 0.08;
     });
+  });
+
+  let nextCrowAt = 4.2;
+  audioTickers.push((elapsed, audio) => {
+    if (!crow || !audio.experimentalFx) {
+      return;
+    }
+    if (elapsed < nextCrowAt) {
+      return;
+    }
+    audio.playReviewAnimalCue('crow');
+    nextCrowAt = elapsed + 7 + Math.random() * 6;
   });
 }
 
