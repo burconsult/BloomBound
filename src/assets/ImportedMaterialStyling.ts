@@ -2,9 +2,7 @@ import {
   Color,
   DoubleSide,
   Group,
-  Material,
   Mesh,
-  MeshLambertMaterial,
   MeshStandardMaterial,
   SkinnedMesh,
 } from 'three';
@@ -38,9 +36,9 @@ export function styleImportedMaterials(
         options.meshRoles?.[child.name] ??
         materialRoles[material.name] ??
         'neutral';
-      const next = createImportedShadingMaterial(material);
-      if (!(next instanceof MeshLambertMaterial)) {
-        return next as Material;
+      const next = material.clone();
+      if (!(next instanceof MeshStandardMaterial)) {
+        return next;
       }
 
       const materialName = next.name.toLowerCase();
@@ -54,10 +52,24 @@ export function styleImportedMaterials(
 
       if (theme) {
         const themedColor = getSanitizedImportedColor(theme.palette[role], role);
+        const luminance = getImportedColorLuminance(themedColor);
         next.color.copy(themedColor);
+        next.roughness =
+          role === 'metal' || role === 'accent'
+            ? 0.34
+            : role === 'skin'
+              ? 0.62
+              : 0.74;
+        next.metalness =
+          role === 'metal' ? 0.22 : role === 'accent' ? 0.08 : 0.02;
+        if (luminance < 0.16) {
+          next.roughness = Math.max(next.roughness, 0.94);
+          next.metalness = 0;
+        } else if (luminance > 0.84) {
+          next.roughness = Math.max(next.roughness, 0.9);
+          next.metalness = Math.min(next.metalness, 0.01);
+        }
         next.flatShading = true;
-        next.reflectivity = role === 'metal' ? 0.04 : 0;
-        next.envMapIntensity = 0;
         if (options.allowGlow === false) {
           next.emissive.set('#000000');
           next.emissiveIntensity = 0;
@@ -77,6 +89,8 @@ export function styleImportedMaterials(
         next.emissiveMap = null;
         next.aoMap = null;
         next.normalMap = null;
+        next.metalnessMap = null;
+        next.roughnessMap = null;
         next.bumpMap = null;
         next.displacementMap = null;
         next.envMap = null;
@@ -87,16 +101,19 @@ export function styleImportedMaterials(
           next.alphaMap = null;
         }
       } else {
-        next.flatShading = true;
-        next.reflectivity = 0;
-        next.envMapIntensity = 0;
+        next.roughness = Math.max(next.roughness, 0.74);
+        next.metalness = Math.min(next.metalness, 0.06);
       }
 
       if (options.allowGlow === false) {
         next.emissive.set('#000000');
         next.emissiveIntensity = 0;
         next.flatShading = true;
-        next.reflectivity = 0;
+        next.roughness = Math.max(
+          next.roughness,
+          role === 'metal' ? 0.88 : role === 'accent' || role === 'trim' ? 0.92 : 0.96,
+        );
+        next.metalness = Math.min(next.metalness, role === 'metal' ? 0.02 : 0);
         next.envMapIntensity = 0;
       }
 
@@ -109,6 +126,8 @@ export function styleImportedMaterials(
         next.emissiveMap = null;
         next.lightMap = null;
         next.normalMap = null;
+        next.metalnessMap = null;
+        next.roughnessMap = null;
         next.bumpMap = null;
         next.displacementMap = null;
         next.vertexColors = false;
@@ -119,7 +138,8 @@ export function styleImportedMaterials(
         next.alphaTest = needsAlphaCutout ? Math.max(next.alphaTest, 0.48) : 0;
         next.transparent = false;
         next.side = DoubleSide;
-        next.reflectivity = 0;
+        next.roughness = Math.max(next.roughness, 0.9);
+        next.metalness = 0;
         next.envMapIntensity = 0;
         next.emissive.set('#000000');
         next.emissiveIntensity = 0;
@@ -138,41 +158,6 @@ export function styleImportedMaterials(
 
     child.material = Array.isArray(child.material) ? styled : styled[0];
   });
-}
-
-function createImportedShadingMaterial(material: Material): Material {
-  if (!(material instanceof MeshStandardMaterial)) {
-    return material.clone();
-  }
-
-  const next = new MeshLambertMaterial();
-  next.name = material.name;
-  next.color.copy(material.color);
-  next.emissive.copy(material.emissive);
-  next.emissiveIntensity = material.emissiveIntensity;
-  next.map = material.map;
-  next.alphaMap = material.alphaMap;
-  next.alphaTest = material.alphaTest;
-  next.transparent = material.transparent;
-  next.opacity = material.opacity;
-  next.side = material.side;
-  next.depthTest = material.depthTest;
-  next.depthWrite = material.depthWrite;
-  next.colorWrite = material.colorWrite;
-  next.fog = material.fog;
-  next.flatShading = true;
-  next.lightMap = material.lightMap;
-  next.emissiveMap = material.emissiveMap;
-  next.aoMap = material.aoMap;
-  next.normalMap = material.normalMap;
-  next.bumpMap = material.bumpMap;
-  next.displacementMap = material.displacementMap;
-  next.envMap = material.envMap;
-  next.envMapIntensity = 0;
-  next.reflectivity = 0;
-  next.vertexColors = material.vertexColors;
-  next.toneMapped = material.toneMapped;
-  return next;
 }
 
 function getSanitizedImportedColor(
@@ -199,4 +184,8 @@ function getSanitizedImportedColor(
 
   color.setHSL(hsl.h, hsl.s, hsl.l);
   return color;
+}
+
+function getImportedColorLuminance(color: Color): number {
+  return color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722;
 }
