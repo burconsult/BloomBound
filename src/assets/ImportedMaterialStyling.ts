@@ -69,7 +69,7 @@ export function styleImportedMaterials(
           next.roughness = Math.max(next.roughness, 0.9);
           next.metalness = Math.min(next.metalness, 0.01);
         }
-        next.flatShading = true;
+        next.flatShading = false;
         if (options.allowGlow === false) {
           next.emissive.set('#000000');
           next.emissiveIntensity = 0;
@@ -108,7 +108,7 @@ export function styleImportedMaterials(
       if (options.allowGlow === false) {
         next.emissive.set('#000000');
         next.emissiveIntensity = 0;
-        next.flatShading = true;
+        next.flatShading = false;
         next.roughness = Math.max(
           next.roughness,
           role === 'metal' ? 0.88 : role === 'accent' || role === 'trim' ? 0.92 : 0.96,
