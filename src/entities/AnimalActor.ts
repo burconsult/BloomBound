@@ -3,6 +3,12 @@ import { Group, MathUtils, Vector3 } from 'three';
 const TARGET = new Vector3();
 const DIRECTION = new Vector3();
 
+interface AnimalVisualHandle {
+  object: Group;
+  update?(elapsed: number): void;
+  setMoving?(moving: boolean, sprinting: boolean): void;
+}
+
 export class AnimalActor {
   readonly object: Group;
   private path: Vector3[] = [];
@@ -21,13 +27,23 @@ export class AnimalActor {
   private tailBaseRotation = new Vector3();
   private earLeftBaseRotation = new Vector3();
   private earRightBaseRotation = new Vector3();
+  private readonly visualUpdate: ((elapsed: number) => void) | null = null;
+  private readonly motionSetter: ((moving: boolean, sprinting: boolean) => void) | null = null;
+  private lastMoving = false;
+  private lastSprinting = false;
 
   constructor(
-    object: Group,
+    object: Group | AnimalVisualHandle,
     private readonly moveSpeed = 1.6,
     private readonly bobAmplitude = 0.06,
   ) {
-    this.object = object;
+    if (object instanceof Group) {
+      this.object = object;
+    } else {
+      this.object = object.object;
+      this.visualUpdate = object.update ?? null;
+      this.motionSetter = object.setMoving ?? null;
+    }
   }
 
   setPosition(position: Vector3): void {
@@ -40,6 +56,7 @@ export class AnimalActor {
     this.currentIndex = 0;
     this.active = this.path.length > 0;
     this.delay = delaySeconds;
+    this.syncMotionState(this.active && this.delay <= 0, false);
   }
 
   stop(): void {
@@ -47,10 +64,12 @@ export class AnimalActor {
     this.path = [];
     this.currentIndex = 0;
     this.delay = 0;
+    this.syncMotionState(false, false);
   }
 
   update(delta: number, elapsed: number): void {
     const moving = this.active && this.delay <= 0;
+    this.syncMotionState(moving, moving);
     const gaitPhase = elapsed * (moving ? 12 : 4.2) + this.currentIndex * 0.8;
     const bobScale = moving ? 1.45 : 0.55;
     this.object.position.y =
@@ -59,12 +78,15 @@ export class AnimalActor {
 
     if (!this.active) {
       this.animateRig(elapsed, false);
+      this.visualUpdate?.(elapsed);
       return;
     }
 
     if (this.delay > 0) {
       this.delay = Math.max(0, this.delay - delta);
       this.animateRig(elapsed, false);
+      this.syncMotionState(false, false);
+      this.visualUpdate?.(elapsed);
       return;
     }
 
@@ -88,8 +110,10 @@ export class AnimalActor {
       this.currentIndex += 1;
       if (this.currentIndex >= this.path.length) {
         this.active = false;
+        this.syncMotionState(false, false);
       }
       this.animateRig(elapsed, true);
+      this.visualUpdate?.(elapsed);
       return;
     }
 
@@ -98,6 +122,19 @@ export class AnimalActor {
     const facing = Math.atan2(DIRECTION.x, DIRECTION.z);
     this.object.rotation.y = MathUtils.lerp(this.object.rotation.y, facing, 0.16);
     this.animateRig(elapsed, true);
+    this.visualUpdate?.(elapsed);
+  }
+
+  private syncMotionState(moving: boolean, sprinting: boolean): void {
+    if (
+      this.lastMoving === moving &&
+      this.lastSprinting === sprinting
+    ) {
+      return;
+    }
+    this.lastMoving = moving;
+    this.lastSprinting = sprinting;
+    this.motionSetter?.(moving, sprinting);
   }
 
   private animateRig(elapsed: number, moving: boolean): void {

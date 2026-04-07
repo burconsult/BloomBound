@@ -7,10 +7,63 @@ import {
   MeshStandardMaterial,
   SphereGeometry,
 } from 'three';
+import {
+  REVIEW_FOX_ROLES,
+  createImportedTheme,
+} from './ImportedCharacterThemes';
+import { createImportedReviewFigure } from './ImportedReviewFigure';
 import { FOX_RECIPE } from './AnimalRecipes';
 import { applyShadowPolicy } from './PrefabFactory';
 
-export function createFoxVisual(accent = '#ffc57b'): Group {
+export interface AnimalVisualRig {
+  object: Group;
+  update(elapsed: number): void;
+  setMoving(moving: boolean, sprinting: boolean): void;
+}
+
+export function createFoxVisual(accent = '#ffc57b'): AnimalVisualRig {
+  const fallback = createProceduralFoxFallback(accent);
+  const imported = createImportedReviewFigure({
+    url: '/models/review-fox-quaternius.glb',
+    targetHeight: 0.84,
+    yaw: 0,
+    bobAmplitude: 0,
+    bobSpeed: 0,
+    fallback,
+    materialRoles: REVIEW_FOX_ROLES,
+    theme: createImportedTheme({
+      skin: '#f2ead8',
+      primary: '#d68b53',
+      secondary: '#f5d7b8',
+      accent,
+      metal: '#c9c2b5',
+      trim: '#fff2dd',
+      hair: '#6c4634',
+      boots: '#3f2f2b',
+      neutral: '#80675f',
+      eyes: '#23211f',
+    }),
+    allowGlow: false,
+    ambientClipMatchers: ['idle_2_headlow', 'idle_2', 'idle', 'eating'],
+    interactionClipMatchers: ['walk', 'gallop'],
+  });
+
+  return {
+    object: imported.group,
+    update(elapsed) {
+      imported.update(elapsed);
+    },
+    setMoving(moving, sprinting) {
+      if (moving) {
+        imported.triggerInteraction([sprinting ? 'gallop' : 'walk', 'walk']);
+        return;
+      }
+      imported.triggerInteraction(['eating', 'idle_2_headlow', 'idle_2', 'idle']);
+    },
+  };
+}
+
+function createProceduralFoxFallback(accent = '#ffc57b'): Group {
   const group = new Group();
 
   const furMaterial = new MeshStandardMaterial({

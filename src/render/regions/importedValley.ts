@@ -1,12 +1,16 @@
 import {
+  DoubleSide,
+  PlaneGeometry,
   Color,
   ConeGeometry,
   Group,
+  MathUtils,
   Mesh,
   MeshStandardMaterial,
   PerspectiveCamera,
   Scene,
   SphereGeometry,
+  Vector3,
 } from 'three';
 import { createImportedTheme } from '../../assets/ImportedCharacterThemes';
 import {
@@ -104,12 +108,14 @@ export function createImportedValleyRig(
 ): ImportedValleyRig {
   const importedDisplays: ImportedReviewFigure[] = [];
   const stageBindings: StageBinding[] = [];
-  const ambientUpdaters: Array<(elapsed: number) => void> = [];
+  const ambientUpdaters: Array<(delta: number, elapsed: number) => void> = [];
 
   mountBoundaryMountains(scene, colliders, importedDisplays);
   mountBoundaryForests(scene, colliders, importedDisplays);
   mountMainRoutes(scene, importedDisplays);
+  mountSouthCoastline(scene, importedDisplays, ambientUpdaters);
   mountSouthSeaShip(scene, importedDisplays, ambientUpdaters);
+  mountAmbientFauna(scene, importedDisplays, ambientUpdaters);
   mountHeartGroveImports(scene, colliders, importedDisplays, stageBindings);
   mountSunkenGardenImports(scene, colliders, importedDisplays, stageBindings);
   mountCinderMeadowImports(scene, colliders, importedDisplays, stageBindings);
@@ -122,7 +128,7 @@ export function createImportedValleyRig(
   }
 
   return {
-    tick(_delta, elapsed) {
+    tick(delta, elapsed) {
       importedDisplays.forEach((display) => {
         display.update(elapsed);
       });
@@ -130,7 +136,7 @@ export function createImportedValleyRig(
         syncStageBinding(binding);
         binding.effect?.update(elapsed);
       });
-      ambientUpdaters.forEach((update) => update(elapsed));
+      ambientUpdaters.forEach((update) => update(delta, elapsed));
     },
     applyRegion(regionId, snapshot) {
       applyStage(stageBindings, regionId, snapshot);
@@ -144,23 +150,24 @@ function mountBoundaryMountains(
   importedDisplays: ImportedReviewFigure[],
 ): void {
   const placements: LivePlacement[] = [
-    { sourceId: 'review-scenery-mountain-rts', position: [-52, 0.02, 36], rotation: -0.14, modelOverride: { targetHeight: 7.4 } },
-    { sourceId: 'review-scenery-mountain-rts', position: [-54, 0.02, 8], rotation: 0.08, modelOverride: { targetHeight: 6.8 } },
-    { sourceId: 'review-scenery-mountain-rts', position: [-50, 0.02, -22], rotation: -0.22, modelOverride: { targetHeight: 7.2 } },
-    { sourceId: 'review-scenery-mountain-rts', position: [-32, 0.02, -49], rotation: 0.04, modelOverride: { targetHeight: 6.4 } },
-    { sourceId: 'review-scenery-mountain-rts', position: [2, 0.02, -53], rotation: -0.08, modelOverride: { targetHeight: 6.8 } },
-    { sourceId: 'review-scenery-mountain-rts', position: [34, 0.02, -49], rotation: 0.12, modelOverride: { targetHeight: 6.6 } },
-    { sourceId: 'review-scenery-mountain-rts', position: [53, 0.02, -22], rotation: -0.16, modelOverride: { targetHeight: 7.3 } },
-    { sourceId: 'review-scenery-mountain-rts', position: [54, 0.02, 6], rotation: 0.12, modelOverride: { targetHeight: 7.1 } },
-    { sourceId: 'review-scenery-mountain-rts', position: [48, 0.02, 36], rotation: -0.1, modelOverride: { targetHeight: 7.6 } },
-    { sourceId: 'review-scenery-mountain-rts', position: [16, 0.02, 53], rotation: 0.08, modelOverride: { targetHeight: 6.5 } },
-    { sourceId: 'review-scenery-mountain-rts', position: [-18, 0.02, 52], rotation: -0.12, modelOverride: { targetHeight: 6.9 } },
-    { sourceId: 'review-scenery-mountain-rts', position: [-46, 0.02, 24], rotation: 0.14, modelOverride: { targetHeight: 6.7 } },
-    { sourceId: 'review-scenery-mountains-user', position: [-42, 0.02, -55], rotation: 0.08, modelOverride: { targetHeight: 5.2 } },
-    { sourceId: 'review-scenery-mountain-group-user', position: [0, 0.02, -57], rotation: -0.06, modelOverride: { targetHeight: 4.6 } },
-    { sourceId: 'review-scenery-mountain-group-user', position: [41, 0.02, -54], rotation: 0.14, modelOverride: { targetHeight: 4.8 } },
-    { sourceId: 'review-scenery-mountain-group-user', position: [-53, 0.02, 42], rotation: 0.12, modelOverride: { targetHeight: 4.5 } },
-    { sourceId: 'review-scenery-mountain-group-user', position: [52, 0.02, 43], rotation: -0.08, modelOverride: { targetHeight: 4.7 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [-56, 0.02, 37], rotation: -0.14, collider: { kind: 'circle', radius: 4.6 }, modelOverride: { targetHeight: 9.2 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [-58, 0.02, 10], rotation: 0.08, collider: { kind: 'circle', radius: 4.2 }, modelOverride: { targetHeight: 8.6 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [-54, 0.02, -20], rotation: -0.22, collider: { kind: 'circle', radius: 4.5 }, modelOverride: { targetHeight: 9.0 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [-40, 0.02, -51], rotation: 0.04, collider: { kind: 'circle', radius: 3.8 }, modelOverride: { targetHeight: 7.8 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [-14, 0.02, -56], rotation: -0.06, collider: { kind: 'circle', radius: 3.6 }, modelOverride: { targetHeight: 7.4 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [18, 0.02, -56], rotation: 0.04, collider: { kind: 'circle', radius: 3.6 }, modelOverride: { targetHeight: 7.6 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [42, 0.02, -51], rotation: 0.12, collider: { kind: 'circle', radius: 3.9 }, modelOverride: { targetHeight: 8.1 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [57, 0.02, -19], rotation: -0.16, collider: { kind: 'circle', radius: 4.6 }, modelOverride: { targetHeight: 9.1 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [58, 0.02, 10], rotation: 0.12, collider: { kind: 'circle', radius: 4.3 }, modelOverride: { targetHeight: 8.8 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [53, 0.02, 38], rotation: -0.1, collider: { kind: 'circle', radius: 4.4 }, modelOverride: { targetHeight: 9.4 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [18, 0.02, 56], rotation: 0.08, collider: { kind: 'circle', radius: 3.8 }, modelOverride: { targetHeight: 7.9 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [-18, 0.02, 56], rotation: -0.12, collider: { kind: 'circle', radius: 4.0 }, modelOverride: { targetHeight: 8.3 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [-50, 0.02, 27], rotation: 0.14, collider: { kind: 'circle', radius: 4.1 }, modelOverride: { targetHeight: 8.1 } },
+    { sourceId: 'review-scenery-mountains-user', position: [-50, 0.02, -57], rotation: 0.08, collider: { kind: 'circle', radius: 3.6 }, modelOverride: { targetHeight: 6.2 } },
+    { sourceId: 'review-scenery-mountain-group-user', position: [0, 0.02, -60], rotation: -0.06, collider: { kind: 'circle', radius: 3.2 }, modelOverride: { targetHeight: 5.8 } },
+    { sourceId: 'review-scenery-mountain-group-user', position: [48, 0.02, -57], rotation: 0.14, collider: { kind: 'circle', radius: 3.4 }, modelOverride: { targetHeight: 5.8 } },
+    { sourceId: 'review-scenery-mountain-group-user', position: [-56, 0.02, 46], rotation: 0.12, collider: { kind: 'circle', radius: 3.2 }, modelOverride: { targetHeight: 5.4 } },
+    { sourceId: 'review-scenery-mountain-group-user', position: [55, 0.02, 46], rotation: -0.08, collider: { kind: 'circle', radius: 3.2 }, modelOverride: { targetHeight: 5.6 } },
   ];
 
   mountPlacements(scene, colliders, importedDisplays, [], placements);
@@ -214,6 +221,22 @@ function mountMainRoutes(
     },
     {
       points: [
+        [-1.1, 3.7],
+        [-1.7, 4.8],
+        [-2.2, 5.7],
+      ] as Array<[number, number]>,
+      theme: HEART_PATH_THEME,
+    },
+    {
+      points: [
+        [1.2, 3.7],
+        [2.6, 4.2],
+        [4.2, 4.7],
+      ] as Array<[number, number]>,
+      theme: HEART_PATH_THEME,
+    },
+    {
+      points: [
         [0, 4.8],
         [0, 6.3],
         [0, 8],
@@ -226,6 +249,36 @@ function mountMainRoutes(
         [28.4, -16],
         [31.1, -14.2],
         [33.2, -12.4],
+      ] as Array<[number, number]>,
+      theme: SUNKEN_PATH_THEME,
+    },
+    {
+      points: [
+        [16.8, -13.6],
+        [19.8, -14.3],
+        [22.6, -14.4],
+        [25.6, -15.1],
+        [28.8, -16],
+      ] as Array<[number, number]>,
+      theme: SUNKEN_PATH_THEME,
+    },
+    {
+      points: [
+        [28.7, -16.1],
+        [27.2, -15.2],
+        [25.8, -13.8],
+        [24.8, -12.6],
+        [23.8, -11.9],
+      ] as Array<[number, number]>,
+      theme: SUNKEN_PATH_THEME,
+    },
+    {
+      points: [
+        [16.8, -13.5],
+        [18.4, -14.9],
+        [20.8, -15.8],
+        [23.2, -15.2],
+        [23.8, -11.9],
       ] as Array<[number, number]>,
       theme: SUNKEN_PATH_THEME,
     },
@@ -243,17 +296,58 @@ function mountMainRoutes(
     },
     {
       points: [
-        [28.8, 23.2],
-        [27.1, 25.1],
-        [26, 27.2],
+        [-22.4, 18.4],
+        [-20.2, 18.8],
+        [-17.8, 18.9],
+        [-15.6, 17.8],
+        [-16.5, 20.8],
+        [-18.2, 24.2],
+      ] as Array<[number, number]>,
+      theme: MOSS_PATH_THEME,
+    },
+    {
+      points: [
+        [-21.2, 18.4],
+        [-20.1, 20.2],
+        [-19.4, 22],
+        [-18.2, 24.2],
+      ] as Array<[number, number]>,
+      theme: MOSS_PATH_THEME,
+    },
+    {
+      points: [
+        [17.6, 19.2],
+        [19.1, 17.5],
+        [20.8, 16.2],
+        [22.5, 17.4],
+        [24.6, 18.8],
       ] as Array<[number, number]>,
       theme: CLOUD_PATH_THEME,
     },
     {
       points: [
-        [28.8, 23.2],
-        [31.2, 23.4],
-        [33.6, 24],
+        [24.6, 18.8],
+        [23, 18],
+        [21.6, 17.1],
+        [20.8, 16.2],
+      ] as Array<[number, number]>,
+      theme: CLOUD_PATH_THEME,
+    },
+    {
+      points: [
+        [20.8, 16.2],
+        [20, 17.2],
+        [19, 18.5],
+        [18, 20.2],
+      ] as Array<[number, number]>,
+      theme: CLOUD_PATH_THEME,
+    },
+    {
+      points: [
+        [20.8, 16.2],
+        [22.4, 16.4],
+        [24.1, 16.8],
+        [25.6, 17],
       ] as Array<[number, number]>,
       theme: CLOUD_PATH_THEME,
     },
@@ -1173,10 +1267,174 @@ function mountCloudmillImports(
   mountPlacements(scene, colliders, importedDisplays, stageBindings, placements);
 }
 
+function mountSouthCoastline(
+  scene: Scene,
+  importedDisplays: ImportedReviewFigure[],
+  ambientUpdaters: Array<(delta: number, elapsed: number) => void>,
+): void {
+  const coastline = new Group();
+  coastline.position.set(6, 0, -64.5);
+
+  const beach = new Mesh(
+    new PlaneGeometry(58, 16),
+    new MeshStandardMaterial({
+      color: '#d4c19a',
+      roughness: 0.94,
+      metalness: 0.02,
+      side: DoubleSide,
+    }),
+  );
+  beach.rotation.x = -Math.PI / 2;
+  beach.position.set(0, 0.015, 4.8);
+  beach.receiveShadow = true;
+  coastline.add(beach);
+
+  const wetSand = new Mesh(
+    new PlaneGeometry(60, 9),
+    new MeshStandardMaterial({
+      color: '#bca888',
+      roughness: 0.98,
+      metalness: 0.01,
+      side: DoubleSide,
+    }),
+  );
+  wetSand.rotation.x = -Math.PI / 2;
+  wetSand.position.set(0, 0.012, -1.8);
+  wetSand.receiveShadow = true;
+  coastline.add(wetSand);
+
+  const sea = new Mesh(
+    new PlaneGeometry(92, 34),
+    new MeshStandardMaterial({
+      color: '#7cb7d6',
+      emissive: new Color('#4f88af'),
+      emissiveIntensity: 0.18,
+      roughness: 0.32,
+      metalness: 0.04,
+      transparent: true,
+      opacity: 0.92,
+      side: DoubleSide,
+    }),
+  );
+  sea.rotation.x = -Math.PI / 2;
+  sea.position.set(0, -0.18, -13.8);
+  coastline.add(sea);
+
+  const foamStrips: Mesh[] = [];
+  for (const [x, z, width] of [
+    [-18, -6.1, 9.8],
+    [-8.6, -6.5, 11.2],
+    [1.4, -6.2, 10.4],
+    [12.2, -6.6, 10.8],
+    [22.6, -6.3, 9.6],
+  ] as const) {
+    const foam = new Mesh(
+      new PlaneGeometry(width, 0.9),
+      new MeshStandardMaterial({
+        color: '#eef9ff',
+        emissive: new Color('#cdeaff'),
+        emissiveIntensity: 0.12,
+        roughness: 0.5,
+        transparent: true,
+        opacity: 0.64,
+        side: DoubleSide,
+      }),
+    );
+    foam.rotation.x = -Math.PI / 2;
+    foam.position.set(x, 0.028, z);
+    coastline.add(foam);
+    foamStrips.push(foam);
+  }
+
+  scene.add(coastline);
+
+  mountPlacements(scene, [], importedDisplays, [], [
+    {
+      sourceId: 'review-scenery-rocks-rts',
+      position: [-17.4, 0.02, -58.4],
+      rotation: -0.22,
+      modelOverride: { theme: CLOUD_ROCK_THEME, targetHeight: 1.46 },
+    },
+    {
+      sourceId: 'review-scenery-rock-rts',
+      position: [-9.8, 0.02, -58.8],
+      rotation: 0.14,
+      modelOverride: { theme: CLOUD_ROCK_THEME, targetHeight: 1.34 },
+    },
+    {
+      sourceId: 'review-scenery-rocks-rts',
+      position: [2.1, 0.02, -58.0],
+      rotation: -0.1,
+      modelOverride: { theme: CLOUD_ROCK_THEME, targetHeight: 1.54 },
+    },
+    {
+      sourceId: 'review-scenery-rock-rts',
+      position: [15.7, 0.02, -58.7],
+      rotation: 0.18,
+      modelOverride: { theme: CLOUD_ROCK_THEME, targetHeight: 1.28 },
+    },
+    {
+      sourceId: 'review-scenery-wood-log-user',
+      position: [-4.2, 0.02, -57.6],
+      rotation: -0.34,
+      modelOverride: { theme: CLOUDMILL_STRUCTURE_THEME, targetHeight: 0.92 },
+    },
+    {
+      sourceId: 'review-scenery-birch-tree-user',
+      position: [-22.6, 0.02, -55.9],
+      rotation: 0.14,
+      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 3.22 },
+    },
+    {
+      sourceId: 'review-scenery-birch-tree-user',
+      position: [27.4, 0.02, -56.1],
+      rotation: -0.16,
+      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 3.18 },
+    },
+    {
+      sourceId: 'review-scenery-grass-rts',
+      position: [-12.2, 0.02, -56.2],
+      rotation: 0.08,
+      modelOverride: { theme: HEART_TREE_THEME, targetHeight: 0.92 },
+    },
+    {
+      sourceId: 'review-scenery-grass-rts',
+      position: [6.8, 0.02, -56.7],
+      rotation: -0.12,
+      modelOverride: { theme: HEART_TREE_THEME, targetHeight: 0.96 },
+    },
+    {
+      sourceId: 'review-scenery-flowers-creative',
+      position: [-15.6, 0.02, -55.4],
+      rotation: 0.1,
+      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 0.86 },
+    },
+    {
+      sourceId: 'review-scenery-flowers-creative',
+      position: [10.5, 0.02, -55.8],
+      rotation: -0.08,
+      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 0.82 },
+    },
+  ]);
+
+  ambientUpdaters.push((_delta, elapsed) => {
+    sea.position.y = -0.18 + Math.sin(elapsed * 0.92) * 0.05;
+    sea.rotation.z = Math.sin(elapsed * 0.08) * 0.01;
+    sea.rotation.x = -Math.PI / 2 + Math.cos(elapsed * 0.1) * 0.004;
+    const seaMaterial = sea.material as MeshStandardMaterial;
+    seaMaterial.emissiveIntensity = 0.16 + Math.sin(elapsed * 0.42) * 0.04;
+    foamStrips.forEach((foam, index) => {
+      const material = foam.material as MeshStandardMaterial;
+      foam.position.z = -6.35 + Math.sin(elapsed * 1.05 + index * 0.7) * 0.18;
+      material.opacity = 0.54 + Math.sin(elapsed * 1.4 + index * 0.5) * 0.08;
+    });
+  });
+}
+
 function mountSouthSeaShip(
   scene: Scene,
   importedDisplays: ImportedReviewFigure[],
-  ambientUpdaters: Array<(elapsed: number) => void>,
+  ambientUpdaters: Array<(delta: number, elapsed: number) => void>,
 ): void {
   const source = SCENERY_BY_ID.get('review-scenery-sail-ship-user');
   if (!source) {
@@ -1185,25 +1443,238 @@ function mountSouthSeaShip(
 
   const imported = createImportedReviewFigure({
     ...source.reviewModel,
+    targetHeight: 4.6,
     bobAmplitude: 0,
     bobSpeed: 0,
   });
-  imported.group.position.set(-8, -1.04, -74);
+  imported.group.position.set(12, -1.02, -78.8);
   scene.add(imported.group);
   importedDisplays.push(imported);
 
-  ambientUpdaters.push((elapsed) => {
-    const heading = elapsed * 0.11;
-    const radiusX = 18.6;
-    const radiusZ = 5.8;
-    imported.group.position.x = Math.cos(heading) * radiusX;
-    imported.group.position.z = -73.5 + Math.sin(heading * 0.92) * radiusZ;
-    imported.group.position.y = -1.04 + Math.sin(elapsed * 1.7) * 0.06;
-    const tangentX = -Math.sin(heading) * radiusX;
-    const tangentZ = Math.cos(heading * 0.92) * radiusZ * 0.92;
-    imported.group.rotation.y = Math.atan2(tangentX, tangentZ) + Math.PI * 0.5;
-    imported.group.rotation.z = Math.sin(elapsed * 1.6) * 0.05;
-    imported.group.rotation.x = Math.sin(elapsed * 1.2) * 0.03;
+  ambientUpdaters.push((_delta, elapsed) => {
+    imported.group.position.x = 12 + Math.sin(elapsed * 0.18) * 0.52;
+    imported.group.position.z = -78.8 + Math.cos(elapsed * 0.14) * 0.76;
+    imported.group.position.y =
+      -1.02 +
+      Math.sin(elapsed * 1.12) * 0.07 +
+      Math.cos(elapsed * 0.46) * 0.02;
+    imported.group.rotation.y = 0.18 + Math.sin(elapsed * 0.16) * 0.1;
+    imported.group.rotation.z = Math.sin(elapsed * 1.08) * 0.05;
+    imported.group.rotation.x = Math.cos(elapsed * 1.34) * 0.03;
+  });
+}
+
+function mountAmbientFauna(
+  scene: Scene,
+  importedDisplays: ImportedReviewFigure[],
+  ambientUpdaters: Array<(delta: number, elapsed: number) => void>,
+): void {
+  const groundedSpecs = [
+    {
+      sourceId: 'review-animal-deer',
+      center: [-13.2, 0.02, 15.4] as [number, number, number],
+      bounds: [3, 2.1] as [number, number],
+      walkSpeed: 0.94,
+      runSpeed: 1.82,
+      phase: 0.4,
+    },
+    {
+      sourceId: 'review-animal-deer',
+      center: [-27.8, 0.02, 21.6] as [number, number, number],
+      bounds: [2.4, 1.8] as [number, number],
+      walkSpeed: 0.9,
+      runSpeed: 1.76,
+      phase: 1.2,
+    },
+  ];
+
+  const roamers = groundedSpecs
+    .map((spec) => {
+      const source = SCENERY_BY_ID.get(spec.sourceId);
+      if (!source) {
+        return null;
+      }
+      const imported = createImportedReviewFigure({
+        ...source.reviewModel,
+        bobAmplitude: 0,
+        bobSpeed: 0,
+      });
+      imported.group.position.set(spec.center[0], spec.center[1], spec.center[2]);
+      scene.add(imported.group);
+      importedDisplays.push(imported);
+      return {
+        imported,
+        center: new Vector3(...spec.center),
+        bounds: spec.bounds,
+        walkSpeed: spec.walkSpeed,
+        runSpeed: spec.runSpeed,
+        phase: spec.phase,
+        target: new Vector3(...spec.center),
+        speed: 0,
+        moving: false,
+        sprinting: false,
+        nextStateAt: 2.8 + Math.random() * 2.6,
+        nextAnimationAt: 0,
+      };
+    })
+    .filter(Boolean) as Array<{
+    imported: ImportedReviewFigure;
+    center: Vector3;
+    bounds: [number, number];
+    walkSpeed: number;
+    runSpeed: number;
+    phase: number;
+    target: Vector3;
+    speed: number;
+    moving: boolean;
+    sprinting: boolean;
+    nextStateAt: number;
+    nextAnimationAt: number;
+  }>;
+
+  const flyerSpecs = [
+    {
+      sourceId: 'review-animal-hummingbird',
+      center: [28.8, 0.02, -14.9] as [number, number, number],
+      radiusX: 1.2,
+      radiusZ: 0.8,
+      height: 0.18,
+      speed: 1.18,
+      phase: 0.6,
+    },
+    {
+      sourceId: 'review-animal-hummingbird-rose',
+      center: [30.4, 0.02, -13.7] as [number, number, number],
+      radiusX: 1.0,
+      radiusZ: 0.7,
+      height: 0.14,
+      speed: 1.04,
+      phase: 1.4,
+    },
+    {
+      sourceId: 'review-animal-hummingbird-gold',
+      center: [29.9, 0.02, 24.2] as [number, number, number],
+      radiusX: 1.3,
+      radiusZ: 0.86,
+      height: 0.18,
+      speed: 1.1,
+      phase: 2.2,
+    },
+    {
+      sourceId: 'review-animal-crow',
+      center: [-29.8, 0.02, -16.4] as [number, number, number],
+      radiusX: 2.6,
+      radiusZ: 1.5,
+      height: 1.18,
+      speed: 0.42,
+      phase: 0.8,
+    },
+  ];
+
+  const flyers = flyerSpecs
+    .map((spec) => {
+      const source = SCENERY_BY_ID.get(spec.sourceId);
+      if (!source) {
+        return null;
+      }
+      const imported = createImportedReviewFigure({
+        ...source.reviewModel,
+        bobAmplitude: 0,
+        bobSpeed: 0,
+      });
+      imported.group.position.set(spec.center[0], spec.center[1], spec.center[2]);
+      scene.add(imported.group);
+      importedDisplays.push(imported);
+      return {
+        imported,
+        center: new Vector3(...spec.center),
+        radiusX: spec.radiusX,
+        radiusZ: spec.radiusZ,
+        height: spec.height,
+        speed: spec.speed,
+        phase: spec.phase,
+      };
+    })
+    .filter(Boolean) as Array<{
+    imported: ImportedReviewFigure;
+    center: Vector3;
+    radiusX: number;
+    radiusZ: number;
+    height: number;
+    speed: number;
+    phase: number;
+  }>;
+
+  ambientUpdaters.push((delta, elapsed) => {
+    roamers.forEach((roamer, index) => {
+      if (!roamer.moving && elapsed >= roamer.nextStateAt) {
+        const heading = elapsed * 0.34 + roamer.phase + index * 0.7;
+        roamer.target.set(
+          roamer.center.x + Math.cos(heading) * (0.6 + Math.random() * roamer.bounds[0]),
+          roamer.center.y,
+          roamer.center.z + Math.sin(heading * 1.08) * (0.4 + Math.random() * roamer.bounds[1]),
+        );
+        roamer.sprinting = Math.random() < 0.2;
+        roamer.speed = roamer.sprinting ? roamer.runSpeed : roamer.walkSpeed;
+        roamer.moving = true;
+        roamer.imported.triggerInteraction([
+          roamer.sprinting ? 'gallop' : 'walk',
+          'walk',
+        ]);
+        roamer.nextAnimationAt = elapsed + (roamer.sprinting ? 0.72 : 1.08);
+      }
+
+      if (!roamer.moving) {
+        return;
+      }
+
+      if (elapsed >= roamer.nextAnimationAt) {
+        roamer.imported.triggerInteraction([
+          roamer.sprinting ? 'gallop' : 'walk',
+          'walk',
+        ]);
+        roamer.nextAnimationAt = elapsed + (roamer.sprinting ? 0.72 : 1.08);
+      }
+
+      const offset = roamer.target.clone().sub(roamer.imported.group.position);
+      offset.y = 0;
+      const distance = offset.length();
+      if (distance < 0.12) {
+        roamer.moving = false;
+        roamer.imported.triggerInteraction(['eating', 'idle_headlow', 'idle_2', 'idle']);
+        roamer.nextStateAt = elapsed + 1.8 + Math.random() * 3 + index * 0.22;
+        return;
+      }
+
+      offset.normalize();
+      roamer.imported.group.position.addScaledVector(
+        offset,
+        Math.min(distance, roamer.speed * delta),
+      );
+      const facing = Math.atan2(offset.x, offset.z);
+      roamer.imported.group.rotation.y = lerpAngle(
+        roamer.imported.group.rotation.y,
+        facing,
+        0.12,
+      );
+    });
+
+    flyers.forEach((flyer, index) => {
+      const heading = elapsed * flyer.speed + flyer.phase + index * 0.6;
+      const nextX = flyer.center.x + Math.cos(heading) * flyer.radiusX;
+      const nextZ = flyer.center.z + Math.sin(heading * 1.1) * flyer.radiusZ;
+      flyer.imported.group.position.set(
+        nextX,
+        flyer.center.y + Math.sin(heading * 1.9) * 0.08,
+        nextZ,
+      );
+      const tangentX = -Math.sin(heading) * flyer.radiusX;
+      const tangentZ = Math.cos(heading * 1.1) * flyer.radiusZ * 1.1;
+      flyer.imported.group.rotation.y = Math.atan2(tangentX, tangentZ) + Math.PI * 0.5;
+      flyer.imported.group.position.y += flyer.height;
+      flyer.imported.group.rotation.z = Math.sin(heading * 1.6) * 0.08;
+      flyer.imported.group.rotation.x = Math.cos(heading * 1.3) * 0.04;
+    });
   });
 }
 
@@ -1675,6 +2146,11 @@ function createSceneryTheme(
     neutral: '#8a8277',
     eyes: '#2f3436',
   });
+}
+
+function lerpAngle(current: number, target: number, alpha: number): number {
+  const delta = Math.atan2(Math.sin(target - current), Math.cos(target - current));
+  return current + delta * MathUtils.clamp(alpha, 0, 1);
 }
 
 function CINDER_STRUCTURE_THEME() {

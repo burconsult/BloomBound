@@ -273,7 +273,7 @@ export function buildCinderMeadowRegion(
   let cageDoorHinge: Group | null = cageProp.doorHinge;
 
   const foxActors = FOX_IDLE_OFFSETS.map((offset, index) => {
-    const actor = new AnimalActor(createFoxVisual('#ffc57b'), 2.2, 0.045 + index * 0.008);
+    const actor = new AnimalActor(createFoxVisual('#ffc57b'), 2.2, 0.02 + index * 0.004);
     actor.setPosition(
       new Vector3(layout.landmarks.foxCage[0], 0.32, layout.landmarks.foxCage[2]).add(offset),
     );

@@ -3197,51 +3197,53 @@ function buildSunkenGarden(
     scene.add(rise);
   }
 
-  const mainPath = createWindingPath(
-    scene,
-    [
-      [16.8, -13.6],
-      [19.8, -14.3],
-      [22.6, -14.4],
-      [25.6, -15.1],
-      [28.8, -16],
-    ],
-    '#77624f',
-    '#9ee8da',
-    2.9,
-  );
-  gardenPathMaterials.push(...mainPath.pathMaterials);
-  gardenTrimMaterials.push(...mainPath.trimMaterials);
-  const greenhousePath = createWindingPath(
-    scene,
-    [
-      [28.7, -16.1],
-      [27.2, -15.2],
-      [25.8, -13.8],
-      [24.8, -12.6],
-      [23.8, -11.9],
-    ],
-    '#7b6751',
-    '#ffbfd1',
-    2.2,
-  );
-  gardenPathMaterials.push(...greenhousePath.pathMaterials);
-  gardenTrimMaterials.push(...greenhousePath.trimMaterials);
-  const basinPath = createWindingPath(
-    scene,
-    [
-      [16.8, -13.5],
-      [18.4, -14.9],
-      [20.8, -15.8],
-      [23.2, -15.2],
-      [23.8, -11.9],
-    ],
-    '#73604e',
-    '#8de3d0',
-    2.1,
-  );
-  gardenPathMaterials.push(...basinPath.pathMaterials);
-  gardenTrimMaterials.push(...basinPath.trimMaterials);
+  if (!USE_IMPORTED_PLAYABLE_ART) {
+    const mainPath = createWindingPath(
+      scene,
+      [
+        [16.8, -13.6],
+        [19.8, -14.3],
+        [22.6, -14.4],
+        [25.6, -15.1],
+        [28.8, -16],
+      ],
+      '#77624f',
+      '#9ee8da',
+      2.9,
+    );
+    gardenPathMaterials.push(...mainPath.pathMaterials);
+    gardenTrimMaterials.push(...mainPath.trimMaterials);
+    const greenhousePath = createWindingPath(
+      scene,
+      [
+        [28.7, -16.1],
+        [27.2, -15.2],
+        [25.8, -13.8],
+        [24.8, -12.6],
+        [23.8, -11.9],
+      ],
+      '#7b6751',
+      '#ffbfd1',
+      2.2,
+    );
+    gardenPathMaterials.push(...greenhousePath.pathMaterials);
+    gardenTrimMaterials.push(...greenhousePath.trimMaterials);
+    const basinPath = createWindingPath(
+      scene,
+      [
+        [16.8, -13.5],
+        [18.4, -14.9],
+        [20.8, -15.8],
+        [23.2, -15.2],
+        [23.8, -11.9],
+      ],
+      '#73604e',
+      '#8de3d0',
+      2.1,
+    );
+    gardenPathMaterials.push(...basinPath.pathMaterials);
+    gardenTrimMaterials.push(...basinPath.trimMaterials);
+  }
 
   const flowerMeshes: Group[] = [];
   const flowerPositions = [
@@ -3888,36 +3890,38 @@ function buildMosslightHollow(
     scene.add(mound);
   }
 
-  const hollowPath = createWindingPath(
-    scene,
-    [
-      [-22.4, 18.4],
-      [-20.2, 18.8],
-      [-17.8, 18.9],
-      [-15.6, 17.8],
-      [-16.5, 20.8],
-      [-18.2, 24.2],
-    ],
-    '#46564c',
-    '#8ff0b2',
-    2.5,
-  );
-  hollowPathMaterials.push(...hollowPath.pathMaterials);
-  hollowTrimMaterials.push(...hollowPath.trimMaterials);
-  const shrinePath = createWindingPath(
-    scene,
-    [
-      [-21.2, 18.4],
-      [-20.1, 20.2],
-      [-19.4, 22],
-      [-18.2, 24.2],
-    ],
-    '#44564b',
-    '#b7fff0',
-    2.1,
-  );
-  hollowPathMaterials.push(...shrinePath.pathMaterials);
-  hollowTrimMaterials.push(...shrinePath.trimMaterials);
+  if (!USE_IMPORTED_PLAYABLE_ART) {
+    const hollowPath = createWindingPath(
+      scene,
+      [
+        [-22.4, 18.4],
+        [-20.2, 18.8],
+        [-17.8, 18.9],
+        [-15.6, 17.8],
+        [-16.5, 20.8],
+        [-18.2, 24.2],
+      ],
+      '#46564c',
+      '#8ff0b2',
+      2.5,
+    );
+    hollowPathMaterials.push(...hollowPath.pathMaterials);
+    hollowTrimMaterials.push(...hollowPath.trimMaterials);
+    const shrinePath = createWindingPath(
+      scene,
+      [
+        [-21.2, 18.4],
+        [-20.1, 20.2],
+        [-19.4, 22],
+        [-18.2, 24.2],
+      ],
+      '#44564b',
+      '#b7fff0',
+      2.1,
+    );
+    hollowPathMaterials.push(...shrinePath.pathMaterials);
+    hollowTrimMaterials.push(...shrinePath.trimMaterials);
+  }
 
   const lanternMushrooms: Group[] = [];
   if (!USE_IMPORTED_PLAYABLE_ART) {
@@ -4254,66 +4258,68 @@ function buildCloudmillRidge(
     scene.add(ridgeShoulder);
   }
 
-  const ridgePath = createWindingPath(
-    scene,
-    [
-      [17.6, 19.2],
-      [19.1, 17.5],
-      [20.8, 16.2],
-      [22.5, 17.4],
-      [24.6, 18.8],
-    ],
-    '#7a8f9d',
-    '#d7f1ff',
-    2.3,
-  );
-  ridgePathMaterials.push(...ridgePath.pathMaterials);
-  ridgeTrimMaterials.push(...ridgePath.trimMaterials);
-
-  for (const route of [
-    {
-      points: [
-        [24.6, 18.8],
-        [23, 18],
-        [21.6, 17.1],
-        [20.8, 16.2],
-      ] as Array<[number, number]>,
-      baseColor: '#758694',
-      accentColor: '#b0d6ff',
-      width: 2.05,
-    },
-    {
-      points: [
-        [20.8, 16.2],
-        [20, 17.2],
-        [19, 18.5],
-        [18, 20.2],
-      ] as Array<[number, number]>,
-      baseColor: '#70808d',
-      accentColor: '#cce4ff',
-      width: 1.95,
-    },
-    {
-      points: [
-        [20.8, 16.2],
-        [22.4, 16.4],
-        [24.1, 16.8],
-        [25.6, 17],
-      ] as Array<[number, number]>,
-      baseColor: '#738491',
-      accentColor: '#d7f1ff',
-      width: 1.85,
-    },
-  ]) {
-    const localRoute = createWindingPath(
+  if (!USE_IMPORTED_PLAYABLE_ART) {
+    const ridgePath = createWindingPath(
       scene,
-      route.points,
-      route.baseColor,
-      route.accentColor,
-      route.width,
+      [
+        [17.6, 19.2],
+        [19.1, 17.5],
+        [20.8, 16.2],
+        [22.5, 17.4],
+        [24.6, 18.8],
+      ],
+      '#7a8f9d',
+      '#d7f1ff',
+      2.3,
     );
-    innerRoutePathMaterials.push(...localRoute.pathMaterials);
-    innerRouteTrimMaterials.push(...localRoute.trimMaterials);
+    ridgePathMaterials.push(...ridgePath.pathMaterials);
+    ridgeTrimMaterials.push(...ridgePath.trimMaterials);
+
+    for (const route of [
+      {
+        points: [
+          [24.6, 18.8],
+          [23, 18],
+          [21.6, 17.1],
+          [20.8, 16.2],
+        ] as Array<[number, number]>,
+        baseColor: '#758694',
+        accentColor: '#b0d6ff',
+        width: 2.05,
+      },
+      {
+        points: [
+          [20.8, 16.2],
+          [20, 17.2],
+          [19, 18.5],
+          [18, 20.2],
+        ] as Array<[number, number]>,
+        baseColor: '#70808d',
+        accentColor: '#cce4ff',
+        width: 1.95,
+      },
+      {
+        points: [
+          [20.8, 16.2],
+          [22.4, 16.4],
+          [24.1, 16.8],
+          [25.6, 17],
+        ] as Array<[number, number]>,
+        baseColor: '#738491',
+        accentColor: '#d7f1ff',
+        width: 1.85,
+      },
+    ]) {
+      const localRoute = createWindingPath(
+        scene,
+        route.points,
+        route.baseColor,
+        route.accentColor,
+        route.width,
+      );
+      innerRoutePathMaterials.push(...localRoute.pathMaterials);
+      innerRouteTrimMaterials.push(...localRoute.trimMaterials);
+    }
   }
 
   const cloudPuffs: Mesh[] = [];
