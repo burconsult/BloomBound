@@ -29,7 +29,12 @@ import {
   createPathBeaconProp,
 } from '../assets/PropFactory';
 import { createGardenerCharacter } from '../assets/CharacterFactory';
-import { getImportedAssetModelSpec } from '../assets/ImportedAssetCatalog';
+import {
+  getImportedAssetEntry,
+  getImportedAssetModelSpec,
+  type AssetEntry,
+  type ImportedAssetFamily,
+} from '../assets/ImportedAssetCatalog';
 import { createImportedTheme } from '../assets/ImportedCharacterThemes';
 import { createImportedReviewFigure } from '../assets/ImportedReviewFigure';
 import { BloomCharm } from '../entities/BloomCharm';
@@ -81,6 +86,139 @@ const REGION_GUIDES: Record<string, string> = {
 };
 
 export type GameWorldMode = 'valley' | 'review';
+
+interface ReviewCatalogSectionDefinition {
+  key:
+    | 'characters'
+    | 'animals'
+    | 'flora'
+    | 'structures'
+    | 'paths'
+    | 'landmarks'
+    | 'geology';
+  title: string;
+  subtitle: string;
+  families: ImportedAssetFamily[];
+  anchor: [number, number, number];
+  columns: number;
+  columnSpacing: number;
+  rowSpacing: number;
+  placardMode: 'east' | 'west' | 'south';
+  accent: string;
+}
+
+interface ReviewCatalogPlacement {
+  position: [number, number, number];
+  rotation: number;
+  placardPosition: [number, number, number];
+  placardRotation: number;
+}
+
+interface ReviewCatalogSectionMarker {
+  title: string;
+  subtitle: string;
+  accent: string;
+  position: [number, number, number];
+  rotation: number;
+}
+
+const REVIEW_FAMILY_LABELS: Record<ImportedAssetFamily, string> = {
+  character: 'Character',
+  animal: 'Animal',
+  rock: 'Rock / Barrier',
+  tree: 'Tree',
+  structure: 'Structure / Prop',
+  path: 'Path',
+  flora: 'Flora',
+  landmark: 'Landmark',
+};
+
+const REVIEW_CATALOG_SECTIONS: ReviewCatalogSectionDefinition[] = [
+  {
+    key: 'characters',
+    title: 'Characters',
+    subtitle: 'Imported cast candidates',
+    families: ['character'],
+    anchor: [-29.5, 0, 16.4],
+    columns: 4,
+    columnSpacing: 5.4,
+    rowSpacing: 6,
+    placardMode: 'east',
+    accent: '#b8ecff',
+  },
+  {
+    key: 'animals',
+    title: 'Animals',
+    subtitle: 'Ambient fauna and task creatures',
+    families: ['animal'],
+    anchor: [28.6, 0, 16.4],
+    columns: 3,
+    columnSpacing: 5.8,
+    rowSpacing: 5.8,
+    placardMode: 'west',
+    accent: '#ffe2a3',
+  },
+  {
+    key: 'paths',
+    title: 'Paths',
+    subtitle: 'Route pieces and walkways',
+    families: ['path'],
+    anchor: [0, 0, 16.4],
+    columns: 2,
+    columnSpacing: 8,
+    rowSpacing: 6.4,
+    placardMode: 'south',
+    accent: '#d8e5f5',
+  },
+  {
+    key: 'flora',
+    title: 'Trees And Flora',
+    subtitle: 'Vegetation and soft dressing',
+    families: ['tree', 'flora'],
+    anchor: [-29.5, 0, -1.2],
+    columns: 4,
+    columnSpacing: 5.4,
+    rowSpacing: 5.8,
+    placardMode: 'east',
+    accent: '#bce7b4',
+  },
+  {
+    key: 'structures',
+    title: 'Structures And Props',
+    subtitle: 'Buildings, utilities, fences, and camp pieces',
+    families: ['structure'],
+    anchor: [28.6, 0, -3.6],
+    columns: 4,
+    columnSpacing: 5.4,
+    rowSpacing: 5.8,
+    placardMode: 'west',
+    accent: '#f0d6b0',
+  },
+  {
+    key: 'landmarks',
+    title: 'Landmarks',
+    subtitle: 'Portal, shrine, and hero-scene candidates',
+    families: ['landmark'],
+    anchor: [0, 0, -8.8],
+    columns: 3,
+    columnSpacing: 6.4,
+    rowSpacing: 5.8,
+    placardMode: 'south',
+    accent: '#f4c8dd',
+  },
+  {
+    key: 'geology',
+    title: 'Rocks And Barriers',
+    subtitle: 'Mountains, rock kits, and hard edge pieces',
+    families: ['rock'],
+    anchor: [-29.5, 0, -24.4],
+    columns: 2,
+    columnSpacing: 6.4,
+    rowSpacing: 6,
+    placardMode: 'east',
+    accent: '#c5d0dc',
+  },
+];
 
 export function createSceneRuntime(
   world: WorldState,
@@ -252,6 +390,10 @@ function createReviewGardenRuntime(
   const audioTickers: Array<(elapsed: number, audio: AudioManager) => void> = [];
   const characterDisplays = REVIEW_GARDEN_CHARACTER_DISPLAYS;
   const sceneryDisplays = REVIEW_GARDEN_SCENERY_DISPLAYS;
+  const catalogLayout = buildReviewGardenCatalogLayout(
+    characterDisplays,
+    sceneryDisplays,
+  );
   const sceneryDisplayMap = new Map(
     sceneryDisplays.map((display) => [display.id, display] as const),
   );
@@ -285,8 +427,26 @@ function createReviewGardenRuntime(
 
   const reviewDecorMaterials: MeshStandardMaterial[] = [];
 
+  for (const section of catalogLayout.sectionMarkers) {
+    const placard = createReviewPlacard(
+      section.title,
+      section.subtitle,
+      section.accent,
+    );
+    placard.group.position.set(
+      section.position[0],
+      section.position[1],
+      section.position[2],
+    );
+    placard.group.rotation.y = section.rotation;
+    scene.add(placard.group);
+  }
+
   for (const display of characterDisplays) {
-    const displayPosition = new Vector3().fromArray(display.position);
+    const placement = catalogLayout.placements.get(display.id);
+    if (!placement) {
+      continue;
+    }
 
     const visual = createGardenerCharacter({
       accent: display.accent,
@@ -297,44 +457,45 @@ function createReviewGardenRuntime(
 
     if (display.reviewModel) {
       visual.group.position.set(0, 0, 0);
-      visual.group.rotation.y = display.rotation;
+      visual.group.rotation.y = placement.rotation;
       const imported = createImportedReviewFigure({
         ...display.reviewModel,
         bobAmplitude: 0.012,
         bobSpeed: 1.35,
         fallback: visual.group,
       });
-      imported.group.position.set(display.position[0], REVIEW_GROUND_Y, display.position[2]);
+      imported.group.position.set(
+        placement.position[0],
+        REVIEW_GROUND_Y,
+        placement.position[2],
+      );
       scene.add(imported.group);
       importedDisplays.push(imported);
       interactables.push(createReviewCharacterInteractable(display, imported.group, imported));
     } else {
-      visual.group.position.set(display.position[0], REVIEW_GROUND_Y, display.position[2]);
-      visual.group.rotation.y = display.rotation;
+      visual.group.position.set(
+        placement.position[0],
+        REVIEW_GROUND_Y,
+        placement.position[2],
+      );
+      visual.group.rotation.y = placement.rotation;
       scene.add(visual.group);
       interactables.push(createReviewCharacterInteractable(display, visual.group));
     }
 
-    pushCircleCollider(colliders, display.position[0], display.position[2], 0.88);
+    pushCircleCollider(colliders, placement.position[0], placement.position[2], 0.88);
 
-    const placardDirection = displayPosition.clone().setY(0);
-    if (placardDirection.lengthSq() === 0) {
-      placardDirection.set(0, 0, 1);
-    } else {
-      placardDirection.normalize();
-    }
     const placard = createReviewPlacard(
       display.title,
       display.subtitle,
       display.accent,
     );
-    placard.group.position.copy(
-      displayPosition.clone().sub(placardDirection.multiplyScalar(1.48)),
+    placard.group.position.set(
+      placement.placardPosition[0],
+      placement.placardPosition[1],
+      placement.placardPosition[2],
     );
-    placard.group.rotation.y = Math.atan2(
-      displayPosition.x - placard.group.position.x,
-      displayPosition.z - placard.group.position.z,
-    );
+    placard.group.rotation.y = placement.placardRotation;
     scene.add(placard.group);
     interactables.push(
       createReviewDisplayInteractable(
@@ -346,23 +507,36 @@ function createReviewGardenRuntime(
   }
 
   for (const display of sceneryDisplays) {
-    const displayPosition = new Vector3().fromArray(display.position);
-    const inspectAnchor = new Group();
-    inspectAnchor.position.copy(displayPosition);
-    scene.add(inspectAnchor);
+    const placement = catalogLayout.placements.get(display.id);
+    if (!placement) {
+      continue;
+    }
+    const placard = createReviewPlacard(
+      display.title,
+      display.subtitle,
+      display.accent,
+    );
+    placard.group.position.set(
+      placement.placardPosition[0],
+      placement.placardPosition[1],
+      placement.placardPosition[2],
+    );
+    placard.group.rotation.y = placement.placardRotation;
+    scene.add(placard.group);
+
     if (display.samplePlacements && display.samplePlacements.length > 0) {
       for (const sample of display.samplePlacements) {
         const sampleRotation =
-          (display.reviewModel.yaw ?? display.rotation) + (sample.rotation ?? 0);
+          (display.reviewModel.yaw ?? placement.rotation) + (sample.rotation ?? 0);
         const imported = createImportedReviewFigure({
           ...display.reviewModel,
           bobAmplitude: 0,
           bobSpeed: 0,
           yaw: sampleRotation,
         });
-        const sampleX = display.position[0] + sample.offset[0];
+        const sampleX = placement.position[0] + sample.offset[0];
         const sampleY = REVIEW_GROUND_Y + sample.offset[1];
-        const sampleZ = display.position[2] + sample.offset[2];
+        const sampleZ = placement.position[2] + sample.offset[2];
         imported.group.position.set(sampleX, sampleY, sampleZ);
         scene.add(imported.group);
         importedDisplays.push(imported);
@@ -380,8 +554,8 @@ function createReviewGardenRuntime(
       interactables.push(
         createReviewDisplayInteractable(
           display,
-          inspectAnchor,
-          new Vector3(0, 0.32, 0),
+          placard.group,
+          placard.focusTarget,
         ),
       );
     } else {
@@ -391,9 +565,9 @@ function createReviewGardenRuntime(
         bobSpeed: 0,
       });
       imported.group.position.set(
-        display.position[0],
+        placement.position[0],
         REVIEW_GROUND_Y,
-        display.position[2],
+        placement.position[2],
       );
       scene.add(imported.group);
       importedDisplays.push(imported);
@@ -438,7 +612,7 @@ function createReviewGardenRuntime(
       }
     }
 
-    pushReviewSceneryCollider(colliders, display);
+    pushReviewSceneryCollider(colliders, display, placement.position, placement.rotation);
   }
 
   mountReviewForestSample(scene, colliders, importedDisplays, sceneryDisplayMap);
@@ -461,7 +635,7 @@ function createReviewGardenRuntime(
   mountReviewRoamingAnimals(scene, importedDisplays, tickers, sceneryDisplayMap);
   mountReviewLightDimmer(scene, interactables, lighting, reviewLightState);
 
-  const defaultSpawn = new Vector3(-0.5, 1.1, 11.8);
+  const defaultSpawn = new Vector3(0, 1.1, 8.4);
   const portalSpawn = defaultSpawn.clone();
 
   return {
@@ -504,6 +678,118 @@ function createReviewGardenRuntime(
       });
     },
   };
+}
+
+function buildReviewGardenCatalogLayout(
+  characterDisplays: ReviewGardenCharacterDisplaySpec[],
+  sceneryDisplays: ReviewGardenSceneryDisplaySpec[],
+): {
+  placements: Map<string, ReviewCatalogPlacement>;
+  sectionMarkers: ReviewCatalogSectionMarker[];
+} {
+  const records = [
+    ...characterDisplays.map((display) => ({
+      id: display.id,
+      title: display.title,
+      rotation: display.rotation,
+      entry: getImportedAssetEntry(display.id),
+    })),
+    ...sceneryDisplays.map((display) => ({
+      id: display.id,
+      title: display.title,
+      rotation: display.rotation,
+      entry: getImportedAssetEntry(display.id),
+    })),
+  ];
+
+  const placements = new Map<string, ReviewCatalogPlacement>();
+  const sectionMarkers: ReviewCatalogSectionMarker[] = [];
+
+  for (const section of REVIEW_CATALOG_SECTIONS) {
+    const sectionRecords = records
+      .filter((record) => section.families.includes(record.entry.family))
+      .sort((left, right) => left.title.localeCompare(right.title));
+
+    if (sectionRecords.length === 0) {
+      continue;
+    }
+
+    const rowCount = Math.ceil(sectionRecords.length / section.columns);
+    const sectionDepth = Math.max(0, (rowCount - 1) * section.rowSpacing);
+    sectionMarkers.push({
+      title: section.title,
+      subtitle: `${section.subtitle} • ${sectionRecords.length} items`,
+      accent: section.accent,
+      position: [
+        section.anchor[0],
+        section.anchor[1],
+        section.anchor[2] + 4.1,
+      ],
+      rotation: getReviewLookRotation(
+        new Vector3(section.anchor[0], 0, section.anchor[2] + 4.1),
+        new Vector3(section.anchor[0], 0, section.anchor[2] - sectionDepth * 0.28),
+      ),
+    });
+
+    sectionRecords.forEach((record, index) => {
+      const column = index % section.columns;
+      const row = Math.floor(index / section.columns);
+      const x =
+        section.anchor[0] +
+        (column - (section.columns - 1) * 0.5) * section.columnSpacing;
+      const z = section.anchor[2] - row * section.rowSpacing;
+      const { placardPosition, placardRotation } = getReviewPlacardPlacement(
+        section.placardMode,
+        x,
+        z,
+      );
+
+      placements.set(record.id, {
+        position: [x, 0, z],
+        rotation: record.rotation,
+        placardPosition,
+        placardRotation,
+      });
+    });
+  }
+
+  return {
+    placements,
+    sectionMarkers,
+  };
+}
+
+function getReviewPlacardPlacement(
+  mode: ReviewCatalogSectionDefinition['placardMode'],
+  x: number,
+  z: number,
+): {
+  placardPosition: [number, number, number];
+  placardRotation: number;
+} {
+  const assetPosition = new Vector3(x, 0, z);
+  let placardPosition = new Vector3(x, 0, z);
+
+  switch (mode) {
+    case 'east':
+      placardPosition = new Vector3(x + 1.54, 0, z);
+      break;
+    case 'west':
+      placardPosition = new Vector3(x - 1.54, 0, z);
+      break;
+    case 'south':
+      placardPosition = new Vector3(x, 0, z + 1.72);
+      break;
+  }
+
+  return {
+    placardPosition: [placardPosition.x, placardPosition.y, placardPosition.z],
+    placardRotation: getReviewLookRotation(placardPosition, assetPosition),
+  };
+}
+
+function getReviewLookRotation(from: Vector3, to: Vector3): number {
+  return Math.atan2(to.x - from.x, to.z - from.z);
 }
 
 function createReviewWheelbarrowAdornment(accentColor: string): Group {
@@ -2088,6 +2374,8 @@ function applyReviewLightLevel(
 function pushReviewSceneryCollider(
   colliders: TraversalCollider[],
   display: ReviewGardenSceneryDisplaySpec,
+  position: [number, number, number],
+  rotation: number,
 ): void {
   if (display.colliderRadius <= 0) {
     return;
@@ -2097,38 +2385,38 @@ function pushReviewSceneryCollider(
     case 'review-scenery-market-stalls-rts':
       pushBoxCollider(
         colliders,
-        display.position[0],
-        display.position[2],
+        position[0],
+        position[2],
         1.46,
         0.9,
-        display.rotation,
+        rotation,
       );
       return;
     case 'review-scenery-village-market-rts':
       pushBoxCollider(
         colliders,
-        display.position[0],
-        display.position[2],
+        position[0],
+        position[2],
         1.82,
         1.14,
-        display.rotation,
+        rotation,
       );
       return;
     case 'review-scenery-wooden-fortress-rts':
       pushBoxCollider(
         colliders,
-        display.position[0],
-        display.position[2],
+        position[0],
+        position[2],
         2.46,
         1.34,
-        display.rotation,
+        rotation,
       );
       return;
     default:
       pushCircleCollider(
         colliders,
-        display.position[0],
-        display.position[2],
+        position[0],
+        position[2],
         display.colliderRadius,
       );
   }
@@ -2142,33 +2430,122 @@ function lerpAngle(current: number, target: number, alpha: number): number {
   return current + delta * alpha;
 }
 
+function buildReviewInspection(
+  display: ReviewGardenInspectableDisplaySpec,
+  entry: AssetEntry,
+  options: {
+    preface?: string;
+    interactionLabel?: string;
+  } = {},
+): {
+  subtitle: string;
+  line: string;
+  toast: string;
+} {
+  const lines: string[] = [];
+  if (options.preface) {
+    lines.push(options.preface, '');
+  }
+  lines.push(
+    `Catalog label: ${display.subtitle}`,
+    `Family: ${REVIEW_FAMILY_LABELS[entry.family]} • Status: ${formatPromotionStatus(entry.status)} • Live valley: ${entry.liveAllowed ? 'yes' : 'review only'}`,
+    `Source: ${entry.source} • License: ${entry.license} • Size: ~${entry.compressedSizeKb} KB`,
+    `Theme: ${entry.themeProfile}`,
+    `Collider: ${formatColliderProfile(entry.colliderProfile)}`,
+    `Animation: ${formatAnimationProfile(entry.animationProfile)}`,
+  );
+  if (options.interactionLabel) {
+    lines.push(`Interaction: ${options.interactionLabel}`);
+  }
+  if (display.notes.length > 0) {
+    lines.push('', 'Review notes:');
+    lines.push(...display.notes.map((note) => `- ${note}`));
+  }
+
+  return {
+    subtitle: `${REVIEW_FAMILY_LABELS[entry.family]} • ${entry.source} • ${entry.license} • ${entry.compressedSizeKb} KB`,
+    line: lines.join('\n'),
+    toast: `${formatPromotionStatus(entry.status)} • ${entry.liveAllowed ? 'live allowed' : 'review only'} • ${formatColliderProfile(entry.colliderProfile)}`,
+  };
+}
+
+function formatPromotionStatus(status: AssetEntry['status']): string {
+  switch (status) {
+    case 'needs_edit':
+      return 'Needs Edit';
+    case 'approved':
+      return 'Approved';
+    case 'live':
+      return 'Live';
+    case 'review':
+      return 'In Review';
+    case 'rejected':
+      return 'Rejected';
+    default:
+      return status;
+  }
+}
+
+function formatColliderProfile(profile: AssetEntry['colliderProfile']): string {
+  switch (profile.kind) {
+    case 'circle':
+      return `circle r=${profile.radius?.toFixed(2) ?? '0.00'}`;
+    case 'box':
+      return `box ${profile.halfX?.toFixed(2) ?? '0.00'} x ${profile.halfZ?.toFixed(2) ?? '0.00'}`;
+    default:
+      return 'none';
+  }
+}
+
+function formatAnimationProfile(profile: AssetEntry['animationProfile']): string {
+  if (profile.kind === 'none') {
+    return 'none';
+  }
+
+  const pieces: string[] = [profile.kind];
+  const clipKinds: Array<keyof Omit<AssetEntry['animationProfile'], 'kind'>> = [
+    'idle',
+    'ambient',
+    'interact',
+    'walk',
+    'run',
+  ];
+  for (const kind of clipKinds) {
+    const clips = profile[kind];
+    if (clips && clips.length > 0) {
+      pieces.push(`${kind}:${clips.join('/')}`);
+    }
+  }
+  return pieces.join(' • ');
+}
+
 function createReviewDisplayInteractable(
   display: ReviewGardenInspectableDisplaySpec,
   placard: Group,
   focusOffset: Vector3,
 ): Interactable {
-  const primaryNote = display.notes[0] ?? display.title;
-  const secondaryNotes = display.notes.slice(1);
+  const entry = getImportedAssetEntry(display.id);
   return {
     id: display.id,
     object: placard,
     isActive: () => true,
-    getPrompt: () => 'E Inspect candidate notes',
+    getPrompt: () => 'E Inspect asset details',
     getFocusTarget: () => placard.position.clone().add(focusOffset),
     getFocusStrength: () => 0.74,
     interact(context) {
       context.audio.playPulseTone();
+      const inspection = buildReviewInspection(display, entry, {
+        preface: 'Catalog inspection active.',
+      });
       context.dialogue.show(
         display.title,
-        primaryNote,
+        inspection.line,
         {
           accent: display.accent,
-          subtitle: display.subtitle,
+          subtitle: inspection.subtitle,
         },
       );
-      if (secondaryNotes.length > 0) {
-        context.hud.setToast(secondaryNotes.join(' '));
-      }
+      context.hud.setToast(inspection.toast);
     },
   };
 }
@@ -2178,6 +2555,7 @@ function createReviewCharacterInteractable(
   target: Group,
   imported?: ReturnType<typeof createImportedReviewFigure>,
 ): Interactable {
+  const entry = getImportedAssetEntry(display.id);
   return {
     id: `${display.id}-voice`,
     object: target,
@@ -2187,12 +2565,16 @@ function createReviewCharacterInteractable(
     getFocusStrength: () => 0.88,
     interact(context) {
       context.audio.playDialogueLine(display.variant, display.reviewLine);
-      context.dialogue.show(display.title, display.reviewLine, {
+      const inspection = buildReviewInspection(display, entry, {
+        preface: `Voice preview: "${display.reviewLine}"`,
+        interactionLabel: 'Greeting / character voice test',
+      });
+      context.dialogue.show(display.title, inspection.line, {
         speakerId: display.variant,
         accent: display.accent,
-        subtitle: display.subtitle,
+        subtitle: inspection.subtitle,
       });
-      context.hud.setToast(display.notes[1] ?? display.notes[0] ?? `${display.title} reacted to the greeting.`);
+      context.hud.setToast(inspection.toast);
       imported?.triggerInteraction();
     },
   };
@@ -2203,6 +2585,7 @@ function createReviewAnimatedSceneryInteractable(
   target: Group,
   imported: ReturnType<typeof createImportedReviewFigure>,
 ): Interactable {
+  const entry = getImportedAssetEntry(display.id);
   return {
     id: `${display.id}-observe`,
     object: target,
@@ -2216,13 +2599,15 @@ function createReviewAnimatedSceneryInteractable(
       if (!playedCue) {
         context.audio.playPulseTone();
       }
-      context.dialogue.show(display.title, display.notes[0] ?? display.title, {
-        accent: display.accent,
-        subtitle: display.subtitle,
+      const inspection = buildReviewInspection(display, entry, {
+        preface: 'Interaction preview triggered.',
+        interactionLabel: 'Observe / ambient clip preview',
       });
-      if (display.notes[1]) {
-        context.hud.setToast(display.notes[1]);
-      }
+      context.dialogue.show(display.title, inspection.line, {
+        accent: display.accent,
+        subtitle: inspection.subtitle,
+      });
+      context.hud.setToast(inspection.toast);
     },
   };
 }
@@ -2260,6 +2645,7 @@ function createReviewRepairInteractable(
   target: Group,
   rig: ReturnType<typeof createRepairPreviewRig>,
 ): Interactable {
+  const entry = getImportedAssetEntry(display.id);
   return {
     id: `${display.id}-repair`,
     object: target,
@@ -2270,21 +2656,21 @@ function createReviewRepairInteractable(
     interact(context) {
       const restored = rig.toggle();
       context.audio.playTaskCue('repair');
-      context.dialogue.show(
-        display.title,
-        restored
+      const inspection = buildReviewInspection(display, entry, {
+        preface: restored
           ? 'Restored preview active. This is the fully healed landmark read.'
           : 'Broken preview active. This is the pre-restoration landmark read.',
+        interactionLabel: 'Repair-state comparison',
+      });
+      context.dialogue.show(
+        display.title,
+        inspection.line,
         {
           accent: display.accent,
-          subtitle: display.subtitle,
+          subtitle: inspection.subtitle,
         },
       );
-      context.hud.setToast(
-        restored
-          ? `${display.title} now reads as repaired and alive.`
-          : `${display.title} is back in its broken state for comparison.`,
-      );
+      context.hud.setToast(inspection.toast);
     },
   };
 }
@@ -2294,6 +2680,7 @@ function createReviewBonfireInteractable(
   target: Group,
   rig: ReturnType<typeof createBonfirePreviewRig>,
 ): Interactable {
+  const entry = getImportedAssetEntry(display.id);
   return {
     id: `${display.id}-ignite`,
     object: target,
@@ -2304,21 +2691,21 @@ function createReviewBonfireInteractable(
     interact(context) {
       const lit = rig.toggle();
       context.audio.playTaskCue(lit ? 'repair' : 'free');
-      context.dialogue.show(
-        display.title,
-        lit
+      const inspection = buildReviewInspection(display, entry, {
+        preface: lit
           ? 'Lit preview active. This reads as a welcoming route or festival fire.'
           : 'Dormant preview active. This is the unlit staging read.',
+        interactionLabel: 'Bonfire ignition preview',
+      });
+      context.dialogue.show(
+        display.title,
+        inspection.line,
         {
           accent: display.accent,
-          subtitle: display.subtitle,
+          subtitle: inspection.subtitle,
         },
       );
-      context.hud.setToast(
-        lit
-          ? `${display.title} is lit for comparison.`
-          : `${display.title} returned to its dormant state.`,
-      );
+      context.hud.setToast(inspection.toast);
     },
   };
 }

@@ -511,6 +511,7 @@ canvas {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: rgba(210, 234, 240, 0.68);
+  white-space: pre-line;
 }
 
 .dialogue-line {
@@ -518,6 +519,7 @@ canvas {
   line-height: 1.72;
   font-size: 1rem;
   color: rgba(250, 247, 238, 0.92);
+  white-space: pre-line;
 }
 
 .toast-line {
