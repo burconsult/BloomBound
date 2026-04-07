@@ -16,6 +16,14 @@ import {
   type CharacterVariant,
 } from './CharacterRecipes';
 import { applyShadowPolicy } from './PrefabFactory';
+import {
+  createImportedReviewFigure,
+  type ImportedReviewFigure,
+} from './ImportedReviewFigure';
+import {
+  REVIEW_GARDEN_CHARACTER_DISPLAYS,
+  type ImportedReviewModelSpec,
+} from '../render/review/catalog';
 import type { RegionStage } from '../world/types';
 
 interface CharacterOptions {
@@ -78,6 +86,18 @@ export interface GardenerCharacterVisual {
   ): void;
 }
 
+const IMPORTED_CHARACTER_MODELS = new Map<
+  Exclude<CharacterVariant, 'player'>,
+  ImportedReviewModelSpec
+>();
+
+for (const display of REVIEW_GARDEN_CHARACTER_DISPLAYS) {
+  if (!display.reviewModel || display.variant === 'player') {
+    continue;
+  }
+  IMPORTED_CHARACTER_MODELS.set(display.variant, display.reviewModel);
+}
+
 export function createGardenerCharacter({
   accent,
   variant,
@@ -86,20 +106,34 @@ export function createGardenerCharacter({
   const group = new Group();
   const fallback = isPlayer ? createFallbackFairyBody() : createFallbackBody(variant);
   fallback.group.name = isPlayer ? 'player-body-root' : 'npc-body-root';
+  const importedModel = !isPlayer ? IMPORTED_CHARACTER_MODELS.get(variant) ?? null : null;
   const accentMaterials = [...fallback.accentMaterials];
   const bodyMaterials = [...fallback.bodyMaterials];
   const glowMaterials = [...fallback.glowMaterials];
   const blinkOffset = isPlayer ? 0.82 : variant.length * 0.57;
   let fairyRig = isPlayer ? resolveFairyRig(fallback.group) : null;
+  let importedFigure: ImportedReviewFigure | null = null;
   let speaking = false;
 
-  group.add(fallback.group);
+  if (importedModel) {
+    importedFigure = createImportedReviewFigure({
+      ...importedModel,
+      bobAmplitude: 0,
+      bobSpeed: 0,
+      fallback: fallback.group,
+    });
+    group.add(importedFigure.group);
+  } else {
+    group.add(fallback.group);
+  }
 
-  const accessory = createAccessoryVariant(variant, accent);
-  accessory.group.name = isPlayer ? 'player-accent-root' : 'npc-accessory-root';
-  group.add(accessory.group);
-  accentMaterials.push(...accessory.accentMaterials);
-  glowMaterials.push(...accessory.glowMaterials);
+  if (!importedModel) {
+    const accessory = createAccessoryVariant(variant, accent);
+    accessory.group.name = isPlayer ? 'player-accent-root' : 'npc-accessory-root';
+    group.add(accessory.group);
+    accentMaterials.push(...accessory.accentMaterials);
+    glowMaterials.push(...accessory.glowMaterials);
+  }
 
   const speakerMarker = !isPlayer ? createSpeakerMarker(accent) : null;
   if (speakerMarker) {
@@ -152,9 +186,13 @@ export function createGardenerCharacter({
   }
 
   function setSpeaking(active: boolean): void {
+    const wasSpeaking = speaking;
     speaking = active;
     if (speakerMarker) {
       speakerMarker.group.visible = active;
+    }
+    if (importedFigure && active && !wasSpeaking) {
+      importedFigure.triggerInteraction();
     }
   }
 
@@ -166,6 +204,7 @@ export function createGardenerCharacter({
   ): void {
     if (!isPlayer) {
       group.position.y = 0;
+      importedFigure?.update(elapsed);
       if (!npcRig) {
         npcRig = resolveNpcRig(group);
       }

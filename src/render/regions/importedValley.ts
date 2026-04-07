@@ -1,5 +1,6 @@
 import {
   Color,
+  ConeGeometry,
   Group,
   Mesh,
   MeshStandardMaterial,
@@ -48,7 +49,8 @@ interface LivePlacement {
   collider?: CircleColliderSpec | BoxColliderSpec;
   modelOverride?: Partial<ImportedReviewModelSpec>;
   regionId?: string;
-  effect?: 'smoke' | 'bubbles' | 'sparkles';
+  effect?: 'smoke' | 'bubbles' | 'sparkles' | 'bonfire';
+  effectThreshold?: number;
 }
 
 interface StageEffectRig {
@@ -74,6 +76,8 @@ const SCENERY_BY_ID = new Map(
 const HEART_STRUCTURE_THEME = createSceneryTheme('#8f6c4d', '#baa88c', '#f4c794', '#fff3d6');
 const SUNKEN_STRUCTURE_THEME = createSceneryTheme('#7b6b56', '#b7aa94', '#8de3d0', '#edfaff');
 const CLOUDMILL_STRUCTURE_THEME = createSceneryTheme('#8e7255', '#b7a48d', '#b0d6ff', '#edf5ff');
+const HEART_CAMP_THEME = createSceneryTheme('#7b5a42', '#a38161', '#ffbe73', '#ffe7c0');
+const MOSS_STRUCTURE_THEME = createSceneryTheme('#6e6b58', '#8d836f', '#b8efbb', '#eef9ec');
 
 const HEART_TREE_THEME = createSceneryTheme('#7faa6b', '#775b46', '#ffe2a7', '#ecf5dd');
 const SUNKEN_TREE_THEME = createSceneryTheme('#79a274', '#6b5848', '#9de6d7', '#edf9f3');
@@ -100,13 +104,15 @@ export function createImportedValleyRig(
 ): ImportedValleyRig {
   const importedDisplays: ImportedReviewFigure[] = [];
   const stageBindings: StageBinding[] = [];
+  const ambientUpdaters: Array<(elapsed: number) => void> = [];
 
   mountBoundaryMountains(scene, colliders, importedDisplays);
   mountBoundaryForests(scene, colliders, importedDisplays);
   mountMainRoutes(scene, importedDisplays);
+  mountSouthSeaShip(scene, importedDisplays, ambientUpdaters);
   mountHeartGroveImports(scene, colliders, importedDisplays, stageBindings);
   mountSunkenGardenImports(scene, colliders, importedDisplays, stageBindings);
-  mountCinderMeadowImports(scene, colliders, importedDisplays);
+  mountCinderMeadowImports(scene, colliders, importedDisplays, stageBindings);
   mountMosslightHollowImports(scene, colliders, importedDisplays);
   mountCloudmillImports(scene, colliders, importedDisplays, stageBindings);
 
@@ -124,6 +130,7 @@ export function createImportedValleyRig(
         syncStageBinding(binding);
         binding.effect?.update(elapsed);
       });
+      ambientUpdaters.forEach((update) => update(elapsed));
     },
     applyRegion(regionId, snapshot) {
       applyStage(stageBindings, regionId, snapshot);
@@ -149,6 +156,11 @@ function mountBoundaryMountains(
     { sourceId: 'review-scenery-mountain-rts', position: [16, 0.02, 53], rotation: 0.08, modelOverride: { targetHeight: 6.5 } },
     { sourceId: 'review-scenery-mountain-rts', position: [-18, 0.02, 52], rotation: -0.12, modelOverride: { targetHeight: 6.9 } },
     { sourceId: 'review-scenery-mountain-rts', position: [-46, 0.02, 24], rotation: 0.14, modelOverride: { targetHeight: 6.7 } },
+    { sourceId: 'review-scenery-mountains-user', position: [-42, 0.02, -55], rotation: 0.08, modelOverride: { targetHeight: 5.2 } },
+    { sourceId: 'review-scenery-mountain-group-user', position: [0, 0.02, -57], rotation: -0.06, modelOverride: { targetHeight: 4.6 } },
+    { sourceId: 'review-scenery-mountain-group-user', position: [41, 0.02, -54], rotation: 0.14, modelOverride: { targetHeight: 4.8 } },
+    { sourceId: 'review-scenery-mountain-group-user', position: [-53, 0.02, 42], rotation: 0.12, modelOverride: { targetHeight: 4.5 } },
+    { sourceId: 'review-scenery-mountain-group-user', position: [52, 0.02, 43], rotation: -0.08, modelOverride: { targetHeight: 4.7 } },
   ];
 
   mountPlacements(scene, colliders, importedDisplays, [], placements);
@@ -172,6 +184,10 @@ function mountBoundaryForests(
     { sourceId: 'review-scenery-tree-cluster-rts', position: [-26, 0.02, 45], rotation: -0.14, collider: { kind: 'circle', radius: 1.14 }, modelOverride: { targetHeight: 4.1, theme: MOSS_TREE_THEME } },
     { sourceId: 'review-scenery-tree-cluster-rts', position: [-41, 0.02, 43], rotation: 0.2, modelOverride: { targetHeight: 3.9, theme: MOSS_TREE_THEME } },
     { sourceId: 'review-scenery-pine-trees', position: [45, 0.02, 45], rotation: -0.16, modelOverride: { targetHeight: 4.2, theme: CLOUD_TREE_THEME } },
+    { sourceId: 'review-scenery-tree-google-user', position: [-50, 0.02, 24], rotation: 0.16, collider: { kind: 'circle', radius: 0.9 }, modelOverride: { targetHeight: 3.1 } },
+    { sourceId: 'review-scenery-tree-google-user', position: [50, 0.02, 26], rotation: -0.14, collider: { kind: 'circle', radius: 0.9 }, modelOverride: { targetHeight: 3.1 } },
+    { sourceId: 'review-scenery-birch-tree-user', position: [-6, 0.02, -49], rotation: 0.1, collider: { kind: 'circle', radius: 0.96 }, modelOverride: { targetHeight: 3.2 } },
+    { sourceId: 'review-scenery-birch-tree-user', position: [26, 0.02, 49], rotation: -0.16, collider: { kind: 'circle', radius: 0.96 }, modelOverride: { targetHeight: 3.24 } },
   ];
 
   mountPlacements(scene, colliders, importedDisplays, [], placements);
@@ -298,6 +314,73 @@ function mountHeartGroveImports(
       modelOverride: { theme: SUNKEN_STRUCTURE_THEME, targetHeight: 1.34 },
     },
     {
+      sourceId: 'review-scenery-arch-user',
+      position: [0, 0.02, 6.7],
+      rotation: 0,
+      modelOverride: { theme: HEART_STRUCTURE_THEME, targetHeight: 3.02 },
+    },
+    {
+      sourceId: 'review-scenery-well-user',
+      position: [13.3, 0.02, 9.8],
+      rotation: -0.2,
+      collider: { kind: 'circle', radius: 0.92 },
+      modelOverride: { theme: HEART_STRUCTURE_THEME },
+    },
+    {
+      sourceId: 'review-scenery-bonfire-user',
+      position: [14.6, 0.02, 4.8],
+      rotation: 0.08,
+      collider: { kind: 'circle', radius: 0.72 },
+      regionId: 'heart_grove',
+      effect: 'bonfire',
+      effectThreshold: 0,
+      modelOverride: { theme: HEART_CAMP_THEME, targetHeight: 0.72 },
+    },
+    {
+      sourceId: 'review-scenery-cart-user',
+      position: [11.0, 0.02, -4.8],
+      rotation: -0.28,
+      modelOverride: { theme: HEART_STRUCTURE_THEME },
+    },
+    {
+      sourceId: 'review-scenery-hedge-user',
+      position: [-3.5, 0.02, 10.7],
+      rotation: 0.04,
+      modelOverride: { theme: HEART_TREE_THEME },
+    },
+    {
+      sourceId: 'review-scenery-hedge-user',
+      position: [3.5, 0.02, 10.7],
+      rotation: -0.04,
+      modelOverride: { theme: HEART_TREE_THEME },
+    },
+    {
+      sourceId: 'review-scenery-tree-google-user',
+      position: [18.6, 0.02, 7.2],
+      rotation: -0.12,
+      collider: { kind: 'circle', radius: 0.92 },
+      modelOverride: { targetHeight: 3.18 },
+    },
+    {
+      sourceId: 'review-scenery-birch-tree-user',
+      position: [-18.8, 0.02, 7.6],
+      rotation: 0.16,
+      collider: { kind: 'circle', radius: 0.98 },
+      modelOverride: { targetHeight: 3.16 },
+    },
+    {
+      sourceId: 'review-scenery-flag-user',
+      position: [-7.8, 0.02, 4.8],
+      rotation: 0.08,
+      modelOverride: { theme: HEART_PATH_THEME, targetHeight: 1.82 },
+    },
+    {
+      sourceId: 'review-scenery-flag-user',
+      position: [7.8, 0.02, 6.9],
+      rotation: -0.12,
+      modelOverride: { theme: HEART_PATH_THEME, targetHeight: 1.82 },
+    },
+    {
       sourceId: 'review-scenery-tree-cluster-rts',
       position: [-14.4, 0.02, -8.5],
       rotation: 0.08,
@@ -395,6 +478,50 @@ function mountSunkenGardenImports(
       modelOverride: { theme: SUNKEN_STRUCTURE_THEME },
     },
     {
+      sourceId: 'review-scenery-well-user',
+      position: [24.3, 0.02, -11.7],
+      rotation: -0.16,
+      collider: { kind: 'circle', radius: 0.92 },
+      modelOverride: { theme: SUNKEN_STRUCTURE_THEME },
+    },
+    {
+      sourceId: 'review-scenery-small-bridge-user',
+      position: [27.4, 0.02, -18.8],
+      rotation: 0.38,
+      modelOverride: { theme: SUNKEN_STRUCTURE_THEME },
+    },
+    {
+      sourceId: 'review-scenery-hedge-user',
+      position: [25.6, 0.02, -20.7],
+      rotation: 0.04,
+      modelOverride: { theme: SUNKEN_TREE_THEME },
+    },
+    {
+      sourceId: 'review-scenery-hedge-user',
+      position: [31.6, 0.02, -20.8],
+      rotation: -0.08,
+      modelOverride: { theme: SUNKEN_TREE_THEME },
+    },
+    {
+      sourceId: 'review-scenery-water-can-user',
+      position: [30.7, 0.02, -10.8],
+      rotation: 0.12,
+      modelOverride: { theme: SUNKEN_STRUCTURE_THEME },
+    },
+    {
+      sourceId: 'review-scenery-birch-tree-user',
+      position: [35.7, 0.02, -13.2],
+      rotation: -0.12,
+      collider: { kind: 'circle', radius: 1.0 },
+      modelOverride: { targetHeight: 3.16, theme: SUNKEN_TREE_THEME },
+    },
+    {
+      sourceId: 'review-scenery-flag-user',
+      position: [26.9, 0.02, -13.0],
+      rotation: 0.06,
+      modelOverride: { theme: SUNKEN_PATH_THEME, targetHeight: 1.84 },
+    },
+    {
       sourceId: 'review-scenery-tree-cluster-rts',
       position: [20.8, 0.02, -13.9],
       rotation: 0.1,
@@ -435,6 +562,7 @@ function mountCinderMeadowImports(
   scene: Scene,
   colliders: TraversalCollider[],
   importedDisplays: ImportedReviewFigure[],
+  stageBindings: StageBinding[],
 ): void {
   const placements: LivePlacement[] = [
     {
@@ -481,9 +609,39 @@ function mountCinderMeadowImports(
       rotation: -0.36,
       modelOverride: { theme: CINDER_STRUCTURE_THEME() },
     },
+    {
+      sourceId: 'review-scenery-bonfire-user',
+      position: [-22.8, 0.02, -18.4],
+      rotation: -0.08,
+      collider: { kind: 'circle', radius: 0.72 },
+      regionId: 'cinder_meadow',
+      effect: 'bonfire',
+      effectThreshold: 0.34,
+      modelOverride: { theme: CINDER_STRUCTURE_THEME(), targetHeight: 0.74 },
+    },
+    {
+      sourceId: 'review-scenery-cart-user',
+      position: [-24.4, 0.02, -19.2],
+      rotation: 0.24,
+      modelOverride: { theme: CINDER_STRUCTURE_THEME() },
+    },
+    {
+      sourceId: 'review-scenery-fence-user',
+      position: [-21.2, 0.02, -20.8],
+      rotation: 0.06,
+      collider: { kind: 'box', halfX: 1.18, halfZ: 0.16, rotation: 0.06 },
+      modelOverride: { theme: CINDER_STRUCTURE_THEME(), targetHeight: 0.96 },
+    },
+    {
+      sourceId: 'review-scenery-fence-user',
+      position: [-18.9, 0.02, -21.0],
+      rotation: -0.02,
+      collider: { kind: 'box', halfX: 1.18, halfZ: 0.16, rotation: -0.02 },
+      modelOverride: { theme: CINDER_STRUCTURE_THEME(), targetHeight: 0.96 },
+    },
   ];
 
-  mountPlacements(scene, colliders, importedDisplays, [], placements);
+  mountPlacements(scene, colliders, importedDisplays, stageBindings, placements);
 }
 
 function mountMosslightHollowImports(
@@ -543,6 +701,19 @@ function mountMosslightHollowImports(
       rotation: 0.12,
       modelOverride: { theme: MOSS_ROCK_THEME, targetHeight: 1.22 },
     },
+    {
+      sourceId: 'review-scenery-arch-user',
+      position: [-24.2, 0.02, 29.0],
+      rotation: 0.08,
+      modelOverride: { theme: MOSS_STRUCTURE_THEME, targetHeight: 2.94 },
+    },
+    {
+      sourceId: 'review-scenery-birch-tree-user',
+      position: [-29.1, 0.02, 30.8],
+      rotation: -0.12,
+      collider: { kind: 'circle', radius: 1.0 },
+      modelOverride: { targetHeight: 3.18, theme: MOSS_TREE_THEME },
+    },
   ];
 
   mountPlacements(scene, colliders, importedDisplays, [], placements);
@@ -588,6 +759,68 @@ function mountCloudmillImports(
       regionId: 'cloudmill_ridge',
       effect: 'smoke',
       modelOverride: { theme: CLOUDMILL_STRUCTURE_THEME },
+    },
+    {
+      sourceId: 'review-scenery-sawmill-user',
+      position: [35.0, 0.02, 28.7],
+      rotation: 0.1,
+      collider: { kind: 'circle', radius: 1.08 },
+      regionId: 'cloudmill_ridge',
+      effect: 'smoke',
+      modelOverride: { theme: CLOUDMILL_STRUCTURE_THEME },
+    },
+    {
+      sourceId: 'review-scenery-cart-user',
+      position: [25.0, 0.02, 25.6],
+      rotation: 0.26,
+      modelOverride: { theme: CLOUDMILL_STRUCTURE_THEME },
+    },
+    {
+      sourceId: 'review-scenery-fence-user',
+      position: [27.9, 0.02, 19.5],
+      rotation: -0.03,
+      collider: { kind: 'box', halfX: 1.18, halfZ: 0.16, rotation: -0.03 },
+      modelOverride: { theme: CLOUDMILL_STRUCTURE_THEME, targetHeight: 0.96 },
+    },
+    {
+      sourceId: 'review-scenery-fence-user',
+      position: [30.1, 0.02, 19.3],
+      rotation: -0.04,
+      collider: { kind: 'box', halfX: 1.18, halfZ: 0.16, rotation: -0.04 },
+      modelOverride: { theme: CLOUDMILL_STRUCTURE_THEME, targetHeight: 0.96 },
+    },
+    {
+      sourceId: 'review-scenery-fence-user',
+      position: [32.3, 0.02, 19.1],
+      rotation: -0.05,
+      collider: { kind: 'box', halfX: 1.18, halfZ: 0.16, rotation: -0.05 },
+      modelOverride: { theme: CLOUDMILL_STRUCTURE_THEME, targetHeight: 0.96 },
+    },
+    {
+      sourceId: 'review-scenery-flag-user',
+      position: [34.0, 0.02, 23.8],
+      rotation: -0.08,
+      modelOverride: { theme: CLOUD_PATH_THEME, targetHeight: 1.96 },
+    },
+    {
+      sourceId: 'review-scenery-wood-log-user',
+      position: [32.7, 0.02, 26.0],
+      rotation: 0.18,
+      modelOverride: { theme: CLOUDMILL_STRUCTURE_THEME },
+    },
+    {
+      sourceId: 'review-scenery-wooden-wall-user',
+      position: [35.7, 0.02, 24.4],
+      rotation: 0.18,
+      collider: { kind: 'box', halfX: 0.82, halfZ: 0.28, rotation: 0.18 },
+      modelOverride: { theme: CLOUDMILL_STRUCTURE_THEME, targetHeight: 1.56 },
+    },
+    {
+      sourceId: 'review-scenery-birch-tree-user',
+      position: [22.4, 0.02, 31.0],
+      rotation: 0.16,
+      collider: { kind: 'circle', radius: 0.98 },
+      modelOverride: { targetHeight: 3.18, theme: CLOUD_TREE_THEME },
     },
     {
       sourceId: 'review-scenery-pine-trees',
@@ -660,6 +893,40 @@ function mountCloudmillImports(
   mountPlacements(scene, colliders, importedDisplays, stageBindings, placements);
 }
 
+function mountSouthSeaShip(
+  scene: Scene,
+  importedDisplays: ImportedReviewFigure[],
+  ambientUpdaters: Array<(elapsed: number) => void>,
+): void {
+  const source = SCENERY_BY_ID.get('review-scenery-sail-ship-user');
+  if (!source) {
+    return;
+  }
+
+  const imported = createImportedReviewFigure({
+    ...source.reviewModel,
+    bobAmplitude: 0,
+    bobSpeed: 0,
+  });
+  imported.group.position.set(-8, -1.04, -74);
+  scene.add(imported.group);
+  importedDisplays.push(imported);
+
+  ambientUpdaters.push((elapsed) => {
+    const heading = elapsed * 0.11;
+    const radiusX = 18.6;
+    const radiusZ = 5.8;
+    imported.group.position.x = Math.cos(heading) * radiusX;
+    imported.group.position.z = -73.5 + Math.sin(heading * 0.92) * radiusZ;
+    imported.group.position.y = -1.04 + Math.sin(elapsed * 1.7) * 0.06;
+    const tangentX = -Math.sin(heading) * radiusX;
+    const tangentZ = Math.cos(heading * 0.92) * radiusZ * 0.92;
+    imported.group.rotation.y = Math.atan2(tangentX, tangentZ) + Math.PI * 0.5;
+    imported.group.rotation.z = Math.sin(elapsed * 1.6) * 0.05;
+    imported.group.rotation.x = Math.sin(elapsed * 1.2) * 0.03;
+  });
+}
+
 function mountPlacements(
   scene: Scene,
   colliders: TraversalCollider[],
@@ -722,6 +989,8 @@ function mountPlacements(
             ? createBubbleEffect(source.accent)
             : placement.effect === 'sparkles'
               ? createSparkleEffect(source.accent)
+              : placement.effect === 'bonfire'
+                ? createBonfireEffect(source.accent)
               : undefined;
       if (effect) {
         imported.group.add(effect.group);
@@ -733,11 +1002,14 @@ function mountPlacements(
         ratio: 0,
         effect,
         effectThreshold:
-          placement.effect === 'bubbles'
-            ? 0.28
-            : placement.effect === 'smoke'
-              ? 0.45
-              : 0.6,
+          placement.effectThreshold ??
+          (placement.effect === 'bonfire'
+            ? 0
+            : placement.effect === 'bubbles'
+              ? 0.28
+              : placement.effect === 'smoke'
+                ? 0.45
+                : 0.6),
       });
     }
   }
@@ -994,6 +1266,112 @@ function createSparkleEffect(accentColor: string): StageEffectRig {
           2.1 + Math.sin(phase * 1.8) * 0.26,
           Math.sin(phase) * radius,
         );
+      });
+    },
+  };
+}
+
+function createBonfireEffect(accentColor: string): StageEffectRig {
+  const group = new Group();
+  let active = false;
+
+  const emberBed = new Mesh(
+    new SphereGeometry(0.18, 12, 12),
+    new MeshStandardMaterial({
+      color: '#6f3c25',
+      emissive: new Color('#ff8b48'),
+      emissiveIntensity: 0.28,
+      roughness: 0.7,
+    }),
+  );
+  emberBed.scale.set(1.08, 0.42, 1.02);
+  emberBed.position.y = 0.1;
+  emberBed.userData.liveStageIgnore = true;
+
+  const flameOuter = new Mesh(
+    new ConeGeometry(0.14, 0.48, 12),
+    new MeshStandardMaterial({
+      color: '#ffb55d',
+      emissive: new Color(accentColor),
+      emissiveIntensity: 0.74,
+      roughness: 0.18,
+      transparent: true,
+      opacity: 0.9,
+    }),
+  );
+  flameOuter.position.y = 0.38;
+  flameOuter.userData.liveStageIgnore = true;
+
+  const flameInner = new Mesh(
+    new ConeGeometry(0.08, 0.34, 10),
+    new MeshStandardMaterial({
+      color: '#fff1c7',
+      emissive: new Color('#ffd98f'),
+      emissiveIntensity: 0.92,
+      roughness: 0.12,
+      transparent: true,
+      opacity: 0.94,
+    }),
+  );
+  flameInner.position.y = 0.34;
+  flameInner.userData.liveStageIgnore = true;
+
+  const embers: Mesh[] = [];
+  for (let index = 0; index < 5; index += 1) {
+    const ember = new Mesh(
+      new SphereGeometry(0.04 + (index % 2) * 0.012, 10, 10),
+      new MeshStandardMaterial({
+        color: '#ffdcb0',
+        emissive: new Color(accentColor),
+        emissiveIntensity: 0.5,
+        roughness: 0.18,
+        transparent: true,
+        opacity: 0.82,
+      }),
+    );
+    ember.userData.phase = index * 0.82;
+    ember.userData.liveStageIgnore = true;
+    group.add(ember);
+    embers.push(ember);
+  }
+
+  group.add(emberBed, flameOuter, flameInner);
+  group.visible = false;
+
+  return {
+    group,
+    setActive(nextActive) {
+      active = nextActive;
+      group.visible = nextActive;
+    },
+    update(elapsed) {
+      if (!active) {
+        return;
+      }
+      const phase = elapsed * 6.1;
+      flameOuter.scale.set(
+        0.98 + Math.sin(phase) * 0.08,
+        1.02 + Math.sin(phase * 1.4) * 0.18,
+        0.98 + Math.cos(phase * 1.1) * 0.08,
+      );
+      flameOuter.position.y = 0.4 + Math.sin(phase * 0.7) * 0.04;
+      flameOuter.rotation.z = Math.sin(elapsed * 2.2) * 0.08;
+      flameInner.scale.set(
+        1 + Math.sin(phase * 1.3) * 0.12,
+        1.04 + Math.sin(phase * 1.8) * 0.16,
+        1 + Math.cos(phase * 1.2) * 0.1,
+      );
+      flameInner.position.y = 0.36 + Math.sin(phase * 0.9) * 0.03;
+      emberBed.scale.y = 0.38 + Math.sin(elapsed * 3.4) * 0.04;
+      embers.forEach((ember, index) => {
+        const emberPhase = elapsed * (1.8 + index * 0.14) + (ember.userData.phase as number);
+        const radius = 0.18 + (index % 3) * 0.06;
+        ember.position.set(
+          Math.cos(emberPhase) * radius,
+          0.2 + Math.sin(emberPhase * 1.8) * 0.1,
+          Math.sin(emberPhase) * radius,
+        );
+        ember.scale.setScalar(0.88 + Math.sin(emberPhase * 1.5) * 0.18);
       });
     },
   };
