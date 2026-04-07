@@ -55,7 +55,7 @@ export function styleImportedMaterials(
       if (theme) {
         const themedColor = getSanitizedImportedColor(theme.palette[role], role);
         next.color.copy(themedColor);
-        next.flatShading = true;
+        next.flatShading = false;
         next.reflectivity = role === 'metal' ? 0.04 : 0;
         next.envMapIntensity = 0;
         if (options.allowGlow === false) {
@@ -87,7 +87,7 @@ export function styleImportedMaterials(
           next.alphaMap = null;
         }
       } else {
-        next.flatShading = true;
+        next.flatShading = false;
         next.reflectivity = 0;
         next.envMapIntensity = 0;
       }
@@ -95,7 +95,7 @@ export function styleImportedMaterials(
       if (options.allowGlow === false) {
         next.emissive.set('#000000');
         next.emissiveIntensity = 0;
-        next.flatShading = true;
+        next.flatShading = false;
         next.reflectivity = 0;
         next.envMapIntensity = 0;
       }
@@ -160,7 +160,7 @@ function createImportedShadingMaterial(material: Material): Material {
   next.depthWrite = material.depthWrite;
   next.colorWrite = material.colorWrite;
   next.fog = material.fog;
-  next.flatShading = true;
+  next.flatShading = false;
   next.lightMap = material.lightMap;
   next.emissiveMap = material.emissiveMap;
   next.aoMap = material.aoMap;
