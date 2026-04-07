@@ -8,6 +8,7 @@ import {
   Mesh,
   MeshStandardMaterial,
   PerspectiveCamera,
+  PointLight,
   Scene,
   SphereGeometry,
   Vector3,
@@ -441,7 +442,7 @@ function mountHeartGroveImports(
       regionId: 'heart_grove',
       effect: 'bonfire',
       effectThreshold: 0,
-      modelOverride: { theme: HEART_CAMP_THEME, targetHeight: 0.72 },
+      modelOverride: { theme: HEART_CAMP_THEME, targetHeight: 0.54 },
     },
     {
       sourceId: 'review-scenery-cart-user',
@@ -691,7 +692,10 @@ function mountSunkenGardenImports(
       sourceId: 'review-scenery-water-can-user',
       position: [30.7, 0.02, -10.8],
       rotation: 0.12,
-      modelOverride: { theme: SUNKEN_STRUCTURE_THEME },
+      modelOverride: {
+        theme: createSceneryTheme('#aeb6bf', '#d7dbe1', '#9de4db', '#f5f8fc'),
+        targetHeight: 0.66,
+      },
     },
     {
       sourceId: 'review-scenery-birch-tree-user',
@@ -850,7 +854,7 @@ function mountCinderMeadowImports(
       regionId: 'cinder_meadow',
       effect: 'bonfire',
       effectThreshold: 0.34,
-      modelOverride: { theme: CINDER_STRUCTURE_THEME(), targetHeight: 0.74 },
+      modelOverride: { theme: CINDER_STRUCTURE_THEME(), targetHeight: 0.56 },
     },
     {
       sourceId: 'review-scenery-cart-user',
@@ -2040,7 +2044,7 @@ function createBonfireEffect(accentColor: string): StageEffectRig {
   emberBed.userData.liveStageIgnore = true;
 
   const flameOuter = new Mesh(
-    new ConeGeometry(0.14, 0.48, 12),
+    new ConeGeometry(0.22, 0.72, 12),
     new MeshStandardMaterial({
       color: '#ffb55d',
       emissive: new Color(accentColor),
@@ -2050,11 +2054,11 @@ function createBonfireEffect(accentColor: string): StageEffectRig {
       opacity: 0.9,
     }),
   );
-  flameOuter.position.y = 0.38;
+  flameOuter.position.y = 0.5;
   flameOuter.userData.liveStageIgnore = true;
 
   const flameInner = new Mesh(
-    new ConeGeometry(0.08, 0.34, 10),
+    new ConeGeometry(0.13, 0.52, 10),
     new MeshStandardMaterial({
       color: '#fff1c7',
       emissive: new Color('#ffd98f'),
@@ -2064,8 +2068,12 @@ function createBonfireEffect(accentColor: string): StageEffectRig {
       opacity: 0.94,
     }),
   );
-  flameInner.position.y = 0.34;
+  flameInner.position.y = 0.48;
   flameInner.userData.liveStageIgnore = true;
+
+  const fireLight = new PointLight('#ffb55d', 0, 9, 2);
+  fireLight.position.set(0, 0.8, 0);
+  fireLight.userData.liveStageIgnore = true;
 
   const embers: Mesh[] = [];
   for (let index = 0; index < 5; index += 1) {
@@ -2086,7 +2094,7 @@ function createBonfireEffect(accentColor: string): StageEffectRig {
     embers.push(ember);
   }
 
-  group.add(emberBed, flameOuter, flameInner);
+  group.add(emberBed, flameOuter, flameInner, fireLight);
   group.visible = false;
 
   return {
@@ -2102,24 +2110,26 @@ function createBonfireEffect(accentColor: string): StageEffectRig {
       const phase = elapsed * 6.1;
       flameOuter.scale.set(
         0.98 + Math.sin(phase) * 0.08,
-        1.02 + Math.sin(phase * 1.4) * 0.18,
+        1.1 + Math.sin(phase * 1.4) * 0.22,
         0.98 + Math.cos(phase * 1.1) * 0.08,
       );
-      flameOuter.position.y = 0.4 + Math.sin(phase * 0.7) * 0.04;
+      flameOuter.position.y = 0.52 + Math.sin(phase * 0.7) * 0.05;
       flameOuter.rotation.z = Math.sin(elapsed * 2.2) * 0.08;
       flameInner.scale.set(
         1 + Math.sin(phase * 1.3) * 0.12,
-        1.04 + Math.sin(phase * 1.8) * 0.16,
+        1.16 + Math.sin(phase * 1.8) * 0.2,
         1 + Math.cos(phase * 1.2) * 0.1,
       );
-      flameInner.position.y = 0.36 + Math.sin(phase * 0.9) * 0.03;
+      flameInner.position.y = 0.48 + Math.sin(phase * 0.9) * 0.04;
       emberBed.scale.y = 0.38 + Math.sin(elapsed * 3.4) * 0.04;
+      fireLight.intensity = 0.9 + Math.sin(elapsed * 5.4) * 0.12;
+      fireLight.distance = 8.8 + Math.sin(elapsed * 1.1) * 0.4;
       embers.forEach((ember, index) => {
         const emberPhase = elapsed * (1.8 + index * 0.14) + (ember.userData.phase as number);
         const radius = 0.18 + (index % 3) * 0.06;
         ember.position.set(
           Math.cos(emberPhase) * radius,
-          0.2 + Math.sin(emberPhase * 1.8) * 0.1,
+          0.28 + Math.sin(emberPhase * 1.8) * 0.16,
           Math.sin(emberPhase) * radius,
         );
         ember.scale.setScalar(0.88 + Math.sin(emberPhase * 1.5) * 0.18);

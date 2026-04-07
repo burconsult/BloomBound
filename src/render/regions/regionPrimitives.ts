@@ -1,5 +1,6 @@
 import {
   BoxGeometry,
+  CircleGeometry,
   Color,
   ConeGeometry,
   CylinderGeometry,
@@ -346,16 +347,25 @@ export function createCharredStump(scale = 1): Group {
 export function createTerrainRise(
   scale: [number, number, number],
   color: string,
+  flat = false,
 ): Mesh {
-  const rise = new Mesh(
-    new SphereGeometry(1, 18, 18),
-    new MeshStandardMaterial({
-      color,
-      roughness: 0.96,
-    }),
-  );
-  rise.scale.set(scale[0], scale[1], scale[2]);
-  rise.position.y += scale[1] * 0.35;
+  const material = new MeshStandardMaterial({
+    color,
+    roughness: 0.96,
+  });
+  const rise = flat
+    ? new Mesh(new CircleGeometry(1, 24), material)
+    : new Mesh(new SphereGeometry(1, 18, 18), material);
+
+  if (flat) {
+    rise.rotation.x = -Math.PI / 2;
+    rise.scale.set(scale[0], scale[2], 1);
+    rise.position.y += 0.022;
+    rise.receiveShadow = true;
+  } else {
+    rise.scale.set(scale[0], scale[1], scale[2]);
+    rise.position.y += scale[1] * 0.35;
+  }
   applyShadowPolicy(rise);
   return rise;
 }

@@ -171,19 +171,6 @@ const USER_BATCH_FLOWER_THEME = createImportedTheme({
   eyes: '#2f3436',
 });
 
-const USER_BATCH_FERRIN_TOOL_THEME = createImportedTheme({
-  skin: '#f2ead8',
-  primary: '#7aa59a',
-  secondary: '#86a99f',
-  accent: '#bfeedd',
-  metal: '#d3d8d7',
-  trim: '#edf9f3',
-  hair: '#5b534a',
-  boots: '#5d4a3a',
-  neutral: '#7f8c88',
-  eyes: '#2f3436',
-});
-
 const USER_BATCH_STONE_THEME = createImportedTheme({
   skin: '#f2ead8',
   primary: '#8f9aa0',
@@ -1966,10 +1953,21 @@ export const REVIEW_GARDEN_SCENERY_DISPLAYS: ReviewGardenSceneryDisplaySpec[] = 
     colliderRadius: 0.72,
     reviewModel: {
       url: '/models/review-water-can-zoe.glb',
-      targetHeight: 1.04,
+      targetHeight: 0.72,
       yaw: 0.2,
       materialRoles: REVIEW_WATER_CAN_ROLES,
-      theme: USER_BATCH_FERRIN_TOOL_THEME,
+      theme: createImportedTheme({
+        skin: '#f2ead8',
+        primary: '#b3bcc7',
+        secondary: '#dde2e8',
+        accent: '#a7d8d9',
+        metal: '#d3d8df',
+        trim: '#f7fafc',
+        hair: '#5b534a',
+        boots: '#7a838d',
+        neutral: '#a7b0bb',
+        eyes: '#2f3436',
+      }),
       allowGlow: false,
     },
   },
@@ -2059,7 +2057,7 @@ export const REVIEW_GARDEN_SCENERY_DISPLAYS: ReviewGardenSceneryDisplaySpec[] = 
     interactionMode: 'ignite',
     reviewModel: {
       url: '/models/review-bonfire-quaternius.glb',
-      targetHeight: 0.68,
+      targetHeight: 0.56,
       yaw: -0.08,
       materialRoles: REVIEW_BONFIRE_ROLES,
       theme: USER_BATCH_CAMP_THEME,

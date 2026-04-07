@@ -60,7 +60,7 @@ export function buildCinderMeadowRegion(
 
   const reliefMounds: Mesh[] = [];
   for (const mound of layout.reliefMounds) {
-    const rise = createTerrainRise(mound.scale, mound.color);
+    const rise = createTerrainRise(mound.scale, mound.color, USE_IMPORTED_PLAYABLE_ART);
     rise.position.set(mound.position[0], mound.position[1], mound.position[2]);
     reliefMounds.push(rise);
     scene.add(rise);

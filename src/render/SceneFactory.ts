@@ -13,6 +13,7 @@ import {
   OctahedronGeometry,
   PlaneGeometry,
   PerspectiveCamera,
+  PointLight,
   RepeatWrapping,
   Scene,
   SphereGeometry,
@@ -163,6 +164,7 @@ export function createSceneRuntime(
   );
 
   const importedValley = createImportedValleyRig(scene, world, colliders);
+  mountPlayableLightDimmer(scene, interactables, lighting);
 
   for (const npcDefinition of world.getNpcDefinitions()) {
     const npc = new NPC(offsetNpcDefinition(npcDefinition));
@@ -1544,6 +1546,73 @@ function mountReviewLightDimmer(
   });
 }
 
+function mountPlayableLightDimmer(
+  scene: Scene,
+  interactables: Interactable[],
+  lighting: LightingRig,
+): void {
+  const state = { index: 2 };
+  const dimmer = new Group();
+  dimmer.position.set(-20.2, 0, 8.9);
+
+  const base = new Mesh(
+    new CylinderGeometry(0.42, 0.5, 0.22, 18),
+    new MeshStandardMaterial({
+      color: '#655543',
+      roughness: 0.9,
+    }),
+  );
+  base.position.y = 0.12;
+  dimmer.add(base);
+
+  const stem = new Mesh(
+    new CylinderGeometry(0.08, 0.1, 0.82, 12),
+    new MeshStandardMaterial({
+      color: '#8c7a63',
+      roughness: 0.76,
+    }),
+  );
+  stem.position.y = 0.64;
+  dimmer.add(stem);
+
+  const crystal = new Mesh(
+    new OctahedronGeometry(0.2, 0),
+    new MeshStandardMaterial({
+      color: '#aee7ff',
+      emissive: new Color('#9fdcff'),
+      emissiveIntensity: 0.28,
+      roughness: 0.22,
+    }),
+  );
+  crystal.position.y = 1.12;
+  dimmer.add(crystal);
+
+  applyShadowPolicy(dimmer);
+  scene.add(dimmer);
+
+  interactables.push({
+    id: 'valley-light-dimmer',
+    object: dimmer,
+    isActive: () => true,
+    getPrompt: () => 'E Cycle valley lighting',
+    interact(context) {
+      state.index = (state.index + 1) % REVIEW_LIGHT_LEVELS.length;
+      applyReviewLightLevel(scene, lighting, state.index);
+      context.audio.playPulseTone();
+      context.dialogue.show(
+        'Bloom Dial',
+        REVIEW_LIGHT_LEVELS[state.index].label,
+        {
+          speakerId: 'juniper',
+          accent: '#f1d68f',
+          subtitle: 'Lighting review control',
+        },
+      );
+      context.hud.setToast(`Valley lighting: ${REVIEW_LIGHT_LEVELS[state.index].label}`);
+    },
+  });
+}
+
 const REVIEW_LIGHT_LEVELS = [
   {
     label: 'Twilight review preset',
@@ -2181,13 +2250,13 @@ function createBonfirePreviewRig(
 
   const flames: Mesh[] = [];
   const flameOffsets = [
-    [-0.04, 0.22, 0.02, 0.18],
-    [0.05, 0.26, -0.02, -0.12],
-    [0.01, 0.3, 0.04, 0.08],
+    [-0.05, 0.28, 0.02, 0.18],
+    [0.06, 0.34, -0.03, -0.12],
+    [0.01, 0.4, 0.04, 0.08],
   ] as const;
   for (const [x, y, z, rot] of flameOffsets) {
     const flame = new Mesh(
-      new ConeGeometry(0.12, 0.46, 12),
+      new ConeGeometry(0.16, 0.62, 12),
       flameMaterial.clone(),
     );
     flame.position.set(x, y, z);
@@ -2196,6 +2265,10 @@ function createBonfirePreviewRig(
     effects.add(flame);
     flames.push(flame);
   }
+
+  const fireLight = new PointLight('#ffb76a', 0, 8, 2);
+  fireLight.position.set(0, 0.7, 0);
+  effects.add(fireLight);
 
   const smokePuffs: Mesh[] = [];
   for (let index = 0; index < 3; index += 1) {
@@ -2222,6 +2295,7 @@ function createBonfirePreviewRig(
       smokePuffs.forEach((puff) => {
         puff.visible = lit;
       });
+      fireLight.intensity = lit ? 0.82 : 0;
       return lit;
     },
     update(elapsed) {
@@ -2233,10 +2307,11 @@ function createBonfirePreviewRig(
       effects.rotation.y = Math.sin(elapsed * 0.8) * 0.05;
       emberBed.scale.y = 0.3 + Math.sin(elapsed * 3.8) * 0.05;
       emberMaterial.opacity = 0.74 + Math.sin(elapsed * 4.6) * 0.08;
+      fireLight.intensity = 0.82 + Math.sin(elapsed * 5.2) * 0.08;
 
       flames.forEach((flame, index) => {
-        flame.scale.setScalar(0.98 + Math.sin(elapsed * (5.2 + index) + index) * 0.16);
-        flame.position.y = 0.2 + index * 0.07 + Math.sin(elapsed * 4.2 + index * 0.7) * 0.05;
+        flame.scale.setScalar(1.04 + Math.sin(elapsed * (5.2 + index) + index) * 0.18);
+        flame.position.y = 0.28 + index * 0.09 + Math.sin(elapsed * 4.2 + index * 0.7) * 0.06;
         flame.rotation.y = elapsed * (0.8 + index * 0.26);
       });
 
@@ -2277,7 +2352,7 @@ function buildHeartGrove(
   scene.add(mound);
 
   for (const rise of REGION_LAYOUTS.heart_grove.reliefMounds) {
-    const moundRise = createTerrainRise(rise.scale, rise.color);
+      const moundRise = createTerrainRise(rise.scale, rise.color, USE_IMPORTED_PLAYABLE_ART);
     moundRise.position.set(rise.position[0], rise.position[1], rise.position[2]);
     scene.add(moundRise);
   }
@@ -2514,7 +2589,7 @@ function buildHeartGrove(
       { position: [-8, 0, 6.8], scale: [2.4, 0.56, 2.2] as [number, number, number], color: '#45664a' },
       { position: [8.3, 0, 6.5], scale: [2.6, 0.6, 2.2] as [number, number, number], color: '#4d694f' },
     ]) {
-      const rise = createTerrainRise(terrace.scale, terrace.color);
+        const rise = createTerrainRise(terrace.scale, terrace.color, USE_IMPORTED_PLAYABLE_ART);
       rise.position.set(terrace.position[0], 0, terrace.position[2]);
       scene.add(rise);
     }
@@ -3192,7 +3267,7 @@ function buildSunkenGarden(
     { position: [27.2, 0, -11.4], scale: [2.1, 0.46, 1.8] as [number, number, number], color: '#54715a' },
     { position: [23.4, 0, -18.5], scale: [2.5, 0.56, 1.9] as [number, number, number], color: '#48634f' },
   ]) {
-    const rise = createTerrainRise(bank.scale, bank.color);
+    const rise = createTerrainRise(bank.scale, bank.color, USE_IMPORTED_PLAYABLE_ART);
     rise.position.set(bank.position[0], 0, bank.position[2]);
     scene.add(rise);
   }
@@ -3885,7 +3960,7 @@ function buildMosslightHollow(
     { position: [-15.4, 0, 14.8], scale: [2.3, 0.48, 1.7] as [number, number, number], color: '#324a41' },
     { position: [-17.4, 0, 23.8], scale: [2.5, 0.56, 1.9] as [number, number, number], color: '#39574b' },
   ]) {
-    const mound = createTerrainRise(rise.scale, rise.color);
+    const mound = createTerrainRise(rise.scale, rise.color, USE_IMPORTED_PLAYABLE_ART);
     mound.position.set(rise.position[0], 0, rise.position[2]);
     scene.add(mound);
   }
@@ -4253,7 +4328,7 @@ function buildCloudmillRidge(
     { position: [23.8, 0, 15.5], scale: [2.3, 0.48, 1.7] as [number, number, number], color: '#556d7d' },
     { position: [24.8, 0, 21.7], scale: [2.1, 0.5, 1.9] as [number, number, number], color: '#628096' },
   ]) {
-    const ridgeShoulder = createTerrainRise(rise.scale, rise.color);
+    const ridgeShoulder = createTerrainRise(rise.scale, rise.color, USE_IMPORTED_PLAYABLE_ART);
     ridgeShoulder.position.set(rise.position[0], 0, rise.position[2]);
     scene.add(ridgeShoulder);
   }
