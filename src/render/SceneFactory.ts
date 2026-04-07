@@ -439,6 +439,15 @@ function createReviewGardenRuntime(
   mountReviewMixedGroundPatch(scene, importedDisplays, sceneryDisplayMap);
   mountReviewMountainRing(scene, colliders, importedDisplays, sceneryDisplayMap);
   mountReviewWaterSample(scene, tickers, lighting);
+  mountReviewBridgeCrossing(
+    scene,
+    colliders,
+    interactables,
+    importedDisplays,
+    tickers,
+    lighting,
+    sceneryDisplayMap,
+  );
   mountReviewCoastline(scene, tickers, lighting);
   mountReviewSeaShipSample(scene, importedDisplays, tickers, sceneryDisplayMap);
   mountReviewRoamingAnimals(scene, importedDisplays, tickers, sceneryDisplayMap);
@@ -1019,6 +1028,242 @@ function mountReviewCoastline(
     });
     reeds.forEach((clump, index) => {
       clump.rotation.z = Math.sin(elapsed * 1.2 + index) * 0.06;
+    });
+  });
+}
+
+function mountReviewBridgeCrossing(
+  scene: Scene,
+  colliders: TraversalCollider[],
+  interactables: Interactable[],
+  importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>>,
+  tickers: Array<
+    (delta: number, elapsed: number, camera: PerspectiveCamera) => void
+  >,
+  lighting: LightingRig,
+  sceneryDisplays: Map<string, ReviewGardenSceneryDisplaySpec>,
+): void {
+  const bridgeDisplay = sceneryDisplays.get('review-scenery-small-bridge-user');
+  const pathDisplay = sceneryDisplays.get('review-scenery-cobblestone-path');
+  const rockDisplay = sceneryDisplays.get('review-scenery-rocks-rts');
+  const grassDisplay = sceneryDisplays.get('review-scenery-grass-rts');
+  const flowerDisplay = sceneryDisplays.get('review-scenery-flowers-creative');
+  if (!bridgeDisplay || !pathDisplay) {
+    return;
+  }
+
+  const crossing = new Group();
+  crossing.position.set(25.6, 0.02, 27.8);
+
+  const bankSouth = new Mesh(
+    new PlaneGeometry(8.6, 5.2),
+    new MeshStandardMaterial({
+      color: '#7da067',
+      roughness: 0.96,
+    }),
+  );
+  bankSouth.rotation.x = -Math.PI / 2;
+  bankSouth.position.set(0, 0, 4.2);
+  bankSouth.receiveShadow = true;
+  crossing.add(bankSouth);
+
+  const bankNorth = new Mesh(
+    new PlaneGeometry(8.6, 5.2),
+    new MeshStandardMaterial({
+      color: '#7fa46d',
+      roughness: 0.96,
+    }),
+  );
+  bankNorth.rotation.x = -Math.PI / 2;
+  bankNorth.position.set(0, 0, -4.2);
+  bankNorth.receiveShadow = true;
+  crossing.add(bankNorth);
+
+  const shallows = new Mesh(
+    new PlaneGeometry(18.4, 4.8),
+    new MeshStandardMaterial({
+      color: '#8eb9bf',
+      emissive: new Color('#a8dde6'),
+      emissiveIntensity: 0.04,
+      roughness: 0.34,
+      transparent: true,
+      opacity: 0.84,
+      side: DoubleSide,
+    }),
+  );
+  shallows.rotation.x = -Math.PI / 2;
+  shallows.position.set(0, -0.025, 0);
+  crossing.add(shallows);
+
+  const water = new Water(new PlaneGeometry(17.6, 4.1), {
+    textureWidth: 256,
+    textureHeight: 256,
+    waterNormals: getReviewWaterNormalsTexture(),
+    sunDirection: lighting.sun.position.clone().normalize(),
+    sunColor: '#fff7dc',
+    waterColor: '#4a86a2',
+    distortionScale: 1.45,
+    alpha: 0.9,
+    fog: true,
+    side: DoubleSide,
+  });
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(0, 0.006, 0);
+  crossing.add(water);
+
+  const foamBands: Mesh[] = [];
+  for (const z of [-1.8, 1.8]) {
+    const foam = new Mesh(
+      new PlaneGeometry(16.8, 0.5),
+      new MeshStandardMaterial({
+        color: '#eefbff',
+        emissive: new Color('#dbf7ff'),
+        emissiveIntensity: 0.08,
+        roughness: 0.18,
+        transparent: true,
+        opacity: 0.72,
+        side: DoubleSide,
+      }),
+    );
+    foam.rotation.x = -Math.PI / 2;
+    foam.position.set(0, 0.024, z);
+    crossing.add(foam);
+    foamBands.push(foam);
+  }
+
+  scene.add(crossing);
+
+  const bridge = createImportedReviewFigure({
+    ...bridgeDisplay.reviewModel,
+    bobAmplitude: 0,
+    bobSpeed: 0,
+    yaw: 0,
+  });
+  bridge.group.position.set(25.6, 0.02, 27.8);
+  scene.add(bridge.group);
+  importedDisplays.push(bridge);
+
+  for (const z of [23.8, 31.8]) {
+    const path = createImportedReviewFigure({
+      ...pathDisplay.reviewModel,
+      bobAmplitude: 0,
+      bobSpeed: 0,
+      yaw: 0,
+    });
+    path.group.position.set(25.6, 0.005, z);
+    scene.add(path.group);
+    importedDisplays.push(path);
+  }
+
+  if (rockDisplay) {
+    for (const [x, z, yaw] of [
+      [17.7, 26.4, -0.18],
+      [33.2, 26.8, 0.12],
+      [17.4, 29.2, 0.2],
+      [33.4, 29.4, -0.16],
+    ] as const) {
+      const rocks = createImportedReviewFigure({
+        ...rockDisplay.reviewModel,
+        bobAmplitude: 0,
+        bobSpeed: 0,
+        yaw,
+      });
+      rocks.group.position.set(x, 0.02, z);
+      scene.add(rocks.group);
+      importedDisplays.push(rocks);
+    }
+  }
+
+  if (grassDisplay) {
+    for (const [x, z, yaw] of [
+      [22.4, 24.5, 0.12],
+      [28.6, 24.4, -0.1],
+      [22.1, 31.2, 0.08],
+      [29.2, 31.1, -0.12],
+    ] as const) {
+      const grass = createImportedReviewFigure({
+        ...grassDisplay.reviewModel,
+        bobAmplitude: 0,
+        bobSpeed: 0,
+        yaw,
+      });
+      grass.group.position.set(x, 0.02, z);
+      scene.add(grass.group);
+      importedDisplays.push(grass);
+    }
+  }
+
+  if (flowerDisplay) {
+    for (const [x, z, yaw] of [
+      [24.2, 24.8, 0.1],
+      [27.0, 24.9, -0.08],
+      [24.1, 30.9, 0.12],
+      [27.1, 31.0, -0.06],
+    ] as const) {
+      const flowers = createImportedReviewFigure({
+        ...flowerDisplay.reviewModel,
+        bobAmplitude: 0,
+        bobSpeed: 0,
+        yaw,
+      });
+      flowers.group.position.set(x, 0.02, z);
+      scene.add(flowers.group);
+      importedDisplays.push(flowers);
+    }
+  }
+
+  pushBoxCollider(colliders, 19.0, 27.8, 5.2, 2.15);
+  pushBoxCollider(colliders, 32.2, 27.8, 5.2, 2.15);
+
+  const placard = createReviewPlacard(
+    'Bridge Crossing Demo',
+    'Imported bridge over blocked water',
+    bridgeDisplay.accent,
+  );
+  placard.group.position.set(20.8, 0, 33.4);
+  placard.group.rotation.y = Math.atan2(25.6 - 20.8, 27.8 - 33.4);
+  scene.add(placard.group);
+  interactables.push({
+    id: 'review-bridge-crossing',
+    object: placard.group,
+    isActive: () => true,
+    getPrompt: () => 'E Inspect bridge traversal demo',
+    getFocusTarget: () => bridge.group.position.clone().add(new Vector3(0, 1.2, 0)),
+    getFocusStrength: () => 0.86,
+    interact(context) {
+      context.audio.playPulseTone();
+      context.dialogue.show(
+        'Bridge Crossing Demo',
+        'The water lane uses blocker volumes, and the open span under the imported bridge is the crossing route.',
+        {
+          accent: bridgeDisplay.accent,
+          subtitle: 'Current flat-ground traversal test',
+        },
+      );
+      context.hud.setToast('Cross here to test a bridge over water without enabling full hill traversal yet.');
+    },
+  });
+
+  tickers.push((_delta, elapsed) => {
+    const waterMaterial = water.material as {
+      uniforms?: {
+        time?: { value: number };
+        sunDirection?: { value: Vector3 };
+      };
+    };
+    if (waterMaterial.uniforms?.time) {
+      waterMaterial.uniforms.time.value = elapsed * 0.38;
+    }
+    if (waterMaterial.uniforms?.sunDirection) {
+      waterMaterial.uniforms.sunDirection.value
+        .copy(lighting.sun.position)
+        .normalize();
+    }
+    water.position.y = 0.006 + Math.sin(elapsed * 1.1) * 0.008;
+    foamBands.forEach((foam, index) => {
+      (foam.material as MeshStandardMaterial).opacity =
+        0.64 + Math.sin(elapsed * 2 + index * 0.8) * 0.08;
+      foam.position.z = (index === 0 ? -1.8 : 1.8) + Math.sin(elapsed * 1.2 + index) * 0.08;
     });
   });
 }
