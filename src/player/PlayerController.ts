@@ -18,7 +18,6 @@ export class PlayerController {
   readonly group: Group;
   private readonly avatarVisual: GardenerCharacterVisual;
   private verticalVelocity = 0;
-  private bobPhase = 0;
   private moveSpeed = 0;
   private grounded = true;
   private sprinting = false;
@@ -117,7 +116,6 @@ export class PlayerController {
       this.moveSpeed = walkSpeed;
       const facing = Math.atan2(MOVE.x, MOVE.z);
       this.group.rotation.y = MathUtils.lerp(this.group.rotation.y, facing, 0.2);
-      this.bobPhase += delta * 8;
     } else {
       this.moveSpeed = 0;
       this.sprinting = false;
@@ -167,14 +165,12 @@ export class PlayerController {
       this.boundsHalfExtent,
     );
 
-    const bodyBob = hasMoveInput ? Math.sin(this.bobPhase) * 0.04 : 0;
     this.avatarVisual.updateMotion(
       this.elapsed,
       hasMoveInput ? (this.sprinting ? 1 : 0.68) : 0,
       this.grounded,
       this.sprinting,
     );
-    this.avatarVisual.group.position.y += bodyBob * 0.18;
   }
 
   private resolveGroundHeight(x: number, z: number): number {

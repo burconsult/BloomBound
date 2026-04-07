@@ -26,7 +26,6 @@ import {
 } from './ImportedFigureUtils';
 import {
   findImportedAction,
-  sanitizeImportedClips,
 } from './ImportedAnimationUtils';
 import { styleImportedMaterials } from './ImportedMaterialStyling';
 import type { RegionStage } from '../world/types';
@@ -80,10 +79,7 @@ export function createImportedPlayerAvatar(
       group.add(importedRoot);
 
       mixer = new AnimationMixer(importedRoot);
-      clips = sanitizeImportedClips(loadedClips, [
-        'Body.position',
-        'Body.quaternion',
-      ]);
+      clips = loadedClips.map((clip) => clip.clone());
       clipActions = new Map(
         clips
           .map((clip) => {
@@ -129,24 +125,20 @@ export function createImportedPlayerAvatar(
       activateAction(targetClip, 0.22);
       const movementAction = findImportedAction(clipActions, clips, [targetClip]);
       if (movementAction) {
-        movementAction.setEffectiveTimeScale(
-          targetClip === 'walk'
-            ? sprinting
-              ? 1.72
-              : 1
-            : 1,
-        );
+        movementAction.setEffectiveTimeScale(1);
+        movementAction.setEffectiveWeight(1);
       }
       mixer.update(delta);
 
-      importedRoot.position.y = grounded
-        ? Math.sin(elapsed * (movementRatio > 0.06 ? 9.2 : 4.6)) * 0.018
-        : 0.06 + Math.sin(elapsed * 7.4) * 0.02;
+      importedRoot.position.y =
+        !grounded
+          ? 0.05 + Math.sin(elapsed * 7.4) * 0.012
+          : movementRatio > 0.06
+            ? 0
+            : Math.sin(elapsed * 4.4) * 0.01;
       importedRoot.rotation.y = MODEL_FORWARD_ROTATION;
       const baseScale = importedRoot.userData.baseScale as number | undefined;
-      importedRoot.scale.setScalar(
-        (baseScale ?? 1) * (grounded ? 1 : 1.01 + Math.sin(elapsed * 8.1) * 0.008),
-      );
+      importedRoot.scale.setScalar((baseScale ?? 1) * (!grounded ? 1.006 : 1));
     },
   };
 
