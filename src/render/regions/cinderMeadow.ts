@@ -31,6 +31,7 @@ import {
   setVisibleFraction,
 } from './regionPrimitives';
 import { createTerrainBreakupPatch } from './terrainBreakup';
+import { USE_IMPORTED_PLAYABLE_ART } from '../importedArtMode';
 
 const FOX_IDLE_OFFSETS = [
   new Vector3(-0.24, 0.28, -0.1),
@@ -87,80 +88,80 @@ export function buildCinderMeadowRegion(
     scene.add(rock);
   }
 
-  const stumps: Group[] = [];
-  for (const [x, z, scale] of [
-    [-35.4, -20.4, 1.2],
-    [-33.8, -12.9, 0.96],
-    [-26.1, -22.1, 1.1],
-    [-23.3, -17.8, 0.88],
-    [-24.6, -11.6, 1.06],
-  ]) {
-    const stump = createCharredStump(scale);
-    stump.position.set(x, 0, z);
-    stumps.push(stump);
-    scene.add(stump);
-    pushCircleCollider(colliders, x, z, 0.4 * scale + 0.2);
-  }
-
   const meadowFlowers: Group[] = [];
   const groundPatchBaseMaterials: MeshStandardMaterial[] = [];
   const groundPatchAccentMaterials: MeshStandardMaterial[] = [];
-  for (let index = 0; index < 38; index += 1) {
-    const tuft = createFlower('#f6c570', '#ffc57b', 0.72 + (index % 5) * 0.08);
-    const angle = (index / 38) * Math.PI * 2;
-    const radius = 2.4 + (index % 7) * 0.82;
-    tuft.position.set(
-      center.x + Math.cos(angle) * radius,
-      0.18,
-      center.z + Math.sin(angle) * (2.4 + (index % 5) * 0.88),
-    );
-    meadowFlowers.push(tuft);
-    scene.add(tuft);
-  }
-
   const shrubs: Group[] = [];
-  for (const [x, z, scale] of [
-    [-34.6, -12.8, 0.96],
-    [-32.4, -10.9, 0.88],
-    [-30.8, -12.4, 0.82],
-    [-26.2, -11.2, 0.92],
-    [-24.1, -13.3, 0.88],
-    [-27.1, -22.4, 0.94],
-    [-23.8, -20.8, 0.78],
-  ]) {
-    const shrub = createShrubCluster('#8d7742', '#ffcf7f', scale);
-    shrub.position.set(x, 0, z);
-    shrubs.push(shrub);
-    scene.add(shrub);
-  }
-
   const stones: Group[] = [];
-  for (const [x, z, scale] of [
-    [-36.2, -15.6, 0.96],
-    [-32.8, -21.8, 0.82],
-    [-25.2, -20.4, 0.9],
-    [-23.8, -15.2, 0.74],
-  ]) {
-    const rocks = createRockCluster('#5d4f49', '#84624d', scale);
-    rocks.position.set(x, 0, z);
-    stones.push(rocks);
-    scene.add(rocks);
-  }
+  if (!USE_IMPORTED_PLAYABLE_ART) {
+    for (const [x, z, scale] of [
+      [-35.4, -20.4, 1.2],
+      [-33.8, -12.9, 0.96],
+      [-26.1, -22.1, 1.1],
+      [-23.3, -17.8, 0.88],
+      [-24.6, -11.6, 1.06],
+    ]) {
+      const stump = createCharredStump(scale);
+      stump.position.set(x, 0, z);
+      scene.add(stump);
+      pushCircleCollider(colliders, x, z, 0.4 * scale + 0.2);
+    }
 
-  for (const patch of [
-    { position: [-34.2, 0, -18.6], scale: 1.08, rotation: 0.42, baseColor: '#5f4a43', accentColor: '#f3aa63', kind: 'ash' as const },
-    { position: [-31.1, 0, -13.7], scale: 0.92, rotation: -0.24, baseColor: '#684f45', accentColor: '#ffc57b', kind: 'petal' as const },
-    { position: [-27.2, 0, -20.6], scale: 1.02, rotation: 0.88, baseColor: '#705444', accentColor: '#f6c570', kind: 'ash' as const },
-    { position: [-25.3, 0, -12.1], scale: 0.96, rotation: -0.62, baseColor: '#735748', accentColor: '#ffcf7f', kind: 'petal' as const },
-  ]) {
-    const terrainPatch = createTerrainBreakupPatch({
-      ...patch,
-      blossomColor: '#ffe3b3',
-      stoneColor: '#4a4040',
-    });
-    scene.add(terrainPatch.group);
-    groundPatchBaseMaterials.push(...terrainPatch.baseMaterials);
-    groundPatchAccentMaterials.push(...terrainPatch.accentMaterials);
+    for (let index = 0; index < 38; index += 1) {
+      const tuft = createFlower('#f6c570', '#ffc57b', 0.72 + (index % 5) * 0.08);
+      const angle = (index / 38) * Math.PI * 2;
+      const radius = 2.4 + (index % 7) * 0.82;
+      tuft.position.set(
+        center.x + Math.cos(angle) * radius,
+        0.18,
+        center.z + Math.sin(angle) * (2.4 + (index % 5) * 0.88),
+      );
+      meadowFlowers.push(tuft);
+      scene.add(tuft);
+    }
+
+    for (const [x, z, scale] of [
+      [-34.6, -12.8, 0.96],
+      [-32.4, -10.9, 0.88],
+      [-30.8, -12.4, 0.82],
+      [-26.2, -11.2, 0.92],
+      [-24.1, -13.3, 0.88],
+      [-27.1, -22.4, 0.94],
+      [-23.8, -20.8, 0.78],
+    ]) {
+      const shrub = createShrubCluster('#8d7742', '#ffcf7f', scale);
+      shrub.position.set(x, 0, z);
+      shrubs.push(shrub);
+      scene.add(shrub);
+    }
+
+    for (const [x, z, scale] of [
+      [-36.2, -15.6, 0.96],
+      [-32.8, -21.8, 0.82],
+      [-25.2, -20.4, 0.9],
+      [-23.8, -15.2, 0.74],
+    ]) {
+      const rocks = createRockCluster('#5d4f49', '#84624d', scale);
+      rocks.position.set(x, 0, z);
+      stones.push(rocks);
+      scene.add(rocks);
+    }
+
+    for (const patch of [
+      { position: [-34.2, 0, -18.6], scale: 1.08, rotation: 0.42, baseColor: '#5f4a43', accentColor: '#f3aa63', kind: 'ash' as const },
+      { position: [-31.1, 0, -13.7], scale: 0.92, rotation: -0.24, baseColor: '#684f45', accentColor: '#ffc57b', kind: 'petal' as const },
+      { position: [-27.2, 0, -20.6], scale: 1.02, rotation: 0.88, baseColor: '#705444', accentColor: '#f6c570', kind: 'ash' as const },
+      { position: [-25.3, 0, -12.1], scale: 0.96, rotation: -0.62, baseColor: '#735748', accentColor: '#ffcf7f', kind: 'petal' as const },
+    ]) {
+      const terrainPatch = createTerrainBreakupPatch({
+        ...patch,
+        blossomColor: '#ffe3b3',
+        stoneColor: '#4a4040',
+      });
+      scene.add(terrainPatch.group);
+      groundPatchBaseMaterials.push(...terrainPatch.baseMaterials);
+      groundPatchAccentMaterials.push(...terrainPatch.accentMaterials);
+    }
   }
 
   const pathLanterns: Mesh[] = [];
@@ -181,18 +182,20 @@ export function buildCinderMeadowRegion(
   }
 
   const foxTrailFlowers: Group[] = [];
-  for (const [index, [x, z]] of layout.landmarks.foxPath.entries()) {
-    if (index === 0 || index === layout.landmarks.foxPath.length - 1) {
-      continue;
+  if (!USE_IMPORTED_PLAYABLE_ART) {
+    for (const [index, [x, z]] of layout.landmarks.foxPath.entries()) {
+      if (index === 0 || index === layout.landmarks.foxPath.length - 1) {
+        continue;
+      }
+      const tuft = createFlower('#ffd88d', '#ffc57b', 0.56 + (index % 3) * 0.06);
+      tuft.position.set(
+        x + (index % 2 === 0 ? -0.34 : 0.34),
+        0.12,
+        z + (index % 2 === 0 ? 0.2 : -0.2),
+      );
+      foxTrailFlowers.push(tuft);
+      scene.add(tuft);
     }
-    const tuft = createFlower('#ffd88d', '#ffc57b', 0.56 + (index % 3) * 0.06);
-    tuft.position.set(
-      x + (index % 2 === 0 ? -0.34 : 0.34),
-      0.12,
-      z + (index % 2 === 0 ? 0.2 : -0.2),
-    );
-    foxTrailFlowers.push(tuft);
-    scene.add(tuft);
   }
 
   const chimeAnchor = createTaskAnchor(layout.landmarks.chimeAnchor, '#f6c570');
@@ -234,15 +237,17 @@ export function buildCinderMeadowRegion(
   pushCircleCollider(colliders, layout.landmarks.burrow[0], layout.landmarks.burrow[2], 1.06);
 
   const burrowGarden: Group[] = [];
-  for (const [x, z, scale] of [
-    [layout.landmarks.burrow[0] - 1.12, layout.landmarks.burrow[2] - 0.38, 0.84],
-    [layout.landmarks.burrow[0] + 0.96, layout.landmarks.burrow[2] - 0.16, 0.72],
-    [layout.landmarks.burrow[0] - 0.68, layout.landmarks.burrow[2] + 0.92, 0.76],
-  ]) {
-    const shrub = createShrubCluster('#8d7742', '#ffc57b', scale);
-    shrub.position.set(x, 0, z);
-    burrowGarden.push(shrub);
-    scene.add(shrub);
+  if (!USE_IMPORTED_PLAYABLE_ART) {
+    for (const [x, z, scale] of [
+      [layout.landmarks.burrow[0] - 1.12, layout.landmarks.burrow[2] - 0.38, 0.84],
+      [layout.landmarks.burrow[0] + 0.96, layout.landmarks.burrow[2] - 0.16, 0.72],
+      [layout.landmarks.burrow[0] - 0.68, layout.landmarks.burrow[2] + 0.92, 0.76],
+    ]) {
+      const shrub = createShrubCluster('#8d7742', '#ffc57b', scale);
+      shrub.position.set(x, 0, z);
+      burrowGarden.push(shrub);
+      scene.add(shrub);
+    }
   }
 
   const foxCageAnchor = createTaskAnchor(layout.landmarks.foxCage, '#ffc57b');
@@ -250,15 +255,17 @@ export function buildCinderMeadowRegion(
   pushBoxCollider(colliders, layout.landmarks.foxCage[0], layout.landmarks.foxCage[2], 1.28, 0.92);
 
   const cageFlowers: Group[] = [];
-  for (const [x, z, scale] of [
-    [layout.landmarks.foxCage[0] - 0.92, layout.landmarks.foxCage[2] - 0.72, 0.62],
-    [layout.landmarks.foxCage[0] + 0.94, layout.landmarks.foxCage[2] - 0.66, 0.68],
-    [layout.landmarks.foxCage[0] - 0.76, layout.landmarks.foxCage[2] + 0.84, 0.58],
-  ]) {
-    const tuft = createFlower('#ffd996', '#ffb56c', scale);
-    tuft.position.set(x, 0.1, z);
-    cageFlowers.push(tuft);
-    scene.add(tuft);
+  if (!USE_IMPORTED_PLAYABLE_ART) {
+    for (const [x, z, scale] of [
+      [layout.landmarks.foxCage[0] - 0.92, layout.landmarks.foxCage[2] - 0.72, 0.62],
+      [layout.landmarks.foxCage[0] + 0.94, layout.landmarks.foxCage[2] - 0.66, 0.68],
+      [layout.landmarks.foxCage[0] - 0.76, layout.landmarks.foxCage[2] + 0.84, 0.58],
+    ]) {
+      const tuft = createFlower('#ffd996', '#ffb56c', scale);
+      tuft.position.set(x, 0.1, z);
+      cageFlowers.push(tuft);
+      scene.add(tuft);
+    }
   }
 
   const cageProp = createMeadowCageProp('#ffc57b');

@@ -34,6 +34,7 @@ import { BloomCharm } from '../entities/BloomCharm';
 import { NPC } from '../entities/NPC';
 import type { Interactable } from '../entities/Interactable';
 import { createLighting, type LightingRig } from './Lighting';
+import { USE_IMPORTED_PLAYABLE_ART } from './importedArtMode';
 import { Palette } from './Materials';
 import type { PortalSystem } from '../world/PortalSystem';
 import type { WorldState } from '../world/WorldState';
@@ -2299,11 +2300,13 @@ function buildHeartGrove(
   const canopy = new Mesh(new SphereGeometry(3.4, 28, 28), canopyMaterial);
   canopy.position.y = 6.2;
 
-  const heartTree = new Group();
-  heartTree.add(trunk, canopy);
-  applyShadowPolicy(heartTree);
-  scene.add(heartTree);
-  pushCircleCollider(colliders, center.x, center.z, 2.1);
+  if (!USE_IMPORTED_PLAYABLE_ART) {
+    const heartTree = new Group();
+    heartTree.add(trunk, canopy);
+    applyShadowPolicy(heartTree);
+    scene.add(heartTree);
+    pushCircleCollider(colliders, center.x, center.z, 2.1);
+  }
 
   const lanterns: Mesh[] = [];
   const lanternGroup = new Group();
@@ -2322,8 +2325,10 @@ function buildHeartGrove(
     lanterns.push(lantern);
     lanternGroup.add(lantern);
   }
-  applyShadowPolicy(lanternGroup);
-  scene.add(lanternGroup);
+  if (!USE_IMPORTED_PLAYABLE_ART) {
+    applyShadowPolicy(lanternGroup);
+    scene.add(lanternGroup);
+  }
 
   const ribbons: Mesh[] = [];
   const ribbonColors = ['#ffb1bd', '#fff2a8', '#8dd5c2', '#9fd8ff'];
@@ -2343,8 +2348,10 @@ function buildHeartGrove(
     ribbonGroup.add(ribbon);
     ribbons.push(ribbon);
   }
-  applyShadowPolicy(ribbonGroup);
-  scene.add(ribbonGroup);
+  if (!USE_IMPORTED_PLAYABLE_ART) {
+    applyShadowPolicy(ribbonGroup);
+    scene.add(ribbonGroup);
+  }
 
   const pathMaterial = new MeshStandardMaterial({
     color: '#6c5b46',
@@ -2406,207 +2413,209 @@ function buildHeartGrove(
       endpoint: route.points[route.points.length - 1],
     };
   });
-  for (const path of paths) {
-    const ribbon = new Mesh(new BoxGeometry(16, 0.1, 4.2), pathMaterial.clone());
-    ribbon.position.set(path.position[0], path.position[1], path.position[2]);
-    ribbon.rotation.y = path.rotation;
-    scene.add(ribbon);
+  if (!USE_IMPORTED_PLAYABLE_ART) {
+    for (const path of paths) {
+      const ribbon = new Mesh(new BoxGeometry(16, 0.1, 4.2), pathMaterial.clone());
+      ribbon.position.set(path.position[0], path.position[1], path.position[2]);
+      ribbon.rotation.y = path.rotation;
+      scene.add(ribbon);
 
-    const marker = new Mesh(
-      new TorusGeometry(1.45, 0.15, 10, 28),
-      new MeshStandardMaterial({
-        color: path.color,
-        emissive: new Color(path.color),
-        emissiveIntensity: 0.45,
-        roughness: 0.34,
-      }),
-    );
-    marker.rotation.x = Math.PI / 2;
-    marker.position.set(path.endpoint[0], 1.15, path.endpoint[1]);
-    scene.add(marker);
-    pathMarkers.push(marker);
-  }
+      const marker = new Mesh(
+        new TorusGeometry(1.45, 0.15, 10, 28),
+        new MeshStandardMaterial({
+          color: path.color,
+          emissive: new Color(path.color),
+          emissiveIntensity: 0.45,
+          roughness: 0.34,
+        }),
+      );
+      marker.rotation.x = Math.PI / 2;
+      marker.position.set(path.endpoint[0], 1.15, path.endpoint[1]);
+      scene.add(marker);
+      pathMarkers.push(marker);
+    }
 
-  for (const route of routeBlueprints) {
-    const travelRoute = createTravelRoute(
-      scene,
-      route.points,
-      route.baseColor,
-      route.accentColor,
-    );
-    routeMaterials.push(...travelRoute.pathMaterials);
-    routeTrimMaterials.push(...travelRoute.trimMaterials);
-    routeBeaconMaterials.push(...travelRoute.beaconMaterials);
-    routeBeacons.push(...travelRoute.beacons);
-    routePostMaterials.push(...travelRoute.postMaterials);
-    routePennants.push(...travelRoute.pennants);
-    routePostLanterns.push(...travelRoute.lanterns);
-  }
+    for (const route of routeBlueprints) {
+      const travelRoute = createTravelRoute(
+        scene,
+        route.points,
+        route.baseColor,
+        route.accentColor,
+      );
+      routeMaterials.push(...travelRoute.pathMaterials);
+      routeTrimMaterials.push(...travelRoute.trimMaterials);
+      routeBeaconMaterials.push(...travelRoute.beaconMaterials);
+      routeBeacons.push(...travelRoute.beacons);
+      routePostMaterials.push(...travelRoute.postMaterials);
+      routePennants.push(...travelRoute.pennants);
+      routePostLanterns.push(...travelRoute.lanterns);
+    }
 
-  const groveTrees = [
-    { position: [-14, 0, -9], scale: 1.65, leaf: '#68835f', glow: '#ffcc96' },
-    { position: [14.5, 0, -10.5], scale: 1.52, leaf: '#61755a', glow: '#ffd8a8' },
-    { position: [-16, 0, 8.5], scale: 1.48, leaf: '#5a7350', glow: '#ffc8ae' },
-    { position: [15, 0, 10], scale: 1.58, leaf: '#728f63', glow: '#ffe4b4' },
-    { position: [-3.5, 0, -16], scale: 1.34, leaf: '#576d4b', glow: '#ffbaa7' },
-    { position: [4.5, 0, 15.2], scale: 1.28, leaf: '#6d8b5a', glow: '#ffd59e' },
-  ];
-  for (const tree of groveTrees) {
-    const prop = createStylizedTree('#6a4a35', tree.leaf, tree.glow, tree.scale);
-    prop.position.set(tree.position[0], tree.position[1], tree.position[2]);
-    scene.add(prop);
-    pushCircleCollider(colliders, tree.position[0], tree.position[2], 0.72 * tree.scale);
-  }
+    const groveTrees = [
+      { position: [-14, 0, -9], scale: 1.65, leaf: '#68835f', glow: '#ffcc96' },
+      { position: [14.5, 0, -10.5], scale: 1.52, leaf: '#61755a', glow: '#ffd8a8' },
+      { position: [-16, 0, 8.5], scale: 1.48, leaf: '#5a7350', glow: '#ffc8ae' },
+      { position: [15, 0, 10], scale: 1.58, leaf: '#728f63', glow: '#ffe4b4' },
+      { position: [-3.5, 0, -16], scale: 1.34, leaf: '#576d4b', glow: '#ffbaa7' },
+      { position: [4.5, 0, 15.2], scale: 1.28, leaf: '#6d8b5a', glow: '#ffd59e' },
+    ];
+    for (const tree of groveTrees) {
+      const prop = createStylizedTree('#6a4a35', tree.leaf, tree.glow, tree.scale);
+      prop.position.set(tree.position[0], tree.position[1], tree.position[2]);
+      scene.add(prop);
+      pushCircleCollider(colliders, tree.position[0], tree.position[2], 0.72 * tree.scale);
+    }
 
-  const groveShrubs = [
-    [-9.5, 0, -2.8],
-    [-7.2, 0, 5.6],
-    [8.6, 0, -4.9],
-    [9.8, 0, 5.1],
-    [1.8, 0, -9.6],
-    [-2.3, 0, 9.3],
-  ];
-  for (const [x, y, z] of groveShrubs) {
-    const shrub = createShrubCluster('#6f9158', '#ffcc9e', 0.95);
-    shrub.position.set(x, y, z);
-    scene.add(shrub);
-  }
+    const groveShrubs = [
+      [-9.5, 0, -2.8],
+      [-7.2, 0, 5.6],
+      [8.6, 0, -4.9],
+      [9.8, 0, 5.1],
+      [1.8, 0, -9.6],
+      [-2.3, 0, 9.3],
+    ];
+    for (const [x, y, z] of groveShrubs) {
+      const shrub = createShrubCluster('#6f9158', '#ffcc9e', 0.95);
+      shrub.position.set(x, y, z);
+      scene.add(shrub);
+    }
 
-  for (const patch of [
-    { position: [-10.8, 0, -4.2], scale: 1.12, rotation: 0.3, baseColor: '#56744f', accentColor: '#ffbfcf', kind: 'petal' as const },
-    { position: [10.9, 0, -4.5], scale: 1.08, rotation: -0.24, baseColor: '#597b53', accentColor: '#8de3d0', kind: 'garden' as const },
-    { position: [-9.8, 0, 4.8], scale: 1.02, rotation: 0.82, baseColor: '#5e7f56', accentColor: '#8ff0b2', kind: 'moss' as const },
-    { position: [10.4, 0, 5.1], scale: 1.06, rotation: -0.72, baseColor: '#5d7d53', accentColor: '#b0d6ff', kind: 'petal' as const },
-  ]) {
-    const terrainPatch = createTerrainBreakupPatch({
-      ...patch,
-      blossomColor: '#fff4df',
-    });
-    scene.add(terrainPatch.group);
-    groundPatchBaseMaterials.push(...terrainPatch.baseMaterials);
-    groundPatchAccentMaterials.push(...terrainPatch.accentMaterials);
-  }
+    for (const patch of [
+      { position: [-10.8, 0, -4.2], scale: 1.12, rotation: 0.3, baseColor: '#56744f', accentColor: '#ffbfcf', kind: 'petal' as const },
+      { position: [10.9, 0, -4.5], scale: 1.08, rotation: -0.24, baseColor: '#597b53', accentColor: '#8de3d0', kind: 'garden' as const },
+      { position: [-9.8, 0, 4.8], scale: 1.02, rotation: 0.82, baseColor: '#5e7f56', accentColor: '#8ff0b2', kind: 'moss' as const },
+      { position: [10.4, 0, 5.1], scale: 1.06, rotation: -0.72, baseColor: '#5d7d53', accentColor: '#b0d6ff', kind: 'petal' as const },
+    ]) {
+      const terrainPatch = createTerrainBreakupPatch({
+        ...patch,
+        blossomColor: '#fff4df',
+      });
+      scene.add(terrainPatch.group);
+      groundPatchBaseMaterials.push(...terrainPatch.baseMaterials);
+      groundPatchAccentMaterials.push(...terrainPatch.accentMaterials);
+    }
 
-  const standingStones = [
-    [-11.2, 0, -8.3],
-    [11.6, 0, -7.9],
-    [-7.9, 0, 12.6],
-    [12.4, 0, 11.6],
-  ];
-  for (const [x, y, z] of standingStones) {
-    const stones = createRockCluster('#72685d', '#56744f', 1.15);
-    stones.position.set(x, y, z);
-    scene.add(stones);
-    pushCircleCollider(colliders, x, z, 0.92);
-  }
+    const standingStones = [
+      [-11.2, 0, -8.3],
+      [11.6, 0, -7.9],
+      [-7.9, 0, 12.6],
+      [12.4, 0, 11.6],
+    ];
+    for (const [x, y, z] of standingStones) {
+      const stones = createRockCluster('#72685d', '#56744f', 1.15);
+      stones.position.set(x, y, z);
+      scene.add(stones);
+      pushCircleCollider(colliders, x, z, 0.92);
+    }
 
-  for (const terrace of [
-    { position: [-8.1, 0, -6.6], scale: [2.4, 0.58, 2.1] as [number, number, number], color: '#466449' },
-    { position: [8.2, 0, -6.4], scale: [2.5, 0.62, 2.1] as [number, number, number], color: '#49624c' },
-    { position: [-8, 0, 6.8], scale: [2.4, 0.56, 2.2] as [number, number, number], color: '#45664a' },
-    { position: [8.3, 0, 6.5], scale: [2.6, 0.6, 2.2] as [number, number, number], color: '#4d694f' },
-  ]) {
-    const rise = createTerrainRise(terrace.scale, terrace.color);
-    rise.position.set(terrace.position[0], 0, terrace.position[2]);
-    scene.add(rise);
-  }
+    for (const terrace of [
+      { position: [-8.1, 0, -6.6], scale: [2.4, 0.58, 2.1] as [number, number, number], color: '#466449' },
+      { position: [8.2, 0, -6.4], scale: [2.5, 0.62, 2.1] as [number, number, number], color: '#49624c' },
+      { position: [-8, 0, 6.8], scale: [2.4, 0.56, 2.2] as [number, number, number], color: '#45664a' },
+      { position: [8.3, 0, 6.5], scale: [2.6, 0.6, 2.2] as [number, number, number], color: '#4d694f' },
+    ]) {
+      const rise = createTerrainRise(terrace.scale, terrace.color);
+      rise.position.set(terrace.position[0], 0, terrace.position[2]);
+      scene.add(rise);
+    }
 
-  for (const nook of [
-    { position: [-8.2, 0, -6.4], rotation: 0.68, accent: '#ffc1d2', glow: '#f3aa63' },
-    { position: [8.2, 0, -6.3], rotation: -0.68, accent: '#9ee8da', glow: '#8de3d0' },
-    { position: [-8.1, 0, 6.6], rotation: 2.48, accent: '#b8ffd8', glow: '#8ff0b2' },
-    { position: [8.2, 0, 6.4], rotation: -2.46, accent: '#d8ecff', glow: '#b0d6ff' },
-  ]) {
-    const canopy = createFestivalCanopy(nook.accent);
-    canopy.group.position.set(nook.position[0], nook.position[1], nook.position[2]);
-    canopy.group.rotation.y = nook.rotation;
-    scene.add(canopy.group);
-    festivalCanopies.push(canopy.group);
-    festivalFabricMaterials.push(...canopy.fabricMaterials);
-    festivalLanterns.push(...canopy.lanterns);
-    pushCircleCollider(colliders, nook.position[0], nook.position[2], 0.96);
+    for (const nook of [
+      { position: [-8.2, 0, -6.4], rotation: 0.68, accent: '#ffc1d2', glow: '#f3aa63' },
+      { position: [8.2, 0, -6.3], rotation: -0.68, accent: '#9ee8da', glow: '#8de3d0' },
+      { position: [-8.1, 0, 6.6], rotation: 2.48, accent: '#b8ffd8', glow: '#8ff0b2' },
+      { position: [8.2, 0, 6.4], rotation: -2.46, accent: '#d8ecff', glow: '#b0d6ff' },
+    ]) {
+      const canopy = createFestivalCanopy(nook.accent);
+      canopy.group.position.set(nook.position[0], nook.position[1], nook.position[2]);
+      canopy.group.rotation.y = nook.rotation;
+      scene.add(canopy.group);
+      festivalCanopies.push(canopy.group);
+      festivalFabricMaterials.push(...canopy.fabricMaterials);
+      festivalLanterns.push(...canopy.lanterns);
+      pushCircleCollider(colliders, nook.position[0], nook.position[2], 0.96);
 
-    const flowerBed = createFlowerPatch('#fff2d6', nook.glow, 0.76, 7);
-    flowerBed.position.set(
-      nook.position[0] + Math.sin(nook.rotation) * 1.12,
-      0,
-      nook.position[2] + Math.cos(nook.rotation) * 1.12,
-    );
-    scene.add(flowerBed);
-    festivalFlowerBeds.push(flowerBed);
-  }
+      const flowerBed = createFlowerPatch('#fff2d6', nook.glow, 0.76, 7);
+      flowerBed.position.set(
+        nook.position[0] + Math.sin(nook.rotation) * 1.12,
+        0,
+        nook.position[2] + Math.cos(nook.rotation) * 1.12,
+      );
+      scene.add(flowerBed);
+      festivalFlowerBeds.push(flowerBed);
+    }
 
-  for (const route of [
-    {
-      points: [
-        [-1.1, 3.7],
-        [-1.7, 4.8],
-        [-2.2, 5.7],
-      ] as Array<[number, number]>,
-      baseColor: '#715f49',
-      accentColor: '#9fe6ff',
-      width: 1.9,
-    },
-    {
-      points: [
-        [1.2, 3.7],
-        [2.6, 4.2],
-        [4.2, 4.7],
-      ] as Array<[number, number]>,
-      baseColor: '#755f49',
-      accentColor: '#ffd98e',
-      width: 1.9,
-    },
-    {
-      points: [
-        [0, 4.8],
-        [0, 6.3],
-        [0, 8],
-      ] as Array<[number, number]>,
-      baseColor: '#6d6048',
-      accentColor: '#a8f1d1',
-      width: 2.1,
-    },
-  ]) {
-    const processional = createWindingPath(
-      scene,
-      route.points,
-      route.baseColor,
-      route.accentColor,
-      route.width,
-    );
-    heartPathMaterials.push(...processional.pathMaterials);
-    heartTrimMaterials.push(...processional.trimMaterials);
-  }
+    for (const route of [
+      {
+        points: [
+          [-1.1, 3.7],
+          [-1.7, 4.8],
+          [-2.2, 5.7],
+        ] as Array<[number, number]>,
+        baseColor: '#715f49',
+        accentColor: '#9fe6ff',
+        width: 1.9,
+      },
+      {
+        points: [
+          [1.2, 3.7],
+          [2.6, 4.2],
+          [4.2, 4.7],
+        ] as Array<[number, number]>,
+        baseColor: '#755f49',
+        accentColor: '#ffd98e',
+        width: 1.9,
+      },
+      {
+        points: [
+          [0, 4.8],
+          [0, 6.3],
+          [0, 8],
+        ] as Array<[number, number]>,
+        baseColor: '#6d6048',
+        accentColor: '#a8f1d1',
+        width: 2.1,
+      },
+    ]) {
+      const processional = createWindingPath(
+        scene,
+        route.points,
+        route.baseColor,
+        route.accentColor,
+        route.width,
+      );
+      heartPathMaterials.push(...processional.pathMaterials);
+      heartTrimMaterials.push(...processional.trimMaterials);
+    }
 
-  for (const gateway of [
-    { position: [-3.2, 0, 5.3], rotation: -0.42, accent: '#9fe6ff' },
-    { position: [3.7, 0, 5], rotation: 0.56, accent: '#ffd98e' },
-    { position: [0, 0, 7.3], rotation: 0, accent: '#a8f1d1' },
-    { position: [0, 0, -7.3], rotation: Math.PI, accent: '#ffbfd1' },
-  ]) {
-    const structure = createFestivalGateway(gateway.accent);
-    structure.group.position.set(
-      gateway.position[0],
-      gateway.position[1],
-      gateway.position[2],
-    );
-    structure.group.rotation.y = gateway.rotation;
-    scene.add(structure.group);
-    festivalGatewayGroups.push(structure.group);
-    festivalGatewayMaterials.push(...structure.glowMaterials);
-    festivalGatewayLanterns.push(...structure.lanterns);
-  }
+    for (const gateway of [
+      { position: [-3.2, 0, 5.3], rotation: -0.42, accent: '#9fe6ff' },
+      { position: [3.7, 0, 5], rotation: 0.56, accent: '#ffd98e' },
+      { position: [0, 0, 7.3], rotation: 0, accent: '#a8f1d1' },
+      { position: [0, 0, -7.3], rotation: Math.PI, accent: '#ffbfd1' },
+    ]) {
+      const structure = createFestivalGateway(gateway.accent);
+      structure.group.position.set(
+        gateway.position[0],
+        gateway.position[1],
+        gateway.position[2],
+      );
+      structure.group.rotation.y = gateway.rotation;
+      scene.add(structure.group);
+      festivalGatewayGroups.push(structure.group);
+      festivalGatewayMaterials.push(...structure.glowMaterials);
+      festivalGatewayLanterns.push(...structure.lanterns);
+    }
 
-  for (const cluster of [
-    { position: [-2.8, 0, 6.2], accent: '#9fe6ff', scale: 0.88 },
-    { position: [4.7, 0, 5.9], accent: '#ffd98e', scale: 0.84 },
-    { position: [0, 0, 8.6], accent: '#a8f1d1', scale: 0.92 },
-  ]) {
-    const flowers = createFlowerPatch('#fff4de', cluster.accent, cluster.scale, 8);
-    flowers.position.set(cluster.position[0], cluster.position[1], cluster.position[2]);
-    scene.add(flowers);
-    festivalFlowerBeds.push(flowers);
+    for (const cluster of [
+      { position: [-2.8, 0, 6.2], accent: '#9fe6ff', scale: 0.88 },
+      { position: [4.7, 0, 5.9], accent: '#ffd98e', scale: 0.84 },
+      { position: [0, 0, 8.6], accent: '#a8f1d1', scale: 0.92 },
+    ]) {
+      const flowers = createFlowerPatch('#fff4de', cluster.accent, cluster.scale, 8);
+      flowers.position.set(cluster.position[0], cluster.position[1], cluster.position[2]);
+      scene.add(flowers);
+      festivalFlowerBeds.push(flowers);
+    }
   }
 
   const futureGate = buildBloomArch('#a8f1d1');
@@ -2661,36 +2670,38 @@ function buildHeartGrove(
   applyShadowPolicy(arrivalPortal);
   scene.add(arrivalPortal);
 
-  const arrivalApproach = createWindingPath(
-    scene,
-    [
-      [-17.1, 4.9],
-      [-13.8, 4.3],
-      [-10.2, 3.8],
-      [-6.4, 3.1],
-      [-2.8, 2.4],
-    ],
-    '#57724d',
-    '#9fe6ff',
-    2.3,
-  );
-  heartPathMaterials.push(...arrivalApproach.pathMaterials);
-  heartTrimMaterials.push(...arrivalApproach.trimMaterials);
-
-  for (const cluster of [
-    { position: [-17.6, 0, 1.1], accent: '#9fe6ff', scale: 0.82, blooms: 6 },
-    { position: [-16.6, 0, 5.8], accent: '#bff2dc', scale: 0.9, blooms: 7 },
-    { position: [-14.8, 0, 4.9], accent: '#f8dca2', scale: 0.76, blooms: 5 },
-  ]) {
-    const flowers = createFlowerPatch(
-      '#fff4de',
-      cluster.accent,
-      cluster.scale,
-      cluster.blooms,
+  if (!USE_IMPORTED_PLAYABLE_ART) {
+    const arrivalApproach = createWindingPath(
+      scene,
+      [
+        [-17.1, 4.9],
+        [-13.8, 4.3],
+        [-10.2, 3.8],
+        [-6.4, 3.1],
+        [-2.8, 2.4],
+      ],
+      '#57724d',
+      '#9fe6ff',
+      2.3,
     );
-    flowers.position.set(cluster.position[0], cluster.position[1], cluster.position[2]);
-    scene.add(flowers);
-    festivalFlowerBeds.push(flowers);
+    heartPathMaterials.push(...arrivalApproach.pathMaterials);
+    heartTrimMaterials.push(...arrivalApproach.trimMaterials);
+
+    for (const cluster of [
+      { position: [-17.6, 0, 1.1], accent: '#9fe6ff', scale: 0.82, blooms: 6 },
+      { position: [-16.6, 0, 5.8], accent: '#bff2dc', scale: 0.9, blooms: 7 },
+      { position: [-14.8, 0, 4.9], accent: '#f8dca2', scale: 0.76, blooms: 5 },
+    ]) {
+      const flowers = createFlowerPatch(
+        '#fff4de',
+        cluster.accent,
+        cluster.scale,
+        cluster.blooms,
+      );
+      flowers.position.set(cluster.position[0], cluster.position[1], cluster.position[2]);
+      scene.add(flowers);
+      festivalFlowerBeds.push(flowers);
+    }
   }
 
   const exitPortal = buildBloomArch('#ffd98e');
@@ -3232,76 +3243,6 @@ function buildSunkenGarden(
   gardenPathMaterials.push(...basinPath.pathMaterials);
   gardenTrimMaterials.push(...basinPath.trimMaterials);
 
-  for (const trellis of [
-    { position: [20.1, 0, -16.8], rotation: 0.32, accent: '#9ee8da' },
-    { position: [25.7, 0, -12.6], rotation: -0.42, accent: '#c4ffe7' },
-    { position: [27.5, 0, -15.1], rotation: -0.1, accent: '#b8fff0' },
-  ]) {
-    const structure = new Group();
-    structure.position.set(trellis.position[0], trellis.position[1], trellis.position[2]);
-    structure.rotation.y = trellis.rotation;
-
-    const woodMaterial = new MeshStandardMaterial({
-      color: '#8a705c',
-      roughness: 0.86,
-    });
-    const vineMaterial = new MeshStandardMaterial({
-      color: '#d7f7da',
-      emissive: new Color(trellis.accent),
-      emissiveIntensity: 0.12,
-      roughness: 0.28,
-    });
-    trellisGlowMaterials.push(vineMaterial);
-
-    for (const x of [-0.62, 0.62]) {
-      const post = new Mesh(
-        new CylinderGeometry(0.06, 0.07, 1.84, 8),
-        woodMaterial,
-      );
-      post.position.set(x, 0.92, 0);
-      structure.add(post);
-    }
-    const beam = new Mesh(
-      new BoxGeometry(1.38, 0.08, 0.1),
-      woodMaterial,
-    );
-    beam.position.set(0, 1.8, 0);
-    structure.add(beam);
-
-    const vine = new Mesh(
-      new TorusGeometry(0.48, 0.05, 8, 18, Math.PI),
-      vineMaterial,
-    );
-    vine.position.set(0, 1.66, 0.04);
-    vine.rotation.z = Math.PI;
-    structure.add(vine);
-
-    const blooms = createFlowerPatch('#fff6dc', trellis.accent, 0.56, 5);
-    blooms.position.set(0, 0.02, 0.54);
-    structure.add(blooms);
-    applyShadowPolicy(structure);
-    scene.add(structure);
-    pushCircleCollider(colliders, trellis.position[0], trellis.position[2], 0.88);
-  }
-
-  const ruinFragments = [
-    { position: [18.1, 0, -18.3], rotation: -0.6, scale: 0.92 },
-    { position: [27.8, 0, -17.5], rotation: 0.52, scale: 0.84 },
-    { position: [26.3, 0, -10.7], rotation: -0.28, scale: 0.74 },
-  ];
-  for (const fragment of ruinFragments) {
-    const ruin = createRuinFragment('#8d7d72', '#729268', fragment.scale);
-    ruin.position.set(fragment.position[0], fragment.position[1], fragment.position[2]);
-    ruin.rotation.y = fragment.rotation;
-    scene.add(ruin);
-    pushCircleCollider(
-      colliders,
-      fragment.position[0],
-      fragment.position[2],
-      0.7 * fragment.scale,
-    );
-  }
-
   const flowerMeshes: Group[] = [];
   const flowerPositions = [
     [18.5, 0.35, -12.7],
@@ -3319,39 +3260,8 @@ function buildSunkenGarden(
     [27.4, 0.35, -13.5],
     [27.8, 0.35, -10.9],
   ];
-  for (const position of [...flowerPositions, ...flowerPositions.map(([x, y, z]) => [x - 0.6, y, z + 2.9])]) {
-    const flower = createFlower('#ffbfd1', '#b9537f', 0.88 + Math.random() * 0.2);
-    flower.position.set(position[0], position[1], position[2]);
-    scene.add(flower);
-    flowerMeshes.push(flower);
-  }
-
   const reedPatches: Group[] = [];
-  for (const [x, z] of [
-    [19.2, -13.1],
-    [20.8, -14.9],
-    [22.7, -12.4],
-    [24.6, -15.4],
-    [26.4, -12.9],
-  ]) {
-    const reeds = createReedPatch('#8ebf7a', '#dbd6a8', 0.96);
-    reeds.position.set(x, 0, z);
-    scene.add(reeds);
-    reedPatches.push(reeds);
-  }
-
   const lilyPads: Group[] = [];
-  for (const [x, z] of [
-    [20.5, -14.1],
-    [22.1, -14.4],
-    [23.8, -13.8],
-    [25.2, -14.2],
-  ]) {
-    const lily = createLilyPad('#78b8a8', '#ffe7b4', 0.88);
-    lily.position.set(x, 0.08, z);
-    scene.add(lily);
-    lilyPads.push(lily);
-  }
 
   for (const [x, z] of [
     [19.3, -16.5],
@@ -3370,53 +3280,157 @@ function buildSunkenGarden(
     poolFlowerBeds.push(bed);
   }
 
-  for (const [x, z] of [
-    [18.7, -15.9],
-    [20, -16.9],
-    [25.7, -11.1],
-    [27.2, -12.2],
-  ]) {
-    const reeds = createReedPatch('#8ebf7a', '#dbd6a8', 0.84);
-    reeds.position.set(x, 0, z);
-    scene.add(reeds);
-    reedPatches.push(reeds);
-  }
+  if (!USE_IMPORTED_PLAYABLE_ART) {
+    for (const trellis of [
+      { position: [20.1, 0, -16.8], rotation: 0.32, accent: '#9ee8da' },
+      { position: [25.7, 0, -12.6], rotation: -0.42, accent: '#c4ffe7' },
+      { position: [27.5, 0, -15.1], rotation: -0.1, accent: '#b8fff0' },
+    ]) {
+      const structure = new Group();
+      structure.position.set(trellis.position[0], trellis.position[1], trellis.position[2]);
+      structure.rotation.y = trellis.rotation;
 
-  for (const [x, z] of [
-    [20.4, -16.2],
-    [25.8, -11.8],
-  ]) {
-    const lily = createLilyPad('#78b8a8', '#ffe7b4', 0.76);
-    lily.position.set(x, 0.08, z);
-    scene.add(lily);
-    lilyPads.push(lily);
-  }
+      const woodMaterial = new MeshStandardMaterial({
+        color: '#8a705c',
+        roughness: 0.86,
+      });
+      const vineMaterial = new MeshStandardMaterial({
+        color: '#d7f7da',
+        emissive: new Color(trellis.accent),
+        emissiveIntensity: 0.12,
+        roughness: 0.28,
+      });
+      trellisGlowMaterials.push(vineMaterial);
 
-  for (const [x, z] of [
-    [18.4, -10.8],
-    [28.1, -11.2],
-    [17.6, -16.6],
-    [27.5, -16.8],
-  ]) {
-    const rocks = createRockCluster('#72665a', '#66846a', 0.9);
-    rocks.position.set(x, 0, z);
-    scene.add(rocks);
-  }
+      for (const x of [-0.62, 0.62]) {
+        const post = new Mesh(
+          new CylinderGeometry(0.06, 0.07, 1.84, 8),
+          woodMaterial,
+        );
+        post.position.set(x, 0.92, 0);
+        structure.add(post);
+      }
+      const beam = new Mesh(
+        new BoxGeometry(1.38, 0.08, 0.1),
+        woodMaterial,
+      );
+      beam.position.set(0, 1.8, 0);
+      structure.add(beam);
 
-  for (const patch of [
-    { position: [19.1, 0, -12.2], scale: 1, rotation: 0.34, baseColor: '#62705d', accentColor: '#9ee8da', kind: 'garden' as const },
-    { position: [21.8, 0, -16.8], scale: 0.94, rotation: -0.5, baseColor: '#5f6d5c', accentColor: '#ffbfd1', kind: 'garden' as const },
-    { position: [26.8, 0, -14.3], scale: 1.06, rotation: 0.92, baseColor: '#657462', accentColor: '#8de3d0', kind: 'moss' as const },
-    { position: [28.4, 0, -10.8], scale: 0.88, rotation: -0.18, baseColor: '#5c6859', accentColor: '#dff8f1', kind: 'garden' as const },
-  ]) {
-    const terrainPatch = createTerrainBreakupPatch({
-      ...patch,
-      blossomColor: '#fff5e6',
-      stoneColor: '#7d7365',
-    });
-    scene.add(terrainPatch.group);
-    groundPatchBaseMaterials.push(...terrainPatch.baseMaterials);
-    groundPatchAccentMaterials.push(...terrainPatch.accentMaterials);
+      const vine = new Mesh(
+        new TorusGeometry(0.48, 0.05, 8, 18, Math.PI),
+        vineMaterial,
+      );
+      vine.position.set(0, 1.66, 0.04);
+      vine.rotation.z = Math.PI;
+      structure.add(vine);
+
+      const blooms = createFlowerPatch('#fff6dc', trellis.accent, 0.56, 5);
+      blooms.position.set(0, 0.02, 0.54);
+      structure.add(blooms);
+      applyShadowPolicy(structure);
+      scene.add(structure);
+      pushCircleCollider(colliders, trellis.position[0], trellis.position[2], 0.88);
+    }
+
+    const ruinFragments = [
+      { position: [18.1, 0, -18.3], rotation: -0.6, scale: 0.92 },
+      { position: [27.8, 0, -17.5], rotation: 0.52, scale: 0.84 },
+      { position: [26.3, 0, -10.7], rotation: -0.28, scale: 0.74 },
+    ];
+    for (const fragment of ruinFragments) {
+      const ruin = createRuinFragment('#8d7d72', '#729268', fragment.scale);
+      ruin.position.set(fragment.position[0], fragment.position[1], fragment.position[2]);
+      ruin.rotation.y = fragment.rotation;
+      scene.add(ruin);
+      pushCircleCollider(
+        colliders,
+        fragment.position[0],
+        fragment.position[2],
+        0.7 * fragment.scale,
+      );
+    }
+
+    for (const position of [...flowerPositions, ...flowerPositions.map(([x, y, z]) => [x - 0.6, y, z + 2.9])]) {
+      const flower = createFlower('#ffbfd1', '#b9537f', 0.88 + Math.random() * 0.2);
+      flower.position.set(position[0], position[1], position[2]);
+      scene.add(flower);
+      flowerMeshes.push(flower);
+    }
+
+    for (const [x, z] of [
+      [19.2, -13.1],
+      [20.8, -14.9],
+      [22.7, -12.4],
+      [24.6, -15.4],
+      [26.4, -12.9],
+    ]) {
+      const reeds = createReedPatch('#8ebf7a', '#dbd6a8', 0.96);
+      reeds.position.set(x, 0, z);
+      scene.add(reeds);
+      reedPatches.push(reeds);
+    }
+
+    for (const [x, z] of [
+      [20.5, -14.1],
+      [22.1, -14.4],
+      [23.8, -13.8],
+      [25.2, -14.2],
+    ]) {
+      const lily = createLilyPad('#78b8a8', '#ffe7b4', 0.88);
+      lily.position.set(x, 0.08, z);
+      scene.add(lily);
+      lilyPads.push(lily);
+    }
+
+    for (const [x, z] of [
+      [18.7, -15.9],
+      [20, -16.9],
+      [25.7, -11.1],
+      [27.2, -12.2],
+    ]) {
+      const reeds = createReedPatch('#8ebf7a', '#dbd6a8', 0.84);
+      reeds.position.set(x, 0, z);
+      scene.add(reeds);
+      reedPatches.push(reeds);
+    }
+
+    for (const [x, z] of [
+      [20.4, -16.2],
+      [25.8, -11.8],
+    ]) {
+      const lily = createLilyPad('#78b8a8', '#ffe7b4', 0.76);
+      lily.position.set(x, 0.08, z);
+      scene.add(lily);
+      lilyPads.push(lily);
+    }
+
+    for (const [x, z] of [
+      [18.4, -10.8],
+      [28.1, -11.2],
+      [17.6, -16.6],
+      [27.5, -16.8],
+    ]) {
+      const rocks = createRockCluster('#72665a', '#66846a', 0.9);
+      rocks.position.set(x, 0, z);
+      scene.add(rocks);
+    }
+
+    for (const patch of [
+      { position: [19.1, 0, -12.2], scale: 1, rotation: 0.34, baseColor: '#62705d', accentColor: '#9ee8da', kind: 'garden' as const },
+      { position: [21.8, 0, -16.8], scale: 0.94, rotation: -0.5, baseColor: '#5f6d5c', accentColor: '#ffbfd1', kind: 'garden' as const },
+      { position: [26.8, 0, -14.3], scale: 1.06, rotation: 0.92, baseColor: '#657462', accentColor: '#8de3d0', kind: 'moss' as const },
+      { position: [28.4, 0, -10.8], scale: 0.88, rotation: -0.18, baseColor: '#5c6859', accentColor: '#dff8f1', kind: 'garden' as const },
+    ]) {
+      const terrainPatch = createTerrainBreakupPatch({
+        ...patch,
+        blossomColor: '#fff5e6',
+        stoneColor: '#7d7365',
+      });
+      scene.add(terrainPatch.group);
+      groundPatchBaseMaterials.push(...terrainPatch.baseMaterials);
+      groundPatchAccentMaterials.push(...terrainPatch.accentMaterials);
+    }
   }
 
   const gateAnchor = createTaskAnchor(landmarks.gate, '#8de3d0');
@@ -3862,6 +3876,7 @@ function buildMosslightHollow(
   const myceliumBeds: Group[] = [];
   const groundPatchBaseMaterials: MeshStandardMaterial[] = [];
   const groundPatchAccentMaterials: MeshStandardMaterial[] = [];
+  const mushroomCaps: Mesh[] = [];
 
   for (const rise of [
     { position: [-22.1, 0, 20.6], scale: [2.1, 0.52, 1.8] as [number, number, number], color: '#355046' },
@@ -3904,127 +3919,127 @@ function buildMosslightHollow(
   hollowPathMaterials.push(...shrinePath.pathMaterials);
   hollowTrimMaterials.push(...shrinePath.trimMaterials);
 
-  const mushroomCaps: Mesh[] = [];
-  for (let index = 0; index < 14; index += 1) {
-    const mushroom = new Group();
-    const stem = new Mesh(
-      new CylinderGeometry(0.08, 0.11, 0.7 + (index % 3) * 0.12, 8),
-      new MeshStandardMaterial({
-        color: '#d8efdf',
-        roughness: 0.82,
-      }),
-    );
-    stem.position.y = 0.35;
-    const cap = new Mesh(
-      new SphereGeometry(0.22 + (index % 3) * 0.04, 10, 10),
-      new MeshStandardMaterial({
-        color: '#8ff0b2',
-        emissive: new Color('#4bd08a'),
-        emissiveIntensity: 0.08,
-        roughness: 0.34,
-      }),
-    );
-    cap.scale.y = 0.6;
-    cap.position.y = 0.72 + (index % 3) * 0.12;
-    mushroom.add(stem, cap);
-    const angle = (index / 14) * Math.PI * 2;
-    const radius = 2.1 + (index % 4) * 1.05;
-    mushroom.position.set(
-      center.x + Math.cos(angle) * radius,
-      0.12,
-      center.z + Math.sin(angle) * radius,
-    );
-    scene.add(mushroom);
-    mushroomCaps.push(cap);
-  }
-
   const lanternMushrooms: Group[] = [];
-  for (const [x, z, scale] of [
-    [-22.7, 14.8, 1.15],
-    [-13.6, 15.6, 0.92],
-    [-22.8, 21.8, 1.08],
-    [-13.3, 21.4, 0.98],
-  ]) {
-    const cluster = createLanternMushroom('#9cf6c3', '#57d89d', scale);
-    cluster.position.set(x, 0, z);
-    scene.add(cluster);
-    lanternMushrooms.push(cluster);
-    pushCircleCollider(colliders, x, z, 0.48 * scale + 0.2);
-  }
+  if (!USE_IMPORTED_PLAYABLE_ART) {
+    for (let index = 0; index < 14; index += 1) {
+      const mushroom = new Group();
+      const stem = new Mesh(
+        new CylinderGeometry(0.08, 0.11, 0.7 + (index % 3) * 0.12, 8),
+        new MeshStandardMaterial({
+          color: '#d8efdf',
+          roughness: 0.82,
+        }),
+      );
+      stem.position.y = 0.35;
+      const cap = new Mesh(
+        new SphereGeometry(0.22 + (index % 3) * 0.04, 10, 10),
+        new MeshStandardMaterial({
+          color: '#8ff0b2',
+          emissive: new Color('#4bd08a'),
+          emissiveIntensity: 0.08,
+          roughness: 0.34,
+        }),
+      );
+      cap.scale.y = 0.6;
+      cap.position.y = 0.72 + (index % 3) * 0.12;
+      mushroom.add(stem, cap);
+      const angle = (index / 14) * Math.PI * 2;
+      const radius = 2.1 + (index % 4) * 1.05;
+      mushroom.position.set(
+        center.x + Math.cos(angle) * radius,
+        0.12,
+        center.z + Math.sin(angle) * radius,
+      );
+      scene.add(mushroom);
+    }
 
-  const hollowTrees = [
-    { position: [-24.5, 0, 18.6], scale: 1.18 },
-    { position: [-11.2, 0, 18.2], scale: 1.08 },
-    { position: [-18.3, 0, 12.3], scale: 1.1 },
-    { position: [-21.7, 0, 24.1], scale: 1.02 },
-    { position: [-14.1, 0, 22.9], scale: 0.96 },
-  ];
-  for (const tree of hollowTrees) {
-    const prop = createStylizedTree('#433328', '#48684d', '#7be8b1', tree.scale);
-    prop.position.set(tree.position[0], tree.position[1], tree.position[2]);
-    scene.add(prop);
-    pushCircleCollider(colliders, tree.position[0], tree.position[2], 0.72 * tree.scale);
-  }
+    for (const [x, z, scale] of [
+      [-22.7, 14.8, 1.15],
+      [-13.6, 15.6, 0.92],
+      [-22.8, 21.8, 1.08],
+      [-13.3, 21.4, 0.98],
+    ]) {
+      const cluster = createLanternMushroom('#9cf6c3', '#57d89d', scale);
+      cluster.position.set(x, 0, z);
+      scene.add(cluster);
+      lanternMushrooms.push(cluster);
+      pushCircleCollider(colliders, x, z, 0.48 * scale + 0.2);
+    }
 
-  for (const [x, z] of [
-    [-23.7, 16.4],
-    [-12.8, 19.9],
-    [-16.2, 24.5],
-  ]) {
-    const rocks = createRockCluster('#55645e', '#4f815f', 0.94);
-    rocks.position.set(x, 0, z);
-    scene.add(rocks);
-  }
+    const hollowTrees = [
+      { position: [-24.5, 0, 18.6], scale: 1.18 },
+      { position: [-11.2, 0, 18.2], scale: 1.08 },
+      { position: [-18.3, 0, 12.3], scale: 1.1 },
+      { position: [-21.7, 0, 24.1], scale: 1.02 },
+      { position: [-14.1, 0, 22.9], scale: 0.96 },
+    ];
+    for (const tree of hollowTrees) {
+      const prop = createStylizedTree('#433328', '#48684d', '#7be8b1', tree.scale);
+      prop.position.set(tree.position[0], tree.position[1], tree.position[2]);
+      scene.add(prop);
+      pushCircleCollider(colliders, tree.position[0], tree.position[2], 0.72 * tree.scale);
+    }
 
-  for (const patch of [
-    { position: [-22.6, 0, 17.1], scale: 1.02, rotation: 0.44, baseColor: '#425b4f', accentColor: '#8ff0b2', kind: 'moss' as const },
-    { position: [-17.8, 0, 16.1], scale: 0.96, rotation: -0.22, baseColor: '#3f564b', accentColor: '#b7fff0', kind: 'moss' as const },
-    { position: [-15.1, 0, 20.6], scale: 0.9, rotation: 0.86, baseColor: '#445d50', accentColor: '#aef8cf', kind: 'petal' as const },
-    { position: [-19.4, 0, 24.1], scale: 1.06, rotation: -0.74, baseColor: '#3a5147', accentColor: '#8ff0b2', kind: 'moss' as const },
-  ]) {
-    const terrainPatch = createTerrainBreakupPatch({
-      ...patch,
-      blossomColor: '#edfdf2',
-      stoneColor: '#50635d',
-    });
-    scene.add(terrainPatch.group);
-    groundPatchBaseMaterials.push(...terrainPatch.baseMaterials);
-    groundPatchAccentMaterials.push(...terrainPatch.accentMaterials);
-  }
+    for (const [x, z] of [
+      [-23.7, 16.4],
+      [-12.8, 19.9],
+      [-16.2, 24.5],
+    ]) {
+      const rocks = createRockCluster('#55645e', '#4f815f', 0.94);
+      rocks.position.set(x, 0, z);
+      scene.add(rocks);
+    }
 
-  for (const arch of [
-    { position: [-21.6, 0, 20.6], rotation: 0.58, scale: 0.92 },
-    { position: [-16.2, 0, 15.3], rotation: -0.42, scale: 0.84 },
-    { position: [-17.1, 0, 22.8], rotation: 0.94, scale: 1 },
-  ]) {
-    const rootArch = createRootArch('#9ef2c4', arch.scale);
-    rootArch.group.position.set(arch.position[0], 0, arch.position[2]);
-    rootArch.group.rotation.y = arch.rotation;
-    scene.add(rootArch.group);
-    rootGlowMaterials.push(...rootArch.glowMaterials);
-    pushCircleCollider(colliders, arch.position[0], arch.position[2], 0.72 * arch.scale);
-  }
+    for (const patch of [
+      { position: [-22.6, 0, 17.1], scale: 1.02, rotation: 0.44, baseColor: '#425b4f', accentColor: '#8ff0b2', kind: 'moss' as const },
+      { position: [-17.8, 0, 16.1], scale: 0.96, rotation: -0.22, baseColor: '#3f564b', accentColor: '#b7fff0', kind: 'moss' as const },
+      { position: [-15.1, 0, 20.6], scale: 0.9, rotation: 0.86, baseColor: '#445d50', accentColor: '#aef8cf', kind: 'petal' as const },
+      { position: [-19.4, 0, 24.1], scale: 1.06, rotation: -0.74, baseColor: '#3a5147', accentColor: '#8ff0b2', kind: 'moss' as const },
+    ]) {
+      const terrainPatch = createTerrainBreakupPatch({
+        ...patch,
+        blossomColor: '#edfdf2',
+        stoneColor: '#50635d',
+      });
+      scene.add(terrainPatch.group);
+      groundPatchBaseMaterials.push(...terrainPatch.baseMaterials);
+      groundPatchAccentMaterials.push(...terrainPatch.accentMaterials);
+    }
 
-  for (const [x, z, scale] of [
-    [-20.9, 16.2, 0.88],
-    [-15.2, 21.8, 0.8],
-    [-19.3, 23.8, 0.76],
-  ]) {
-    const cluster = createLanternMushroom('#9cf6c3', '#57d89d', scale);
-    cluster.position.set(x, 0, z);
-    scene.add(cluster);
-    lanternMushrooms.push(cluster);
-  }
+    for (const arch of [
+      { position: [-21.6, 0, 20.6], rotation: 0.58, scale: 0.92 },
+      { position: [-16.2, 0, 15.3], rotation: -0.42, scale: 0.84 },
+      { position: [-17.1, 0, 22.8], rotation: 0.94, scale: 1 },
+    ]) {
+      const rootArch = createRootArch('#9ef2c4', arch.scale);
+      rootArch.group.position.set(arch.position[0], 0, arch.position[2]);
+      rootArch.group.rotation.y = arch.rotation;
+      scene.add(rootArch.group);
+      rootGlowMaterials.push(...rootArch.glowMaterials);
+      pushCircleCollider(colliders, arch.position[0], arch.position[2], 0.72 * arch.scale);
+    }
 
-  for (const patch of [
-    { position: [-22.4, 0, 18.2], glow: '#8ff0b2' },
-    { position: [-15.6, 0, 18.9], glow: '#aef8cf' },
-    { position: [-18.5, 0, 23.6], glow: '#b7fff0' },
-  ]) {
-    const bed = createFlowerPatch('#f1fff5', patch.glow, 0.72, 7);
-    bed.position.set(patch.position[0], patch.position[1], patch.position[2]);
-    scene.add(bed);
-    myceliumBeds.push(bed);
+    for (const [x, z, scale] of [
+      [-20.9, 16.2, 0.88],
+      [-15.2, 21.8, 0.8],
+      [-19.3, 23.8, 0.76],
+    ]) {
+      const cluster = createLanternMushroom('#9cf6c3', '#57d89d', scale);
+      cluster.position.set(x, 0, z);
+      scene.add(cluster);
+      lanternMushrooms.push(cluster);
+    }
+
+    for (const patch of [
+      { position: [-22.4, 0, 18.2], glow: '#8ff0b2' },
+      { position: [-15.6, 0, 18.9], glow: '#aef8cf' },
+      { position: [-18.5, 0, 23.6], glow: '#b7fff0' },
+    ]) {
+      const bed = createFlowerPatch('#f1fff5', patch.glow, 0.72, 7);
+      bed.position.set(patch.position[0], patch.position[1], patch.position[2]);
+      scene.add(bed);
+      myceliumBeds.push(bed);
+    }
   }
 
   const lanternAnchor = createTaskAnchor(landmarks.lanternShrine, '#8ff0b2');
@@ -4336,60 +4351,62 @@ function buildCloudmillRidge(
     ridgeCloudBanks.push(cluster.material);
   }
 
-  const ridgeTrees = [
-    { position: [15.8, 0, 13.5], scale: 1.06 },
-    { position: [24.8, 0, 13.3], scale: 1.12 },
-    { position: [16.4, 0, 22.8], scale: 0.94 },
-    { position: [24.9, 0, 22.6], scale: 0.98 },
-    { position: [20.1, 0, 24.3], scale: 0.9 },
-  ];
-  for (const tree of ridgeTrees) {
-    const prop = createStylizedTree('#5d4c3c', '#7ea3b7', '#dce9ff', tree.scale);
-    prop.position.set(tree.position[0], tree.position[1], tree.position[2]);
-    scene.add(prop);
-    pushCircleCollider(colliders, tree.position[0], tree.position[2], 0.72 * tree.scale);
-  }
+  if (!USE_IMPORTED_PLAYABLE_ART) {
+    const ridgeTrees = [
+      { position: [15.8, 0, 13.5], scale: 1.06 },
+      { position: [24.8, 0, 13.3], scale: 1.12 },
+      { position: [16.4, 0, 22.8], scale: 0.94 },
+      { position: [24.9, 0, 22.6], scale: 0.98 },
+      { position: [20.1, 0, 24.3], scale: 0.9 },
+    ];
+    for (const tree of ridgeTrees) {
+      const prop = createStylizedTree('#5d4c3c', '#7ea3b7', '#dce9ff', tree.scale);
+      prop.position.set(tree.position[0], tree.position[1], tree.position[2]);
+      scene.add(prop);
+      pushCircleCollider(colliders, tree.position[0], tree.position[2], 0.72 * tree.scale);
+    }
 
-  for (const [x, z] of [
-    [17.4, 15.1],
-    [23.7, 15.7],
-    [25.9, 21.2],
-  ]) {
-    const stones = createRockCluster('#7b8792', '#9cb0b5', 0.88);
-    stones.position.set(x, 0, z);
-    scene.add(stones);
-  }
+    for (const [x, z] of [
+      [17.4, 15.1],
+      [23.7, 15.7],
+      [25.9, 21.2],
+    ]) {
+      const stones = createRockCluster('#7b8792', '#9cb0b5', 0.88);
+      stones.position.set(x, 0, z);
+      scene.add(stones);
+    }
 
-  for (const patch of [
-    { position: [18.3, 0, 18.2], scale: 0.96, rotation: 0.36, baseColor: '#748896', accentColor: '#d7f1ff', kind: 'ridge' as const },
-    { position: [21.6, 0, 15.2], scale: 1.02, rotation: -0.28, baseColor: '#6f8390', accentColor: '#b0d6ff', kind: 'ridge' as const },
-    { position: [24.7, 0, 20.8], scale: 1.08, rotation: 0.94, baseColor: '#7a8d9a', accentColor: '#fff0c6', kind: 'ridge' as const },
-    { position: [26.2, 0, 16.4], scale: 0.88, rotation: -0.6, baseColor: '#718490', accentColor: '#d8ecff', kind: 'ridge' as const },
-  ]) {
-    const terrainPatch = createTerrainBreakupPatch({
-      ...patch,
-      blossomColor: '#eef8ff',
-      stoneColor: '#6d7982',
-    });
-    scene.add(terrainPatch.group);
-    groundPatchBaseMaterials.push(...terrainPatch.baseMaterials);
-    groundPatchAccentMaterials.push(...terrainPatch.accentMaterials);
-  }
+    for (const patch of [
+      { position: [18.3, 0, 18.2], scale: 0.96, rotation: 0.36, baseColor: '#748896', accentColor: '#d7f1ff', kind: 'ridge' as const },
+      { position: [21.6, 0, 15.2], scale: 1.02, rotation: -0.28, baseColor: '#6f8390', accentColor: '#b0d6ff', kind: 'ridge' as const },
+      { position: [24.7, 0, 20.8], scale: 1.08, rotation: 0.94, baseColor: '#7a8d9a', accentColor: '#fff0c6', kind: 'ridge' as const },
+      { position: [26.2, 0, 16.4], scale: 0.88, rotation: -0.6, baseColor: '#718490', accentColor: '#d8ecff', kind: 'ridge' as const },
+    ]) {
+      const terrainPatch = createTerrainBreakupPatch({
+        ...patch,
+        blossomColor: '#eef8ff',
+        stoneColor: '#6d7982',
+      });
+      scene.add(terrainPatch.group);
+      groundPatchBaseMaterials.push(...terrainPatch.baseMaterials);
+      groundPatchAccentMaterials.push(...terrainPatch.accentMaterials);
+    }
 
-  for (const post of [
-    { position: [18.2, 0, 16.8], rotation: 0.36, accent: '#d8ecff' },
-    { position: [22.8, 0, 16.7], rotation: -0.26, accent: '#fff0c6' },
-    { position: [19.5, 0, 21.2], rotation: 0.62, accent: '#b0d6ff' },
-    { position: [25.1, 0, 19.6], rotation: -0.52, accent: '#d7f1ff' },
-  ]) {
-    const pennantPost = createPennantPost(post.accent);
-    pennantPost.group.position.set(post.position[0], post.position[1], post.position[2]);
-    pennantPost.group.rotation.y = post.rotation;
-    scene.add(pennantPost.group);
-    pennantMaterials.push(...pennantPost.accentMaterials);
-    ridgePennants.push(pennantPost.pennant);
-    ridgeLanterns.push(pennantPost.lantern);
-    pushCircleCollider(colliders, post.position[0], post.position[2], 0.58);
+    for (const post of [
+      { position: [18.2, 0, 16.8], rotation: 0.36, accent: '#d8ecff' },
+      { position: [22.8, 0, 16.7], rotation: -0.26, accent: '#fff0c6' },
+      { position: [19.5, 0, 21.2], rotation: 0.62, accent: '#b0d6ff' },
+      { position: [25.1, 0, 19.6], rotation: -0.52, accent: '#d7f1ff' },
+    ]) {
+      const pennantPost = createPennantPost(post.accent);
+      pennantPost.group.position.set(post.position[0], post.position[1], post.position[2]);
+      pennantPost.group.rotation.y = post.rotation;
+      scene.add(pennantPost.group);
+      pennantMaterials.push(...pennantPost.accentMaterials);
+      ridgePennants.push(pennantPost.pennant);
+      ridgeLanterns.push(pennantPost.lantern);
+      pushCircleCollider(colliders, post.position[0], post.position[2], 0.58);
+    }
   }
 
   const windmillAnchor = createTaskAnchor(landmarks.windmill, '#b0d6ff');
@@ -4422,21 +4439,23 @@ function buildCloudmillRidge(
   const windmill = createHeroWindmill('#b0d6ff');
   windmill.structure.position.y = 0.02;
   windmillAnchor.add(windmill.structure);
-  for (const post of [
-    { position: [-1.9, 0, 1.3], rotation: 0.36, accent: '#d7f1ff' },
-    { position: [1.92, 0, 1.22], rotation: -0.36, accent: '#fff0c6' },
-  ]) {
-    const pennantPost = createPennantPost(post.accent);
-    pennantPost.group.position.set(post.position[0], post.position[1], post.position[2]);
-    pennantPost.group.rotation.y = post.rotation;
-    windmillAnchor.add(pennantPost.group);
-    pennantMaterials.push(...pennantPost.accentMaterials);
-    ridgePennants.push(pennantPost.pennant);
-    ridgeLanterns.push(pennantPost.lantern);
+  if (!USE_IMPORTED_PLAYABLE_ART) {
+    for (const post of [
+      { position: [-1.9, 0, 1.3], rotation: 0.36, accent: '#d7f1ff' },
+      { position: [1.92, 0, 1.22], rotation: -0.36, accent: '#fff0c6' },
+    ]) {
+      const pennantPost = createPennantPost(post.accent);
+      pennantPost.group.position.set(post.position[0], post.position[1], post.position[2]);
+      pennantPost.group.rotation.y = post.rotation;
+      windmillAnchor.add(pennantPost.group);
+      pennantMaterials.push(...pennantPost.accentMaterials);
+      ridgePennants.push(pennantPost.pennant);
+      ridgeLanterns.push(pennantPost.lantern);
+    }
+    const windmillFlowers = createFlowerPatch('#fff6da', '#b0d6ff', 0.78, 8);
+    windmillFlowers.position.set(0, 0.02, -1.86);
+    windmillAnchor.add(windmillFlowers);
   }
-  const windmillFlowers = createFlowerPatch('#fff6da', '#b0d6ff', 0.78, 8);
-  windmillFlowers.position.set(0, 0.02, -1.86);
-  windmillAnchor.add(windmillFlowers);
   scene.add(windmillAnchor);
   pushCircleCollider(colliders, landmarks.windmill[0], landmarks.windmill[2], 1.92);
 
@@ -4520,9 +4539,11 @@ function buildCloudmillRidge(
     ridgePennants.push(pennant);
     ropeAnchor.add(pennant);
   }
-  const ropeFlowers = createFlowerPatch('#fff7df', '#cce4ff', 0.62, 6);
-  ropeFlowers.position.set(2.2, 0.02, 1.04);
-  ropeAnchor.add(ropeFlowers);
+  if (!USE_IMPORTED_PLAYABLE_ART) {
+    const ropeFlowers = createFlowerPatch('#fff7df', '#cce4ff', 0.62, 6);
+    ropeFlowers.position.set(2.2, 0.02, 1.04);
+    ropeAnchor.add(ropeFlowers);
+  }
   scene.add(ropeAnchor);
   pushBoxCollider(colliders, 20.3, 20.2, 2.92, 0.86);
 
