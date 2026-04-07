@@ -34,6 +34,15 @@ export function styleImportedMaterials(
         return next;
       }
 
+      const materialName = next.name.toLowerCase();
+      const meshName = child.name.toLowerCase();
+      const isFoliageLike =
+        /leaf|leaves|flower|flowers|grass|bush|plant|pine|petal|foliage|twig/.test(materialName) ||
+        /leaf|leaves|flower|flowers|grass|bush|plant|pine|petal|foliage|twig/.test(meshName);
+      const needsAlphaCutout =
+        (next.transparent && !!next.map) ||
+        (!!next.alphaMap && next.alphaTest > 0);
+
       if (theme) {
         next.color.set(theme.palette[role]);
         next.roughness =
@@ -55,6 +64,26 @@ export function styleImportedMaterials(
           next.emissive.set(theme.palette[role]);
           next.emissiveIntensity = 0;
         }
+
+        // Imported GLBs often carry baked texture, emissive, and material state
+        // that does not respond consistently to our dimmer presets. Normalize
+        // themed imports so the palette and live lighting own the look.
+        next.vertexColors = false;
+        next.lightMap = null;
+        next.emissiveMap = null;
+        next.aoMap = null;
+        next.normalMap = null;
+        next.metalnessMap = null;
+        next.roughnessMap = null;
+        next.bumpMap = null;
+        next.displacementMap = null;
+        next.envMap = null;
+        next.envMapIntensity = 0;
+
+        if (!needsAlphaCutout) {
+          next.map = null;
+          next.alphaMap = null;
+        }
       } else {
         next.roughness = Math.max(next.roughness, 0.74);
         next.metalness = Math.min(next.metalness, 0.06);
@@ -69,31 +98,30 @@ export function styleImportedMaterials(
         next.envMapIntensity = 0.08;
       }
 
-      const materialName = next.name.toLowerCase();
-      const meshName = child.name.toLowerCase();
-      const isCutoutFoliage =
-        (next.transparent && !!next.map) ||
-        /leaf|leaves|flower|flowers|grass|bush|plant|pine|petal|foliage|twig/.test(materialName) ||
-        /leaf|leaves|flower|flowers|grass|bush|plant|pine|petal|foliage|twig/.test(meshName);
+      const isCutoutFoliage = needsAlphaCutout || isFoliageLike;
 
       if (options.stripTextures) {
         next.map = null;
         next.alphaMap = null;
         next.aoMap = null;
         next.emissiveMap = null;
+        next.lightMap = null;
         next.normalMap = null;
         next.metalnessMap = null;
         next.roughnessMap = null;
         next.bumpMap = null;
+        next.displacementMap = null;
+        next.vertexColors = false;
+        next.envMap = null;
       }
 
       if (isCutoutFoliage) {
-        next.alphaTest = Math.max(next.alphaTest, 0.48);
+        next.alphaTest = needsAlphaCutout ? Math.max(next.alphaTest, 0.48) : 0;
         next.transparent = false;
         next.side = DoubleSide;
         next.roughness = Math.max(next.roughness, 0.9);
         next.metalness = 0;
-        next.envMapIntensity = 0.04;
+        next.envMapIntensity = 0;
         next.emissive.set('#000000');
         next.emissiveIntensity = 0;
       }
