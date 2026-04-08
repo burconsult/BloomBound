@@ -1,16 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { readImportedAssetCatalog } from './lib/imported-asset-catalog.mjs';
 
 const root = process.cwd();
-const catalogPath = path.join(root, 'src/assets/ImportedAssetCatalog.ts');
 const modelDir = path.join(root, 'public/models');
 const reportPath = path.join(root, 'docs/imported-asset-audit.md');
 const metricsPath = path.join(root, 'src/assets/ImportedAssetMetrics.ts');
 
-const catalogSource = fs.readFileSync(catalogPath, 'utf8');
-const entryBlocks = extractEntryBlocks(catalogSource);
-const entries = entryBlocks.map(parseCatalogEntry);
+const entries = readImportedAssetCatalog(root);
 const inspectCache = new Map();
 
 const assetMetrics = entries.map((entry) => {
@@ -29,93 +27,6 @@ writeMarkdownReport(assetMetrics);
 console.log(
   `Imported asset audit written: ${assetMetrics.length} assets, ${inspectCache.size} unique model files.`,
 );
-
-function extractEntryBlocks(source) {
-  const exportIndex = source.indexOf('export const IMPORTED_ASSET_ENTRIES');
-  const assignmentIndex = source.indexOf('=', exportIndex);
-  const arrayStart = source.indexOf('[', assignmentIndex);
-  const blocks = [];
-  let current = '';
-  let depth = 0;
-  let inString = false;
-  let stringChar = '';
-  let escaping = false;
-
-  for (let i = arrayStart + 1; i < source.length; i += 1) {
-    const char = source[i];
-    if (!current && /[\s,]/.test(char)) {
-      continue;
-    }
-
-    current += char;
-
-    if (inString) {
-      if (escaping) {
-        escaping = false;
-      } else if (char === '\\') {
-        escaping = true;
-      } else if (char === stringChar) {
-        inString = false;
-      }
-      continue;
-    }
-
-    if (char === '"' || char === '\'' || char === '`') {
-      inString = true;
-      stringChar = char;
-      continue;
-    }
-
-    if (char === '(') {
-      depth += 1;
-    } else if (char === ')') {
-      depth -= 1;
-      if (depth === 0 && current.startsWith('entry(')) {
-        blocks.push(current.trim());
-        current = '';
-      }
-    }
-
-    if (char === ']' && depth <= 0) {
-      break;
-    }
-  }
-
-  return blocks;
-}
-
-function parseCatalogEntry(block) {
-  const head =
-    /^entry\(\s*'([^']+)'\s*,\s*'(review|approved|live|rejected|needs_edit)'\s*,\s*'(character|animal|rock|tree|structure|path|flora|landmark)'\s*,\s*'([^']+)'\s*,\s*'([^']+)'\s*,\s*(\d+(?:\.\d+)?)\s*,\s*'([^']+)'\s*,/s.exec(
-      block,
-    );
-  if (!head) {
-    throw new Error('Failed to parse catalog entry block.');
-  }
-
-  const kindMatches = Array.from(block.matchAll(/kind:\s*'([^']+)'/g), (match) => match[1]);
-
-  return {
-    id: head[1],
-    status: head[2],
-    family: head[3],
-    source: head[4],
-    license: head[5],
-    declaredSizeKb: Number(head[6]),
-    themeProfile: head[7],
-    colliderKind: kindMatches[0] ?? 'none',
-    animationKind: kindMatches[1] ?? 'none',
-    liveAllowed: /,\s*(true|false)\s*,\s*\{/.exec(block)?.[1] === 'true',
-    url: /url:\s*'([^']+)'/.exec(block)?.[1] ?? '',
-    stripTextures: /stripTextures:\s*(true|false)/.exec(block)?.[1] === 'true',
-    allowGlow:
-      /allowGlow:\s*(true|false)/.exec(block)?.[1] === undefined
-        ? true
-        : /allowGlow:\s*(true|false)/.exec(block)?.[1] === 'true',
-    motionMode: /motionMode:\s*'([^']+)'/.exec(block)?.[1] ?? 'none',
-    targetHeight: Number(/targetHeight:\s*(\d+(?:\.\d+)?)/.exec(block)?.[1] ?? 0),
-  };
-}
 
 function inspectModel(absolutePath) {
   const relativeKey = path.relative(root, absolutePath);

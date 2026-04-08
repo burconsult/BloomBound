@@ -7,9 +7,9 @@ import {
   LoopRepeat,
   MathUtils,
 } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { applyImportedShadowPolicy } from './PrefabFactory';
+import { getImportedGLTFLoader } from './createImportedGLTFLoader';
 import type {
   ImportedCharacterTheme,
   ImportedMaterialRole,
@@ -58,7 +58,7 @@ export interface ImportedReviewFigure {
   triggerInteraction(matchers?: string[]): void;
 }
 
-const loader = new GLTFLoader();
+const loader = getImportedGLTFLoader();
 const assetPromises = new Map<
   string,
   Promise<{ scene: Group; clips: AnimationClip[]; hasSkinnedMeshes: boolean }>

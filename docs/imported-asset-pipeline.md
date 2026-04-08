@@ -220,6 +220,49 @@ Run this before promoting new imported assets into the playable valley:
 npm run audit:full
 ```
 
+## Optimization Workflow
+
+Imported `.glb` files are now optimized in-repo before they are treated as stable live assets.
+
+The optimizer uses:
+
+- `Blender` for exceptional manual fixes only
+- `@gltf-transform/cli` and the local Node API for repeatable file rewriting
+- `meshoptimizer` for `EXT_meshopt_compression`
+- catalog-derived animation/texture rules so we only keep runtime-used data
+
+Runtime support for meshopt-compressed files lives in:
+
+- [createImportedGLTFLoader.ts](/Users/john/Developer/Bloombound/src/assets/createImportedGLTFLoader.ts)
+- [ImportedPlayerAvatar.ts](/Users/john/Developer/Bloombound/src/assets/ImportedPlayerAvatar.ts)
+- [ImportedReviewFigure.ts](/Users/john/Developer/Bloombound/src/assets/ImportedReviewFigure.ts)
+
+Optimization commands:
+
+```bash
+npm run optimize:imports
+npm run optimize:imports:core
+```
+
+Current behavior of [optimize-imported-models.mjs](/Users/john/Developer/Bloombound/scripts/optimize-imported-models.mjs):
+
+- reads [ImportedAssetCatalog.ts](/Users/john/Developer/Bloombound/src/assets/ImportedAssetCatalog.ts)
+- groups shared `.glb` files by catalog URL
+- unions the clip matchers used by runtime entries sharing the same file
+- strips textures for assets already marked `stripTextures: true`
+- removes unused animation clips
+- applies `resample`, `dedup`, `prune`, and meshopt compression
+
+After an optimization pass:
+
+```bash
+npm run audit:models
+npm run audit:imports
+npm run build
+```
+
+Keep the generated audit in [imported-asset-audit.md](/Users/john/Developer/Bloombound/docs/imported-asset-audit.md) and append the run summary to [imported-optimization-log.md](/Users/john/Developer/Bloombound/docs/imported-optimization-log.md).
+
 This covers:
 
 - live valley placements only reference `approved` or `live` catalog entries with `liveAllowed: true`

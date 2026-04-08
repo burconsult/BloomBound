@@ -9,12 +9,12 @@ import {
   SphereGeometry,
   TorusGeometry,
 } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { applyImportedShadowPolicy } from './PrefabFactory';
 import {
   createGardenerCharacter,
   type GardenerCharacterVisual,
 } from './CharacterFactory';
+import { getImportedGLTFLoader } from './createImportedGLTFLoader';
 import {
   QUATERNIUS_ANIMATED_HUMAN_ROLES,
   createPlayerImportedTheme,
@@ -35,7 +35,7 @@ const TARGET_HEIGHT = 1.62;
 const MODEL_FORWARD_ROTATION = 0;
 const PLAYER_VISUAL_BASE_Y = -1.08;
 
-const loader = new GLTFLoader();
+const loader = getImportedGLTFLoader();
 let playerAssetPromise: Promise<{ scene: Group; clips: AnimationClip[] }> | null = null;
 
 export function createImportedPlayerAvatar(

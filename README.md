@@ -156,6 +156,13 @@ The active scaling and governance policy is documented in [docs/scalable-develop
 
 The generated import payload report is in [docs/imported-asset-audit.md](/Users/john/Developer/Bloombound/docs/imported-asset-audit.md). Regenerate it with `npm run audit:models` or as part of `npm run audit:full`.
 
+Imported `.glb` optimization is now a first-class repo workflow:
+
+- `npm run optimize:imports`
+- `npm run optimize:imports:core`
+
+Batch notes live in [docs/imported-optimization-log.md](/Users/john/Developer/Bloombound/docs/imported-optimization-log.md), and the full process is documented in [docs/imported-asset-pipeline.md](/Users/john/Developer/Bloombound/docs/imported-asset-pipeline.md).
+
 ## Portal Notes
 
 - The runtime defaults `VITE_JAM_PORTAL_URL` to `https://jam.pieter.com/portal/2026`, following the local Bloombound planning docs.

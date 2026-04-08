@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "optimize:imports": "node scripts/optimize-imported-models.mjs",
+    "optimize:imports:core": "node scripts/optimize-imported-models.mjs player-adventurer review-ferrin-farmer review-ember-adventurer-f review-lumen-hooded-adventurer review-tavi-worker review-juniper-animated-woman review-rowan-adventurer review-mira-woman-dress review-sable-man-long-sleeves review-animal-fox review-scenery-dead-trees-user",
     "audit:imports": "node scripts/check-imported-governance.mjs",
     "audit:models": "node scripts/generate-imported-asset-audit.mjs",
     "audit:full": "npm run audit:imports && npm run audit:models && npm run build",
@@ -18,7 +20,12 @@
     "three": "^0.181.1"
   },
   "devDependencies": {
+    "@gltf-transform/cli": "^4.3.0",
+    "@gltf-transform/core": "^4.3.0",
+    "@gltf-transform/extensions": "^4.3.0",
+    "@gltf-transform/functions": "^4.3.0",
     "@types/three": "^0.183.1",
+    "meshoptimizer": "^1.1.0",
     "typescript": "~5.9.3",
     "vite": "^8.0.1"
   }
