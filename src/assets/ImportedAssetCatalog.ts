@@ -189,10 +189,10 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     'character',
     'Quaternius',
     'CC0',
-    645,
+    573,
     'player-adventurer',
     { kind: 'none' },
-    { kind: 'locomotion', idle: ['idle_neutral'], walk: ['walk'], run: ['walk'] },
+    { kind: 'locomotion', idle: ['idle_neutral'], walk: ['walk'], run: ['run'] },
     true,
     {
       url: '/models/review-adventurer.glb',
@@ -203,7 +203,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     },
   ),
 
-  entry('review-ferrin-farmer', 'approved', 'character', 'Quaternius', 'CC0', 330, 'ferrin-guide', { kind: 'none' }, { kind: 'locomotion', ambient: ['interact', 'walk'], interact: ['interact', 'wave'] }, true, {
+  entry('review-ferrin-farmer', 'approved', 'character', 'Quaternius', 'CC0', 226, 'ferrin-guide', { kind: 'none' }, { kind: 'locomotion', ambient: ['interact', 'walk'], interact: ['interact', 'wave'] }, true, {
     url: '/models/review-farmer.glb',
     targetHeight: 1.84,
     materialRoles: QUATERNIUS_ANIMATED_HUMAN_ROLES,
@@ -211,7 +211,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     ambientClipMatchers: ['interact', 'walk'],
     interactionClipMatchers: ['interact', 'wave'],
   }),
-  entry('review-ember-adventurer-f', 'approved', 'character', 'Quaternius', 'CC0', 360, 'ember-guide', { kind: 'none' }, { kind: 'locomotion', ambient: ['interact', 'walk'], interact: ['interact', 'run'] }, true, {
+  entry('review-ember-adventurer-f', 'approved', 'character', 'Quaternius', 'CC0', 259, 'ember-guide', { kind: 'none' }, { kind: 'locomotion', ambient: ['interact', 'walk'], interact: ['interact', 'run'] }, true, {
     url: '/models/review-adventurer-f.glb',
     targetHeight: 1.82,
     materialRoles: QUATERNIUS_ANIMATED_HUMAN_ROLES,
@@ -219,7 +219,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     ambientClipMatchers: ['interact', 'walk'],
     interactionClipMatchers: ['interact', 'run'],
   }),
-  entry('review-lumen-hooded-adventurer', 'approved', 'character', 'Quaternius', 'CC0', 372, 'lumen-guide', { kind: 'none' }, { kind: 'locomotion', ambient: ['idle_neutral', 'interact'], interact: ['interact'] }, true, {
+  entry('review-lumen-hooded-adventurer', 'approved', 'character', 'Quaternius', 'CC0', 234, 'lumen-guide', { kind: 'none' }, { kind: 'locomotion', ambient: ['idle_neutral', 'interact'], interact: ['interact'] }, true, {
     url: '/models/review-hooded-adventurer.glb',
     targetHeight: 1.88,
     materialRoles: QUATERNIUS_ANIMATED_HUMAN_ROLES,
@@ -228,7 +228,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     ambientClipMatchers: ['idle_neutral', 'interact'],
     interactionClipMatchers: ['interact'],
   }),
-  entry('review-tavi-worker', 'approved', 'character', 'Quaternius', 'CC0', 344, 'tavi-guide', { kind: 'none' }, { kind: 'locomotion', ambient: ['wave', 'walk'], interact: ['wave', 'interact'] }, true, {
+  entry('review-tavi-worker', 'approved', 'character', 'Quaternius', 'CC0', 221, 'tavi-guide', { kind: 'none' }, { kind: 'locomotion', ambient: ['wave', 'walk'], interact: ['wave', 'interact'] }, true, {
     url: '/models/review-worker.glb',
     targetHeight: 1.84,
     materialRoles: QUATERNIUS_ANIMATED_HUMAN_ROLES,
@@ -236,7 +236,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     ambientClipMatchers: ['wave', 'walk'],
     interactionClipMatchers: ['wave', 'interact'],
   }),
-  entry('review-juniper-animated-woman', 'approved', 'character', 'Quaternius', 'CC0', 336, 'juniper-guide', { kind: 'none' }, { kind: 'locomotion', ambient: ['interact', 'walk'], interact: ['interact'] }, true, {
+  entry('review-juniper-animated-woman', 'approved', 'character', 'Quaternius', 'CC0', 213, 'juniper-guide', { kind: 'none' }, { kind: 'locomotion', ambient: ['interact', 'walk'], interact: ['interact'] }, true, {
     url: '/models/review-animated-woman.glb',
     targetHeight: 1.8,
     materialRoles: QUATERNIUS_ANIMATED_HUMAN_ROLES,
@@ -244,7 +244,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     ambientClipMatchers: ['interact', 'walk'],
     interactionClipMatchers: ['interact'],
   }),
-  entry('review-rowan-adventurer', 'approved', 'character', 'Quaternius', 'CC0', 342, 'rowan-guide', { kind: 'none' }, { kind: 'locomotion', ambient: ['walk', 'interact'], interact: ['interact', 'walk'] }, true, {
+  entry('review-rowan-adventurer', 'approved', 'character', 'Quaternius', 'CC0', 573, 'rowan-guide', { kind: 'none' }, { kind: 'locomotion', ambient: ['walk', 'interact'], interact: ['interact', 'walk'] }, true, {
     url: '/models/review-adventurer.glb',
     targetHeight: 1.84,
     materialRoles: QUATERNIUS_ANIMATED_HUMAN_ROLES,
@@ -263,7 +263,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     ambientClipMatchers: ['walk', 'interact'],
     interactionClipMatchers: ['interact', 'walk'],
   }),
-  entry('review-mira-woman-dress', 'approved', 'character', 'Quaternius', 'CC0', 318, 'mira-guide', { kind: 'none' }, { kind: 'locomotion', ambient: ['female_standing', 'female_walk', 'female_clapping'], interact: ['female_clapping', 'female_walk'] }, true, {
+  entry('review-mira-woman-dress', 'approved', 'character', 'Quaternius', 'CC0', 99, 'mira-guide', { kind: 'none' }, { kind: 'locomotion', ambient: ['female_standing', 'female_walk', 'female_clapping'], interact: ['female_clapping', 'female_walk'] }, true, {
     url: '/models/review-woman-dress.glb',
     targetHeight: 1.8,
     materialRoles: QUATERNIUS_CASUAL_HUMAN_ROLES,
@@ -271,7 +271,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     ambientClipMatchers: ['female_standing', 'female_walk', 'female_clapping'],
     interactionClipMatchers: ['female_clapping', 'female_walk'],
   }),
-  entry('review-sable-man-long-sleeves', 'approved', 'character', 'Quaternius', 'CC0', 320, 'sable-guide', { kind: 'none' }, { kind: 'locomotion', ambient: ['man_standing', 'man_walk', 'man_clapping'], interact: ['man_clapping', 'man_walk'] }, true, {
+  entry('review-sable-man-long-sleeves', 'approved', 'character', 'Quaternius', 'CC0', 102, 'sable-guide', { kind: 'none' }, { kind: 'locomotion', ambient: ['man_standing', 'man_walk', 'man_clapping'], interact: ['man_clapping', 'man_walk'] }, true, {
     url: '/models/review-man-long-sleeves.glb',
     targetHeight: 1.84,
     materialRoles: QUATERNIUS_CASUAL_HUMAN_ROLES,
@@ -280,7 +280,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     interactionClipMatchers: ['man_clapping', 'man_walk'],
   }),
 
-  entry('review-animal-fox', 'approved', 'animal', 'Quaternius', 'CC0', 980, 'fox', { kind: 'circle', radius: 0.9 }, { kind: 'locomotion', ambient: ['idle_2_headlow', 'idle_2', 'idle', 'eating'], interact: ['walk', 'gallop'] }, true, {
+  entry('review-animal-fox', 'approved', 'animal', 'Quaternius', 'CC0', 186, 'fox', { kind: 'circle', radius: 0.9 }, { kind: 'locomotion', ambient: ['idle_2_headlow', 'idle_2', 'idle', 'eating'], interact: ['walk', 'gallop'] }, true, {
     url: '/models/review-fox-quaternius.glb',
     targetHeight: 0.82,
     yaw: -0.24,
@@ -976,7 +976,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     allowGlow: false,
   }),
 
-  entry('review-scenery-dead-trees-user', 'approved', 'tree', 'Quaternius', 'CC0', 420, 'dead-trees', { kind: 'circle', radius: 1.56 }, { kind: 'none' }, true, {
+  entry('review-scenery-dead-trees-user', 'approved', 'tree', 'Quaternius', 'CC0', 123, 'dead-trees', { kind: 'circle', radius: 1.56 }, { kind: 'none' }, true, {
     url: '/models/review-dead-trees-quaternius.glb',
     targetHeight: 3.72,
     yaw: 0.12,
