@@ -38,7 +38,6 @@ export function applyImportedShadowPolicy(root: Object3D): void {
       return;
     }
 
-    child.receiveShadow = false;
     const materials = Array.isArray(child.material) ? child.material : [child.material];
     const isMostlyTransparent = materials.some(
       (material) =>
@@ -46,6 +45,13 @@ export function applyImportedShadowPolicy(root: Object3D): void {
         material.transparent &&
         material.opacity < 0.82,
     );
+    const hasAlphaCutout = materials.some(
+      (material) =>
+        material instanceof MeshStandardMaterial &&
+        (material.alphaTest > 0 || !!material.alphaMap),
+    );
+
+    child.receiveShadow = !isMostlyTransparent || hasAlphaCutout;
 
     child.geometry.computeBoundingSphere();
     const radius = child.geometry.boundingSphere?.radius ?? 0;

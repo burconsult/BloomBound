@@ -219,6 +219,13 @@ export function createReviewGardenRuntime(
   lighting.sun.color.set('#fff3cf');
   lighting.sun.intensity = 2.18;
   lighting.sun.position.set(8, 18, 10);
+  lighting.sun.shadow.camera.left = -34;
+  lighting.sun.shadow.camera.right = 34;
+  lighting.sun.shadow.camera.top = 30;
+  lighting.sun.shadow.camera.bottom = -30;
+  lighting.sun.shadow.camera.near = 3;
+  lighting.sun.shadow.camera.far = 82;
+  lighting.sun.shadow.camera.updateProjectionMatrix();
   const reviewLightState = { index: 2 };
   applyReviewLightLevel(scene, lighting, reviewLightState.index);
 
@@ -618,6 +625,14 @@ function createReviewWheelbarrowAdornment(accentColor: string): Group {
     color: '#8fc8ff',
     roughness: 0.42,
   });
+  const wheelMaterial = new MeshStandardMaterial({
+    color: '#58483d',
+    roughness: 0.92,
+  });
+  const hubMaterial = new MeshStandardMaterial({
+    color: '#d8b27a',
+    roughness: 0.54,
+  });
 
   const crate = new Mesh(new BoxGeometry(0.42, 0.2, 0.34), crateMaterial);
   crate.position.set(-0.03, 0.18, -0.02);
@@ -632,6 +647,21 @@ function createReviewWheelbarrowAdornment(accentColor: string): Group {
   ribbon.position.set(0.06, 0.33, 0.01);
   ribbon.rotation.z = -0.22;
   group.add(ribbon);
+
+  const wheel = new Mesh(new CylinderGeometry(0.08, 0.08, 0.04, 14), wheelMaterial);
+  wheel.rotation.z = Math.PI / 2;
+  wheel.position.set(0.24, 0.09, 0.01);
+  group.add(wheel);
+
+  const hub = new Mesh(new CylinderGeometry(0.032, 0.032, 0.052, 12), hubMaterial);
+  hub.rotation.z = Math.PI / 2;
+  hub.position.set(0.24, 0.09, 0.01);
+  group.add(hub);
+
+  const sprig = new Mesh(new BoxGeometry(0.08, 0.16, 0.08), blossomMaterial.clone());
+  sprig.position.set(-0.12, 0.3, 0.08);
+  sprig.scale.set(0.72, 1.2, 0.72);
+  group.add(sprig);
 
   group.position.set(0.02, 0.1, 0.02);
 

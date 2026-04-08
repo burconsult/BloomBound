@@ -16,6 +16,7 @@ interface ImportedMaterialStylingOptions {
   meshRoles?: Record<string, ImportedMaterialRole>;
   stripTextures?: boolean;
   allowGlow?: boolean;
+  preserveBaseColorMap?: boolean;
 }
 
 export function styleImportedMaterials(
@@ -97,7 +98,7 @@ export function styleImportedMaterials(
         next.envMap = null;
         next.envMapIntensity = 0;
 
-        if (!needsAlphaCutout) {
+        if (!needsAlphaCutout && !options.preserveBaseColorMap) {
           next.map = null;
           next.alphaMap = null;
         }
@@ -140,18 +141,23 @@ export function styleImportedMaterials(
       if (isCutoutFoliage) {
         next.alphaTest = needsAlphaCutout ? Math.max(next.alphaTest, 0.48) : 0;
         next.transparent = false;
+        next.alphaToCoverage = needsAlphaCutout;
         next.side = DoubleSide;
-        next.shadowSide = FrontSide;
+        next.shadowSide = DoubleSide;
+        next.depthWrite = true;
         next.roughness = Math.max(next.roughness, 0.9);
         next.metalness = 0;
         next.envMapIntensity = 0;
         next.emissive.set('#000000');
         next.emissiveIntensity = 0;
+      } else {
+        next.alphaToCoverage = false;
       }
 
       if (options.stripTextures) {
         next.transparent = false;
         next.alphaTest = 0;
+        next.alphaToCoverage = false;
         next.side = isCutoutFoliage ? DoubleSide : FrontSide;
         next.shadowSide = FrontSide;
         next.envMapIntensity = 0;

@@ -40,6 +40,7 @@ interface ImportedReviewFigureOptions {
   meshRoles?: Record<string, ImportedMaterialRole>;
   stripTextures?: boolean;
   allowGlow?: boolean;
+  preserveBaseColorMap?: boolean;
   meshTweaks?: ImportedMeshTweak[];
   minimumRenderableMeshes?: number;
   ambientClipMatchers?: string[];
@@ -115,6 +116,7 @@ export function createImportedReviewFigure(
           meshRoles: options.meshRoles,
           stripTextures: options.stripTextures,
           allowGlow: options.allowGlow,
+          preserveBaseColorMap: options.preserveBaseColorMap,
         },
       );
       const minimumRenderableMeshes = options.minimumRenderableMeshes ?? 1;

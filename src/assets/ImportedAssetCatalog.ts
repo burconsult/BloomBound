@@ -103,6 +103,7 @@ export interface ImportedAssetRenderSpec {
   meshRoles?: Record<string, ImportedMaterialRole>;
   stripTextures?: boolean;
   allowGlow?: boolean;
+  preserveBaseColorMap?: boolean;
   meshTweaks?: ImportedMeshTweak[];
 }
 
