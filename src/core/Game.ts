@@ -6,7 +6,6 @@ import { Time } from './Time';
 import type { GameEvents } from './GameEvents';
 import { Renderer } from '../render/Renderer';
 import { BloomReactionSystem } from '../render/BloomReactionSystem';
-import { createSceneRuntime } from '../render/SceneFactory';
 import { CameraRig } from '../player/CameraRig';
 import { InteractionSensor } from '../player/InteractionSensor';
 import { PlayerController } from '../player/PlayerController';
@@ -25,14 +24,16 @@ import type { Interactable, PortalTransitionKind } from '../entities/Interactabl
 import type { RegionStage } from '../world/types';
 import { WORLD_HALF_EXTENT } from '../content/layout/worldLayout';
 import type { GameWorldMode } from '../render/SceneFactory';
+import type { SceneRuntime } from '../render/regions/types';
 
-function resolveWorldMode(): GameWorldMode {
-  if (typeof window === 'undefined') {
-    return 'valley';
-  }
+export type SceneRuntimeFactory = (
+  world: WorldState,
+  portal: PortalSystem,
+) => SceneRuntime;
 
-  const mode = new URL(window.location.href).searchParams.get('world');
-  return mode === 'review' ? 'review' : 'valley';
+export interface GameOptions {
+  worldMode: GameWorldMode;
+  sceneRuntimeFactory: SceneRuntimeFactory;
 }
 
 export class Game {
@@ -47,17 +48,10 @@ export class Game {
   private readonly audio = new AudioManager(this.settingsStore);
   private readonly portal = new PortalSystem(this.savedProfile);
   private readonly world = new WorldState(this.events);
-  private readonly worldMode = resolveWorldMode();
-  private readonly sceneRuntime = createSceneRuntime(
-    this.world,
-    this.portal,
-    this.worldMode,
-  );
-  private readonly traversal = new TraversalCollisionSystem(
-    this.sceneRuntime.colliders,
-    WORLD_HALF_EXTENT,
-  );
-  private readonly bloom = new BloomReactionSystem(this.sceneRuntime.scene);
+  private readonly worldMode: GameWorldMode;
+  private readonly sceneRuntime: SceneRuntime;
+  private readonly traversal: TraversalCollisionSystem;
+  private readonly bloom: BloomReactionSystem;
   private readonly cameraRig: CameraRig;
   private readonly player: PlayerController;
   private readonly interactionSensor = new InteractionSensor(3.2);
@@ -74,8 +68,15 @@ export class Game {
   private rafId = 0;
   private readonly knownRegionStages = new Map<string, RegionStage>();
 
-  constructor(root: HTMLDivElement) {
+  constructor(root: HTMLDivElement, options: GameOptions) {
     this.root = root;
+    this.worldMode = options.worldMode;
+    this.sceneRuntime = options.sceneRuntimeFactory(this.world, this.portal);
+    this.traversal = new TraversalCollisionSystem(
+      this.sceneRuntime.colliders,
+      WORLD_HALF_EXTENT,
+    );
+    this.bloom = new BloomReactionSystem(this.sceneRuntime.scene);
     this.renderer = new Renderer(root);
     this.renderer.attachScene(this.sceneRuntime.scene);
     this.renderer.setPortalSurfaces(this.sceneRuntime.portalSurfaces);

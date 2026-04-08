@@ -48,6 +48,8 @@ Open the preview URL in Chrome, Safari, or Firefox on a desktop machine with Web
 
 From the intro screen, open `Review Garden` instead of `Enter Grove`.
 
+The review world is lazy-loaded now, so its heavier asset catalog should only download when you explicitly choose it.
+
 1. Imported cast candidates
    - Walk the floor-level character ring and confirm each imported character reads cleanly at gameplay distance.
    - Press `E` on the characters themselves and confirm they now deliver a short line and perform a fitting motion instead of staying completely static.

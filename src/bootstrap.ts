@@ -1,4 +1,7 @@
-import { Game } from './core/Game';
+function resolveWorldMode(): 'valley' | 'review' {
+  const mode = new URL(window.location.href).searchParams.get('world');
+  return mode === 'review' ? 'review' : 'valley';
+}
 
 function renderFatalError(error: unknown): void {
   const message = error instanceof Error ? error.stack ?? error.message : String(error);
@@ -16,7 +19,7 @@ function renderFatalError(error: unknown): void {
   document.body.appendChild(overlay);
 }
 
-export function bootstrap(): void {
+export async function bootstrap(): Promise<void> {
   const root = document.querySelector<HTMLDivElement>('#app');
 
   if (!root) {
@@ -31,10 +34,20 @@ export function bootstrap(): void {
   });
 
   try {
-    const game = new Game(root);
+    const worldMode = resolveWorldMode();
+    const { Game } = await import('./core/Game');
+    const sceneRuntimeFactory =
+      worldMode === 'review'
+        ? (
+            await import('./render/review/createReviewGardenRuntime')
+          ).createReviewGardenRuntime
+        : (await import('./render/SceneFactory')).createValleySceneRuntime;
+    const game = new Game(root, {
+      worldMode,
+      sceneRuntimeFactory,
+    });
     game.start();
   } catch (error) {
     renderFatalError(error);
-    throw error;
   }
 }

@@ -22,6 +22,7 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 - Canonical imported asset catalog plus region decorator specs for promotion status, collider rules, animation profiles, and live/review boundaries
 - Boot-layer + region-decorator layering so Heart Grove mounts immediately and non-critical imported scenery is mounted by active region
 - Review Garden intake lane with curated Quaternius / RTS / Poly Pizza candidates for side-by-side evaluation before promotion
+- Review Garden runtime is lazy-loaded as its own chunk, so the default valley boot path no longer pulls review-only content
 - Four compact playable regions:
   - Sunken Garden
   - Cinder Meadow

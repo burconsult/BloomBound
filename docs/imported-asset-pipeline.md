@@ -10,6 +10,7 @@ The current policy is:
 - `GLB` is the preferred runtime format
 - raw `/models/*` references belong only in the catalog
 - live imported scenery is mounted through region decorators, not ad hoc scene placement
+- the `Review Garden` runtime is code-split and lazy-loaded, so review-only assets do not ride along on the default valley boot path
 - live-world atmosphere upgrades such as sea, shore, island framing, and broad water surfaces remain procedural
 - the review pond is the exception for water evaluation and now uses Three's official [Water](https://threejs.org/docs/pages/Water.html) addon with a generated normal map
 
