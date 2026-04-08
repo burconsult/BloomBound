@@ -189,7 +189,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     'character',
     'Quaternius',
     'CC0',
-    573,
+    337,
     'player-adventurer',
     { kind: 'none' },
     { kind: 'locomotion', idle: ['idle_neutral'], walk: ['walk'], run: ['run'] },
@@ -244,7 +244,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     ambientClipMatchers: ['interact', 'walk'],
     interactionClipMatchers: ['interact'],
   }),
-  entry('review-rowan-adventurer', 'approved', 'character', 'Quaternius', 'CC0', 573, 'rowan-guide', { kind: 'none' }, { kind: 'locomotion', ambient: ['walk', 'interact'], interact: ['interact', 'walk'] }, true, {
+  entry('review-rowan-adventurer', 'approved', 'character', 'Quaternius', 'CC0', 337, 'rowan-guide', { kind: 'none' }, { kind: 'locomotion', ambient: ['walk', 'interact'], interact: ['interact', 'walk'] }, true, {
     url: '/models/review-adventurer.glb',
     targetHeight: 1.84,
     materialRoles: QUATERNIUS_ANIMATED_HUMAN_ROLES,
@@ -271,7 +271,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     ambientClipMatchers: ['female_standing', 'female_walk', 'female_clapping'],
     interactionClipMatchers: ['female_clapping', 'female_walk'],
   }),
-  entry('review-sable-man-long-sleeves', 'approved', 'character', 'Quaternius', 'CC0', 102, 'sable-guide', { kind: 'none' }, { kind: 'locomotion', ambient: ['man_standing', 'man_walk', 'man_clapping'], interact: ['man_clapping', 'man_walk'] }, true, {
+  entry('review-sable-man-long-sleeves', 'approved', 'character', 'Quaternius', 'CC0', 101, 'sable-guide', { kind: 'none' }, { kind: 'locomotion', ambient: ['man_standing', 'man_walk', 'man_clapping'], interact: ['man_clapping', 'man_walk'] }, true, {
     url: '/models/review-man-long-sleeves.glb',
     targetHeight: 1.84,
     materialRoles: QUATERNIUS_CASUAL_HUMAN_ROLES,
@@ -301,7 +301,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     ambientClipMatchers: ['idle_2_headlow', 'idle_2', 'idle', 'eating'],
     interactionClipMatchers: ['walk', 'gallop'],
   }),
-  entry('review-animal-hummingbird', 'approved', 'animal', 'Poly by Google', 'CC-BY', 27, 'hummingbird', { kind: 'none' }, { kind: 'hover', interact: [] }, true, {
+  entry('review-animal-hummingbird', 'approved', 'animal', 'Poly by Google', 'CC-BY', 8, 'hummingbird', { kind: 'none' }, { kind: 'hover', interact: [] }, true, {
     url: '/models/review-hummingbird.glb',
     targetHeight: 0.28,
     yaw: 0.2,
@@ -326,7 +326,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     orbitDrift: 0.08,
     rootOffset: [0, 1.02, 0],
   }),
-  entry('review-animal-hummingbird-rose', 'approved', 'animal', 'Poly by Google', 'CC-BY', 27, 'hummingbird-rose', { kind: 'none' }, { kind: 'hover', interact: [] }, true, {
+  entry('review-animal-hummingbird-rose', 'approved', 'animal', 'Poly by Google', 'CC-BY', 8, 'hummingbird-rose', { kind: 'none' }, { kind: 'hover', interact: [] }, true, {
     url: '/models/review-hummingbird.glb',
     targetHeight: 0.28,
     yaw: 0.34,
@@ -351,7 +351,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     orbitDrift: 0.12,
     rootOffset: [0, 0.98, 0],
   }),
-  entry('review-animal-hummingbird-gold', 'approved', 'animal', 'Poly by Google', 'CC-BY', 27, 'hummingbird-gold', { kind: 'none' }, { kind: 'hover', interact: [] }, true, {
+  entry('review-animal-hummingbird-gold', 'approved', 'animal', 'Poly by Google', 'CC-BY', 8, 'hummingbird-gold', { kind: 'none' }, { kind: 'hover', interact: [] }, true, {
     url: '/models/review-hummingbird.glb',
     targetHeight: 0.28,
     yaw: -0.12,
@@ -376,7 +376,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     orbitDrift: 0.1,
     rootOffset: [0, 0.96, 0],
   }),
-  entry('review-animal-crow', 'approved', 'animal', 'Poly by Google', 'CC-BY', 40, 'crow', { kind: 'none' }, { kind: 'glide', interact: [] }, true, {
+  entry('review-animal-crow', 'approved', 'animal', 'Poly by Google', 'CC-BY', 13, 'crow', { kind: 'none' }, { kind: 'glide', interact: [] }, true, {
     url: '/models/review-crow.glb',
     targetHeight: 0.58,
     yaw: -0.22,
@@ -484,12 +484,12 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     interactionClipMatchers: ['walk', 'gallop'],
   }),
 
-  entry('review-scenery-house', 'live', 'structure', 'Quaternius', 'CC0', 106, 'heart-structure', { kind: 'circle', radius: 1.18 }, { kind: 'none' }, true, {
+  entry('review-scenery-house', 'live', 'structure', 'Quaternius', 'CC0', 41, 'heart-structure', { kind: 'circle', radius: 1.18 }, { kind: 'none' }, true, {
     url: '/models/review-house.glb',
     targetHeight: 2.86,
     yaw: 0.12,
   }),
-  entry('review-scenery-pine-trees', 'live', 'tree', 'Quaternius', 'CC0', 97, 'pine', { kind: 'circle', radius: 1.24 }, { kind: 'none' }, true, {
+  entry('review-scenery-pine-trees', 'live', 'tree', 'Quaternius', 'CC0', 41, 'pine', { kind: 'circle', radius: 1.24 }, { kind: 'none' }, true, {
     url: '/models/review-pine-trees-small.glb',
     targetHeight: 3.05,
     yaw: -0.08,
@@ -508,7 +508,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     }),
     allowGlow: false,
   }),
-  entry('review-scenery-wheelbarrow', 'approved', 'structure', 'Poly by Google', 'CC-BY', 89, 'wheelbarrow', { kind: 'circle', radius: 0.86 }, { kind: 'none' }, true, {
+  entry('review-scenery-wheelbarrow', 'approved', 'structure', 'Poly by Google', 'CC-BY', 10, 'wheelbarrow', { kind: 'circle', radius: 0.86 }, { kind: 'none' }, true, {
     url: '/models/review-wheelbarrow-google.glb',
     targetHeight: 0.88,
     yaw: 0.18,
@@ -528,7 +528,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     stripTextures: true,
     allowGlow: false,
   }),
-  entry('review-scenery-hut-rts', 'live', 'structure', 'Quaternius RTS', 'CC0', 36, 'hut', { kind: 'circle', radius: 0.98 }, { kind: 'none' }, true, {
+  entry('review-scenery-hut-rts', 'live', 'structure', 'Quaternius RTS', 'CC0', 14, 'hut', { kind: 'circle', radius: 0.98 }, { kind: 'none' }, true, {
     url: '/models/review-hut-rts.glb',
     targetHeight: 2.04,
     yaw: -0.12,
@@ -547,7 +547,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     }),
     allowGlow: false,
   }),
-  entry('review-scenery-farm-dirt-rts', 'review', 'path', 'Quaternius RTS', 'CC0', 18, 'farm-dirt', { kind: 'none' }, { kind: 'none' }, false, {
+  entry('review-scenery-farm-dirt-rts', 'review', 'path', 'Quaternius RTS', 'CC0', 17, 'farm-dirt', { kind: 'none' }, { kind: 'none' }, false, {
     url: '/models/review-farm-dirt-rts.glb',
     targetHeight: 0.32,
     yaw: 0.16,
@@ -566,7 +566,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     }),
     allowGlow: false,
   }),
-  entry('review-scenery-cobblestone-path', 'live', 'path', 'Kay Lousberg', 'CC0', 32, 'cobblestone-short', { kind: 'none' }, { kind: 'none' }, true, {
+  entry('review-scenery-cobblestone-path', 'live', 'path', 'Kay Lousberg', 'CC0', 22, 'cobblestone-short', { kind: 'none' }, { kind: 'none' }, true, {
     url: '/models/review-cobblestone-tile.glb',
     targetHeight: 0.12,
     yaw: 0.08,
@@ -585,7 +585,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     }),
     allowGlow: false,
   }),
-  entry('review-scenery-cobblestone-path-long', 'live', 'path', 'Kay Lousberg', 'CC0', 32, 'cobblestone-long', { kind: 'none' }, { kind: 'none' }, true, {
+  entry('review-scenery-cobblestone-path-long', 'live', 'path', 'Kay Lousberg', 'CC0', 22, 'cobblestone-long', { kind: 'none' }, { kind: 'none' }, true, {
     url: '/models/review-cobblestone-tile.glb',
     targetHeight: 0.12,
     yaw: 0.1,
@@ -605,7 +605,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     }),
     allowGlow: false,
   }),
-  entry('review-scenery-rocks-rts', 'live', 'rock', 'Quaternius RTS', 'CC0', 21, 'rocks-cluster', { kind: 'circle', radius: 0.86 }, { kind: 'none' }, true, {
+  entry('review-scenery-rocks-rts', 'live', 'rock', 'Quaternius RTS', 'CC0', 8, 'rocks-cluster', { kind: 'circle', radius: 0.86 }, { kind: 'none' }, true, {
     url: '/models/review-rocks-rts.glb',
     targetHeight: 1.14,
     yaw: -0.18,
@@ -624,7 +624,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     }),
     allowGlow: false,
   }),
-  entry('review-scenery-tree-cluster-rts', 'live', 'tree', 'Quaternius RTS', 'CC0', 92, 'tree-cluster', { kind: 'circle', radius: 1.08 }, { kind: 'none' }, true, {
+  entry('review-scenery-tree-cluster-rts', 'live', 'tree', 'Quaternius RTS', 'CC0', 36, 'tree-cluster', { kind: 'circle', radius: 1.08 }, { kind: 'none' }, true, {
     url: '/models/review-tree-cluster-rts.glb',
     targetHeight: 2.86,
     yaw: 0.08,
@@ -643,7 +643,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     }),
     allowGlow: false,
   }),
-  entry('review-scenery-rock-rts', 'live', 'rock', 'Quaternius RTS', 'CC0', 9, 'rock-single', { kind: 'circle', radius: 0.92 }, { kind: 'none' }, true, {
+  entry('review-scenery-rock-rts', 'live', 'rock', 'Quaternius RTS', 'CC0', 4, 'rock-single', { kind: 'circle', radius: 0.92 }, { kind: 'none' }, true, {
     url: '/models/review-rock-rts.glb',
     targetHeight: 1.24,
     yaw: 0.1,
@@ -662,7 +662,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     }),
     allowGlow: false,
   }),
-  entry('review-scenery-grass-rts', 'needs_edit', 'flora', 'Quaternius', 'CC0', 26, 'grass', { kind: 'none' }, { kind: 'none' }, false, {
+  entry('review-scenery-grass-rts', 'needs_edit', 'flora', 'Quaternius', 'CC0', 25, 'grass', { kind: 'none' }, { kind: 'none' }, false, {
     url: '/models/review-grass-rts.glb',
     targetHeight: 0.74,
     yaw: 0.12,
@@ -682,7 +682,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     stripTextures: true,
     allowGlow: false,
   }),
-  entry('review-scenery-flowers-creative', 'approved', 'flora', 'CreativeTrio', 'CC0', 53, 'flowers', { kind: 'none' }, { kind: 'none' }, true, {
+  entry('review-scenery-flowers-creative', 'approved', 'flora', 'CreativeTrio', 'CC0', 13, 'flowers', { kind: 'none' }, { kind: 'none' }, true, {
     url: '/models/review-flowers-creative.glb',
     targetHeight: 0.76,
     yaw: -0.08,
@@ -702,7 +702,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     stripTextures: true,
     allowGlow: false,
   }),
-  entry('review-scenery-fountain-isa', 'live', 'structure', 'Isa Lousberg', 'CC0', 86, 'fountain', { kind: 'circle', radius: 0.92 }, { kind: 'none' }, true, {
+  entry('review-scenery-fountain-isa', 'live', 'structure', 'Isa Lousberg', 'CC0', 21, 'fountain', { kind: 'circle', radius: 0.92 }, { kind: 'none' }, true, {
     url: '/models/review-fountain-isa.glb',
     targetHeight: 1.22,
     yaw: 0.06,
@@ -727,7 +727,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     stripTextures: true,
     allowGlow: false,
   }),
-  entry('review-scenery-autumn-tree', 'live', 'tree', 'Quaternius', 'CC0', 163, 'autumn-tree', { kind: 'circle', radius: 1.02 }, { kind: 'none' }, true, {
+  entry('review-scenery-autumn-tree', 'live', 'tree', 'Quaternius', 'CC0', 55, 'autumn-tree', { kind: 'circle', radius: 1.02 }, { kind: 'none' }, true, {
     url: '/models/review-autumn-tree.glb',
     targetHeight: 3.34,
     yaw: 0.1,
@@ -746,7 +746,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     }),
     allowGlow: false,
   }),
-  entry('review-scenery-oak-tree', 'approved', 'landmark', 'Esdras Paravizo', 'CC0', 131, 'oak-landmark', { kind: 'circle', radius: 1.24 }, { kind: 'none' }, true, {
+  entry('review-scenery-oak-tree', 'approved', 'landmark', 'Esdras Paravizo', 'CC0', 42, 'oak-landmark', { kind: 'circle', radius: 1.24 }, { kind: 'none' }, true, {
     url: '/models/review-oak-tree.glb',
     targetHeight: 4.26,
     yaw: -0.18,
@@ -765,7 +765,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     }),
     allowGlow: false,
   }),
-  entry('review-scenery-mushroom-quaternius', 'approved', 'flora', 'Quaternius', 'CC0', 10, 'mushroom', { kind: 'none' }, { kind: 'none' }, true, {
+  entry('review-scenery-mushroom-quaternius', 'approved', 'flora', 'Quaternius', 'CC0', 6, 'mushroom', { kind: 'none' }, { kind: 'none' }, true, {
     url: '/models/review-mushroom-quaternius.glb',
     targetHeight: 0.62,
     yaw: 0.08,
@@ -804,7 +804,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     stripTextures: true,
     allowGlow: false,
   }),
-  entry('review-scenery-mountain-rts', 'live', 'landmark', 'Quaternius RTS', 'CC0', 17, 'mountain', { kind: 'circle', radius: 1.18 }, { kind: 'none' }, true, {
+  entry('review-scenery-mountain-rts', 'live', 'landmark', 'Quaternius RTS', 'CC0', 9, 'mountain', { kind: 'circle', radius: 1.18 }, { kind: 'none' }, true, {
     url: '/models/review-mountain-rts.glb',
     targetHeight: 2.22,
     yaw: -0.14,
@@ -823,7 +823,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     }),
     allowGlow: false,
   }),
-  entry('review-scenery-watch-tower-rts', 'approved', 'structure', 'Quaternius RTS', 'CC0', 39, 'watch-tower', { kind: 'circle', radius: 1.02 }, { kind: 'none' }, true, {
+  entry('review-scenery-watch-tower-rts', 'approved', 'structure', 'Quaternius RTS', 'CC0', 13, 'watch-tower', { kind: 'circle', radius: 1.02 }, { kind: 'none' }, true, {
     url: '/models/review-watch-tower-rts.glb',
     targetHeight: 2.8,
     yaw: -0.08,
@@ -842,7 +842,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     }),
     allowGlow: false,
   }),
-  entry('review-scenery-small-farm-rts', 'approved', 'structure', 'Quaternius RTS', 'CC0', 128, 'small-farm', { kind: 'circle', radius: 1.16 }, { kind: 'none' }, true, {
+  entry('review-scenery-small-farm-rts', 'approved', 'structure', 'Quaternius RTS', 'CC0', 39, 'small-farm', { kind: 'circle', radius: 1.16 }, { kind: 'none' }, true, {
     url: '/models/review-small-farm-rts.glb',
     targetHeight: 2.18,
     yaw: -0.12,
@@ -861,7 +861,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     }),
     allowGlow: false,
   }),
-  entry('review-scenery-market-stalls-rts', 'review', 'structure', 'Quaternius RTS', 'CC0', 124, 'market-stalls', { kind: 'box', halfX: 1.46, halfZ: 0.9 }, { kind: 'none' }, false, {
+  entry('review-scenery-market-stalls-rts', 'review', 'structure', 'Quaternius RTS', 'CC0', 139, 'market-stalls', { kind: 'box', halfX: 1.46, halfZ: 0.9 }, { kind: 'none' }, false, {
     url: '/models/review-market-stalls-rts.glb',
     targetHeight: 2.08,
     yaw: -0.18,
@@ -880,7 +880,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     }),
     allowGlow: false,
   }),
-  entry('review-scenery-gold-rocks-rts', 'live', 'rock', 'Quaternius RTS', 'CC0', 24, 'gold-rocks', { kind: 'circle', radius: 0.9 }, { kind: 'none' }, true, {
+  entry('review-scenery-gold-rocks-rts', 'live', 'rock', 'Quaternius RTS', 'CC0', 18, 'gold-rocks', { kind: 'circle', radius: 0.9 }, { kind: 'none' }, true, {
     url: '/models/review-gold-rocks-rts.glb',
     targetHeight: 1.04,
     yaw: 0.14,
@@ -899,7 +899,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     }),
     allowGlow: false,
   }),
-  entry('review-scenery-windmill-rts', 'needs_edit', 'landmark', 'Quaternius RTS', 'CC0', 269, 'windmill-static', { kind: 'circle', radius: 1.92 }, { kind: 'none' }, false, {
+  entry('review-scenery-windmill-rts', 'needs_edit', 'landmark', 'Quaternius RTS', 'CC0', 123, 'windmill-static', { kind: 'circle', radius: 1.92 }, { kind: 'none' }, false, {
     url: '/models/review-windmill-rts.glb',
     targetHeight: 4.26,
     yaw: -0.12,
@@ -918,7 +918,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     }),
     allowGlow: false,
   }),
-  entry('review-scenery-storage-shed-rts', 'live', 'structure', 'Quaternius RTS', 'CC0', 80, 'storage-shed', { kind: 'circle', radius: 1.08 }, { kind: 'none' }, true, {
+  entry('review-scenery-storage-shed-rts', 'live', 'structure', 'Quaternius RTS', 'CC0', 79, 'storage-shed', { kind: 'circle', radius: 1.08 }, { kind: 'none' }, true, {
     url: '/models/review-storage-shed-rts.glb',
     targetHeight: 2.34,
     yaw: -0.12,
@@ -985,7 +985,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     stripTextures: true,
     allowGlow: false,
   }),
-  entry('review-scenery-sawmill-user', 'review', 'structure', 'Quaternius', 'CC0', 188, 'sawmill', { kind: 'circle', radius: 1.08 }, { kind: 'none' }, false, {
+  entry('review-scenery-sawmill-user', 'review', 'structure', 'Quaternius', 'CC0', 41, 'sawmill', { kind: 'circle', radius: 1.08 }, { kind: 'none' }, false, {
     url: '/models/review-sawmill-quaternius.glb',
     targetHeight: 1.48,
     yaw: -0.08,
@@ -994,13 +994,13 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     stripTextures: true,
     allowGlow: false,
   }),
-  entry('review-scenery-tree-google-user', 'review', 'tree', 'Poly by Google', 'CC-BY', 64, 'google-tree', { kind: 'circle', radius: 1.14 }, { kind: 'none' }, false, {
+  entry('review-scenery-tree-google-user', 'review', 'tree', 'Poly by Google', 'CC-BY', 5, 'google-tree', { kind: 'circle', radius: 1.14 }, { kind: 'none' }, false, {
     url: '/models/review-tree-google.glb',
     targetHeight: 3.28,
     yaw: 0.18,
     allowGlow: false,
   }),
-  entry('review-scenery-wood-log-user', 'approved', 'structure', 'Quaternius', 'CC0', 42, 'wood-log', { kind: 'circle', radius: 0.88 }, { kind: 'none' }, true, {
+  entry('review-scenery-wood-log-user', 'approved', 'structure', 'Quaternius', 'CC0', 7, 'wood-log', { kind: 'circle', radius: 0.88 }, { kind: 'none' }, true, {
     url: '/models/review-wood-log-quaternius.glb',
     targetHeight: 0.86,
     yaw: -0.22,
@@ -1008,7 +1008,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     theme: USER_BATCH_TIMBER_THEME,
     allowGlow: false,
   }),
-  entry('review-scenery-wooden-wall-user', 'approved', 'structure', 'Quaternius', 'CC0', 52, 'wooden-wall', { kind: 'circle', radius: 0.96 }, { kind: 'none' }, true, {
+  entry('review-scenery-wooden-wall-user', 'approved', 'structure', 'Quaternius', 'CC0', 8, 'wooden-wall', { kind: 'circle', radius: 0.96 }, { kind: 'none' }, true, {
     url: '/models/review-wooden-wall-quaternius.glb',
     targetHeight: 1.44,
     yaw: 0.08,
@@ -1017,7 +1017,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     theme: USER_BATCH_TIMBER_THEME,
     allowGlow: false,
   }),
-  entry('review-scenery-wood-chest-user', 'review', 'structure', 'Quaternius', 'CC0', 56, 'wood-chest', { kind: 'circle', radius: 0.76 }, { kind: 'none' }, false, {
+  entry('review-scenery-wood-chest-user', 'review', 'structure', 'Quaternius', 'CC0', 131, 'wood-chest', { kind: 'circle', radius: 0.76 }, { kind: 'none' }, false, {
     url: '/models/review-wood-chest-quaternius.glb',
     targetHeight: 1.08,
     yaw: -0.06,
@@ -1025,7 +1025,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     theme: USER_BATCH_TREASURE_THEME,
     allowGlow: false,
   }),
-  entry('review-scenery-chest-open-user', 'review', 'structure', 'Quaternius', 'CC0', 58, 'wood-chest-open', { kind: 'circle', radius: 0.82 }, { kind: 'none' }, false, {
+  entry('review-scenery-chest-open-user', 'review', 'structure', 'Quaternius', 'CC0', 131, 'wood-chest-open', { kind: 'circle', radius: 0.82 }, { kind: 'none' }, false, {
     url: '/models/review-chest-open-quaternius.glb',
     targetHeight: 1.18,
     yaw: 0.12,
@@ -1033,7 +1033,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     theme: USER_BATCH_TREASURE_THEME,
     allowGlow: false,
   }),
-  entry('review-scenery-flower-zoe-user', 'review', 'flora', 'Zoe XR', 'CC-BY', 74, 'flower-zoe', { kind: 'none' }, { kind: 'none' }, false, {
+  entry('review-scenery-flower-zoe-user', 'review', 'flora', 'Zoe XR', 'CC-BY', 43, 'flower-zoe', { kind: 'none' }, { kind: 'none' }, false, {
     url: '/models/review-flower-zoe.glb',
     targetHeight: 1.54,
     yaw: -0.16,
@@ -1041,7 +1041,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     theme: USER_BATCH_FLOWER_THEME,
     allowGlow: false,
   }),
-  entry('review-scenery-water-can-user', 'review', 'structure', 'Zoe XR', 'CC-BY', 40, 'water-can', { kind: 'circle', radius: 0.72 }, { kind: 'none' }, false, {
+  entry('review-scenery-water-can-user', 'review', 'structure', 'Zoe XR', 'CC-BY', 48, 'water-can', { kind: 'circle', radius: 0.72 }, { kind: 'none' }, false, {
     url: '/models/review-water-can-zoe.glb',
     targetHeight: 0.72,
     yaw: 0.2,
@@ -1060,7 +1060,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     }),
     allowGlow: false,
   }),
-  entry('review-scenery-mountains-user', 'approved', 'landmark', 'Quaternius', 'CC0', 220, 'mountains-large', { kind: 'circle', radius: 1.58 }, { kind: 'none' }, true, {
+  entry('review-scenery-mountains-user', 'approved', 'landmark', 'Quaternius', 'CC0', 58, 'mountains-large', { kind: 'circle', radius: 1.58 }, { kind: 'none' }, true, {
     url: '/models/review-mountains-quaternius.glb',
     targetHeight: 2.74,
     yaw: 0.08,
@@ -1068,7 +1068,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     theme: USER_BATCH_STONE_THEME,
     allowGlow: false,
   }),
-  entry('review-scenery-mountain-group-user', 'approved', 'landmark', 'Quaternius', 'CC0', 160, 'mountains-group', { kind: 'circle', radius: 1.28 }, { kind: 'none' }, true, {
+  entry('review-scenery-mountain-group-user', 'approved', 'landmark', 'Quaternius', 'CC0', 25, 'mountains-group', { kind: 'circle', radius: 1.28 }, { kind: 'none' }, true, {
     url: '/models/review-mountain-group-quaternius.glb',
     targetHeight: 2.46,
     yaw: -0.14,
@@ -1076,7 +1076,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     theme: USER_BATCH_STONE_THEME,
     allowGlow: false,
   }),
-  entry('review-scenery-rock-user', 'approved', 'rock', 'Quaternius', 'CC0', 22, 'rock-user', { kind: 'circle', radius: 0.62 }, { kind: 'none' }, true, {
+  entry('review-scenery-rock-user', 'approved', 'rock', 'Quaternius', 'CC0', 11, 'rock-user', { kind: 'circle', radius: 0.62 }, { kind: 'none' }, true, {
     url: '/models/review-rock-user.glb',
     targetHeight: 0.82,
     yaw: 0.12,
@@ -1084,7 +1084,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     theme: USER_BATCH_STONE_THEME,
     allowGlow: false,
   }),
-  entry('review-scenery-bonfire-user', 'approved', 'landmark', 'Quaternius', 'CC0', 48, 'bonfire', { kind: 'circle', radius: 0.72 }, { kind: 'none' }, true, {
+  entry('review-scenery-bonfire-user', 'approved', 'landmark', 'Quaternius', 'CC0', 16, 'bonfire', { kind: 'circle', radius: 0.72 }, { kind: 'none' }, true, {
     url: '/models/review-bonfire-quaternius.glb',
     targetHeight: 0.56,
     yaw: -0.08,
@@ -1109,7 +1109,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     stripTextures: true,
     allowGlow: false,
   }),
-  entry('review-scenery-path-straight-user', 'approved', 'path', 'Quaternius', 'CC0', 36, 'path-straight', { kind: 'none' }, { kind: 'none' }, true, {
+  entry('review-scenery-path-straight-user', 'approved', 'path', 'Quaternius', 'CC0', 11, 'path-straight', { kind: 'none' }, { kind: 'none' }, true, {
     url: '/models/review-path-straight-quaternius.glb',
     targetHeight: 0.12,
     yaw: 0.02,
@@ -1126,7 +1126,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     theme: USER_BATCH_WATER_THEME,
     allowGlow: false,
   }),
-  entry('review-scenery-small-bridge-user', 'approved', 'structure', 'Quaternius', 'CC0', 72, 'small-bridge', { kind: 'circle', radius: 1.04 }, { kind: 'none' }, true, {
+  entry('review-scenery-small-bridge-user', 'approved', 'structure', 'Quaternius', 'CC0', 28, 'small-bridge', { kind: 'circle', radius: 1.04 }, { kind: 'none' }, true, {
     url: '/models/review-small-bridge-quaternius.glb',
     targetHeight: 1.28,
     yaw: 0.08,
@@ -1142,7 +1142,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     theme: USER_BATCH_PORTAL_ARCH_THEME,
     allowGlow: false,
   }),
-  entry('review-scenery-birch-tree-user', 'approved', 'tree', 'Quaternius', 'CC0', 118, 'birch-tree', { kind: 'circle', radius: 1.08 }, { kind: 'none' }, true, {
+  entry('review-scenery-birch-tree-user', 'approved', 'tree', 'Quaternius', 'CC0', 35, 'birch-tree', { kind: 'circle', radius: 1.08 }, { kind: 'none' }, true, {
     url: '/models/review-birch-tree-quaternius.glb',
     targetHeight: 3.08,
     yaw: 0.1,
@@ -1150,7 +1150,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     theme: USER_BATCH_WOODLAND_THEME,
     allowGlow: false,
   }),
-  entry('review-scenery-flag-user', 'approved', 'structure', 'Quaternius', 'CC0', 24, 'flag', { kind: 'circle', radius: 0.42 }, { kind: 'none' }, true, {
+  entry('review-scenery-flag-user', 'approved', 'structure', 'Quaternius', 'CC0', 7, 'flag', { kind: 'circle', radius: 0.42 }, { kind: 'none' }, true, {
     url: '/models/review-flag-quaternius.glb',
     targetHeight: 1.92,
     yaw: -0.08,
@@ -1158,7 +1158,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     theme: USER_BATCH_FLAG_THEME,
     allowGlow: false,
   }),
-  entry('review-scenery-heart-icon-user', 'review', 'landmark', 'Quaternius', 'CC0', 20, 'heart-icon', { kind: 'none' }, { kind: 'hover' }, false, {
+  entry('review-scenery-heart-icon-user', 'review', 'landmark', 'Quaternius', 'CC0', 14, 'heart-icon', { kind: 'none' }, { kind: 'hover' }, false, {
     url: '/models/review-heart-icon-quaternius.glb',
     targetHeight: 0.84,
     yaw: 0,
@@ -1177,7 +1177,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     theme: USER_BATCH_SHIP_THEME,
     allowGlow: false,
   }),
-  entry('review-scenery-fence-user', 'approved', 'structure', 'Quaternius', 'CC0', 38, 'fence', { kind: 'box', halfX: 1.18, halfZ: 0.16 }, { kind: 'none' }, true, {
+  entry('review-scenery-fence-user', 'approved', 'structure', 'Quaternius', 'CC0', 4, 'fence', { kind: 'box', halfX: 1.18, halfZ: 0.16 }, { kind: 'none' }, true, {
     url: '/models/review-fence-quaternius.glb',
     targetHeight: 0.94,
     yaw: -0.02,

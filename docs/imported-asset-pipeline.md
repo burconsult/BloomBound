@@ -242,6 +242,7 @@ Optimization commands:
 ```bash
 npm run optimize:imports
 npm run optimize:imports:core
+npm run sync:import-sizes
 ```
 
 Current behavior of [optimize-imported-models.mjs](/Users/john/Developer/Bloombound/scripts/optimize-imported-models.mjs):
@@ -256,6 +257,7 @@ Current behavior of [optimize-imported-models.mjs](/Users/john/Developer/Bloombo
 After an optimization pass:
 
 ```bash
+npm run sync:import-sizes
 npm run audit:models
 npm run audit:imports
 npm run build

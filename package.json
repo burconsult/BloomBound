@@ -8,6 +8,7 @@
     "build": "tsc && vite build",
     "optimize:imports": "node scripts/optimize-imported-models.mjs",
     "optimize:imports:core": "node scripts/optimize-imported-models.mjs player-adventurer review-ferrin-farmer review-ember-adventurer-f review-lumen-hooded-adventurer review-tavi-worker review-juniper-animated-woman review-rowan-adventurer review-mira-woman-dress review-sable-man-long-sleeves review-animal-fox review-scenery-dead-trees-user",
+    "sync:import-sizes": "node scripts/sync-imported-catalog-sizes.mjs",
     "audit:imports": "node scripts/check-imported-governance.mjs",
     "audit:models": "node scripts/generate-imported-asset-audit.mjs",
     "audit:full": "npm run audit:imports && npm run audit:models && npm run build",

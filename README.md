@@ -160,6 +160,7 @@ Imported `.glb` optimization is now a first-class repo workflow:
 
 - `npm run optimize:imports`
 - `npm run optimize:imports:core`
+- `npm run sync:import-sizes`
 
 Batch notes live in [docs/imported-optimization-log.md](/Users/john/Developer/Bloombound/docs/imported-optimization-log.md), and the full process is documented in [docs/imported-asset-pipeline.md](/Users/john/Developer/Bloombound/docs/imported-asset-pipeline.md).
 

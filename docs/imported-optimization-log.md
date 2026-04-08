@@ -79,3 +79,30 @@ Next likely wins:
 
 - optional review-only chests and remaining textured accent props
 - code-splitting the Review Garden from the main runtime bundle
+
+## 2026-04-08: Full catalog meshopt sweep
+
+Additional workflow change:
+
+- Added `npm run sync:import-sizes` to rewrite catalog `compressedSizeKb` targets from the actual shipped `.glb` files.
+
+Notable gains from the full sweep after the first two targeted batches:
+
+| File | Before KB | After KB |
+| --- | ---: | ---: |
+| `review-house.glb` | 105.7 | 41.0 |
+| `review-pine-trees-small.glb` | 97.3 | 40.7 |
+| `review-autumn-tree.glb` | 159.3 | 54.5 |
+| `review-oak-tree.glb` | 127.9 | 42.5 |
+| `review-small-farm-rts.glb` | 124.6 | 39.5 |
+| `review-wheelbarrow-google.glb` | 87.1 | 10.3 |
+| `review-fountain-isa.glb` | 83.9 | 20.5 |
+| `review-tree-cluster-rts.glb` | 90.2 | 36.3 |
+| `review-small-bridge-quaternius.glb` | 71.1 | 27.6 |
+| `review-flowers-creative.glb` | 52.1 | 13.1 |
+| `review-hummingbird.glb` | 25.9 | 8.0 |
+| `review-crow.glb` | 38.8 | 12.6 |
+
+Bundle note:
+
+- Asset payload improved substantially again, but the main Vite JS chunk stayed around `319 KB` gzip. The next meaningful size win is architectural: split the Review Garden runtime out of the main bundle.
