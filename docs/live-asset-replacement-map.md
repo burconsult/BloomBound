@@ -8,14 +8,14 @@ Current live state after the latest sweep:
 
 - main routes already use governed imported cobblestone overlays
 - Heart Grove, Sunken Garden, Cinder Meadow, Mosslight Hollow, and Cloudmill Ridge all use approved imported rock/tree/structure sets through the region decorator layer
-- Heart Grove now also uses imported inner footpaths, flower beds, and small rock accents around the festival pocket instead of relying only on procedural breakup
+- Heart Grove now also uses imported inner footpaths, longer cobblestone spines, a second cottage pocket, more flower beds, and more tree framing around the festival pocket instead of relying only on procedural breakup
 - Sunken Garden now uses a procedural water moat plus an imported bridge, imported Iris gate arch, and imported flower clusters for the lotus task
-- Sunken Garden also uses imported inner path segments, flower beds, and bank-rock accents around the central island and farm pocket
+- Sunken Garden also uses imported inner path segments, longer cobblestone connectors, a storage shed, fence edges, extra flowers, and bank-rock accents around the central island and farm pocket
 - Cloudmill Ridge now uses imported hummingbird/crow figures for the bird-guiding payoff
-- Cloudmill Ridge now also uses imported path pieces, flower clusters, and timber accents around the hut, lookout, and working pocket
+- Cloudmill Ridge now also uses imported path pieces, longer cobblestone connectors, a secondary lookout, flower clusters, and timber accents around the hut, lookout, and working pocket
 - Cinder Meadow now uses dead-tree to live-tree healing swaps instead of only static live trees
-- Cinder Meadow now also uses imported camp timber and wall pieces around the cage and burrow approach
-- Mosslight Hollow now uses imported mushroom pockets, flower accents, short path segments, and log dressing around the shrine loop
+- Cinder Meadow now also uses extra healing tree pairs, imported camp timber, fence lines, wall pieces, longer cobblestone sections, and warm flower accents around the cage and burrow approach
+- Mosslight Hollow now uses imported mushroom pockets, flower accents, longer path segments, extra trees, and log dressing around the shrine loop
 
 Current governance rule:
 
@@ -51,6 +51,7 @@ Current governance rule:
   - Keep the spline/path logic procedural.
   - Layer the imported cobblestone tiles on top of key route stretches only.
   - Use the smaller `path-straight` kit inside regions for readable footpaths between live landmarks.
+  - Use the longer cobblestone variant on the most visible procession lines and repeated straight connectors.
 
 ### Rocks
 
@@ -155,6 +156,7 @@ Current governance rule:
   - Add these only where the level actually benefits from a readable lived-in structure.
   - `Wooden Fortress` should be treated as a wall/gate piece, not a normal building.
   - The Iris Gate replacement path is now the imported `Arch` family, not another bespoke procedural shrine shell.
+  - Heart Grove, Sunken Garden, and Cloudmill Ridge are now the reference regions for incremental structure-pocket replacement instead of one-off landmark swaps.
 
 ### Animals
 
@@ -224,6 +226,7 @@ Current governance rule:
 - Promotion rule:
   - Use timber pieces to dress camps, burrows, rope-route stations, and shrine edges.
   - Do not use them as the main route blocker system unless the collider fit is intentional.
+  - Cinder Meadow is now the reference region for healing-aware timber and fence dressing.
 
 ### Healing Swaps
 
