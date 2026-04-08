@@ -29,7 +29,7 @@ import {
   getImportedAssetModelSpec,
   type ImportedAssetRenderSpec,
 } from '../../assets/ImportedAssetCatalog';
-import { pushBoxCollider, pushCircleCollider } from './regionPrimitives';
+import { createTerrainRise, pushBoxCollider, pushCircleCollider } from './regionPrimitives';
 import type {
   BiomeKit,
   DecoratorPlacement,
@@ -411,6 +411,15 @@ function mountBoundaryMountains(
     { sourceId: 'review-scenery-mountain-group-user', position: [48, 0.02, -57], rotation: 0.14, collider: { kind: 'circle', radius: 3.4 }, modelOverride: { targetHeight: 5.8 } },
     { sourceId: 'review-scenery-mountain-group-user', position: [-56, 0.02, 46], rotation: 0.12, collider: { kind: 'circle', radius: 3.2 }, modelOverride: { targetHeight: 5.4 } },
     { sourceId: 'review-scenery-mountain-group-user', position: [55, 0.02, 46], rotation: -0.08, collider: { kind: 'circle', radius: 3.2 }, modelOverride: { targetHeight: 5.6 } },
+    { sourceId: 'review-scenery-mountains-user', position: [-62, 0.02, -5], rotation: -0.06, collider: { kind: 'circle', radius: 3.8 }, modelOverride: { targetHeight: 6.6 } },
+    { sourceId: 'review-scenery-mountains-user', position: [-60, 0.02, 22], rotation: 0.14, collider: { kind: 'circle', radius: 3.8 }, modelOverride: { targetHeight: 6.4 } },
+    { sourceId: 'review-scenery-mountain-group-user', position: [-34, 0.02, 58], rotation: 0.12, collider: { kind: 'circle', radius: 3.1 }, modelOverride: { targetHeight: 5.5 } },
+    { sourceId: 'review-scenery-mountain-group-user', position: [0, 0.02, 61], rotation: -0.02, collider: { kind: 'circle', radius: 3.3 }, modelOverride: { targetHeight: 5.9 } },
+    { sourceId: 'review-scenery-mountain-group-user', position: [34, 0.02, 58], rotation: -0.14, collider: { kind: 'circle', radius: 3.1 }, modelOverride: { targetHeight: 5.6 } },
+    { sourceId: 'review-scenery-mountains-user', position: [60, 0.02, 33], rotation: -0.08, collider: { kind: 'circle', radius: 3.9 }, modelOverride: { targetHeight: 6.5 } },
+    { sourceId: 'review-scenery-mountains-user', position: [63, 0.02, -8], rotation: 0.12, collider: { kind: 'circle', radius: 3.8 }, modelOverride: { targetHeight: 6.7 } },
+    { sourceId: 'review-scenery-mountains-user', position: [34, 0.02, -61], rotation: 0.18, collider: { kind: 'circle', radius: 3.7 }, modelOverride: { targetHeight: 6.2 } },
+    { sourceId: 'review-scenery-mountains-user', position: [-22, 0.02, -63], rotation: -0.12, collider: { kind: 'circle', radius: 3.7 }, modelOverride: { targetHeight: 6.1 } },
   ];
 
   mountPlacements(scene, colliders, importedDisplays, [], placements);
@@ -436,6 +445,16 @@ function mountBoundaryForests(
     { sourceId: 'review-scenery-pine-trees', position: [45, 0.02, 45], rotation: -0.16, modelOverride: { targetHeight: 4.2, theme: CLOUD_TREE_THEME } },
     { sourceId: 'review-scenery-birch-tree-user', position: [-6, 0.02, -49], rotation: 0.1, collider: { kind: 'circle', radius: 0.96 }, modelOverride: { targetHeight: 3.2 } },
     { sourceId: 'review-scenery-birch-tree-user', position: [26, 0.02, 49], rotation: -0.16, collider: { kind: 'circle', radius: 0.96 }, modelOverride: { targetHeight: 3.24 } },
+    { sourceId: 'review-scenery-tree-cluster-rts', position: [-52, 0.02, -7], rotation: 0.12, collider: { kind: 'circle', radius: 1.1 }, modelOverride: { targetHeight: 3.9, theme: HEART_TREE_THEME } },
+    { sourceId: 'review-scenery-pine-trees', position: [-52, 0.02, 18], rotation: -0.18, collider: { kind: 'circle', radius: 1.1 }, modelOverride: { targetHeight: 4.1, theme: CLOUD_TREE_THEME } },
+    { sourceId: 'review-scenery-tree-cluster-rts', position: [-38, 0.02, 50], rotation: 0.16, collider: { kind: 'circle', radius: 1.08 }, modelOverride: { targetHeight: 4.0, theme: MOSS_TREE_THEME } },
+    { sourceId: 'review-scenery-pine-trees', position: [-9, 0.02, 52], rotation: 0.12, collider: { kind: 'circle', radius: 1.08 }, modelOverride: { targetHeight: 4.2, theme: CLOUD_TREE_THEME } },
+    { sourceId: 'review-scenery-tree-cluster-rts', position: [19, 0.02, 52], rotation: -0.08, collider: { kind: 'circle', radius: 1.08 }, modelOverride: { targetHeight: 4.0, theme: SUNKEN_TREE_THEME } },
+    { sourceId: 'review-scenery-pine-trees', position: [51, 0.02, 34], rotation: -0.12, collider: { kind: 'circle', radius: 1.1 }, modelOverride: { targetHeight: 4.2, theme: CLOUD_TREE_THEME } },
+    { sourceId: 'review-scenery-tree-cluster-rts', position: [53, 0.02, -4], rotation: 0.14, collider: { kind: 'circle', radius: 1.1 }, modelOverride: { targetHeight: 3.9, theme: HEART_TREE_THEME } },
+    { sourceId: 'review-scenery-pine-trees', position: [47, 0.02, -31], rotation: 0.08, collider: { kind: 'circle', radius: 1.08 }, modelOverride: { targetHeight: 4.1, theme: CLOUD_TREE_THEME } },
+    { sourceId: 'review-scenery-tree-cluster-rts', position: [10, 0.02, -53], rotation: -0.16, collider: { kind: 'circle', radius: 1.1 }, modelOverride: { targetHeight: 4.0, theme: SUNKEN_TREE_THEME } },
+    { sourceId: 'review-scenery-autumn-tree', position: [-30, 0.02, -52], rotation: 0.18, modelOverride: { targetHeight: 4.0, theme: CINDER_TREE_THEME } },
   ];
 
   mountPlacements(scene, colliders, importedDisplays, [], placements);
@@ -1884,6 +1903,18 @@ function mountSouthCoastline(
   wetSand.receiveShadow = true;
   coastline.add(wetSand);
 
+  const cliffShelves: Mesh[] = [];
+  for (const shelf of [
+    { position: [-24, -0.14, 7.6], scale: [10.2, 1.8, 4.2] as [number, number, number], color: '#6f6a5f' },
+    { position: [25.5, -0.12, 7.2], scale: [9.4, 1.6, 4.0] as [number, number, number], color: '#746f63' },
+  ]) {
+    const rise = createTerrainRise(shelf.scale, shelf.color);
+    rise.position.set(shelf.position[0], shelf.position[1], shelf.position[2]);
+    rise.userData.baseY = shelf.position[1];
+    coastline.add(rise);
+    cliffShelves.push(rise);
+  }
+
   const sea = new Mesh(
     new PlaneGeometry(92, 34),
     new MeshStandardMaterial({
@@ -1908,6 +1939,8 @@ function mountSouthCoastline(
     [1.4, -6.2, 10.4],
     [12.2, -6.6, 10.8],
     [22.6, -6.3, 9.6],
+    [-24.4, -5.3, 7.8],
+    [25.9, -5.4, 8.1],
   ] as const) {
     const foam = new Mesh(
       new PlaneGeometry(width, 0.9),
@@ -1925,6 +1958,31 @@ function mountSouthCoastline(
     foam.position.set(x, 0.028, z);
     coastline.add(foam);
     foamStrips.push(foam);
+  }
+
+  const backwashStrips: Mesh[] = [];
+  for (const [x, z, width] of [
+    [-16.5, -8.7, 10.2],
+    [-3.4, -8.9, 12.8],
+    [10.1, -8.6, 12.2],
+    [22.1, -8.8, 9.4],
+  ] as const) {
+    const wash = new Mesh(
+      new PlaneGeometry(width, 0.72),
+      new MeshStandardMaterial({
+        color: '#dbeef5',
+        emissive: new Color('#cde7f3'),
+        emissiveIntensity: 0.08,
+        roughness: 0.64,
+        transparent: true,
+        opacity: 0.32,
+        side: DoubleSide,
+      }),
+    );
+    wash.rotation.x = -Math.PI / 2;
+    wash.position.set(x, 0.02, z);
+    coastline.add(wash);
+    backwashStrips.push(wash);
   }
 
   scene.add(coastline);
@@ -1966,6 +2024,36 @@ function mountSouthCoastline(
       rotation: -0.16,
       modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 3.18 },
     },
+    {
+      sourceId: 'review-scenery-pine-trees',
+      position: [-28.8, 0.02, -55.0],
+      rotation: 0.18,
+      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 4.0 },
+    },
+    {
+      sourceId: 'review-scenery-pine-trees',
+      position: [31.8, 0.02, -54.8],
+      rotation: -0.22,
+      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 4.1 },
+    },
+    {
+      sourceId: 'review-scenery-tree-cluster-rts',
+      position: [-2.4, 0.02, -54.9],
+      rotation: 0.06,
+      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 3.7 },
+    },
+    {
+      sourceId: 'review-scenery-rocks-rts',
+      position: [-27.8, 0.02, -57.0],
+      rotation: 0.16,
+      modelOverride: { theme: CLOUD_ROCK_THEME, targetHeight: 1.58 },
+    },
+    {
+      sourceId: 'review-scenery-rocks-rts',
+      position: [27.7, 0.02, -57.2],
+      rotation: -0.14,
+      modelOverride: { theme: CLOUD_ROCK_THEME, targetHeight: 1.52 },
+    },
   ]);
 
   ambientUpdaters.push((_delta, elapsed) => {
@@ -1978,6 +2066,16 @@ function mountSouthCoastline(
       const material = foam.material as MeshStandardMaterial;
       foam.position.z = -6.35 + Math.sin(elapsed * 1.05 + index * 0.7) * 0.18;
       material.opacity = 0.54 + Math.sin(elapsed * 1.4 + index * 0.5) * 0.08;
+    });
+    backwashStrips.forEach((wash, index) => {
+      const material = wash.material as MeshStandardMaterial;
+      wash.position.z += Math.sin(elapsed * (0.62 + index * 0.04) + index) * 0.002;
+      material.opacity = 0.26 + Math.sin(elapsed * 1.16 + index * 0.4) * 0.05;
+    });
+    cliffShelves.forEach((shelf, index) => {
+      shelf.position.y =
+        ((shelf.userData.baseY as number | undefined) ?? shelf.position.y) +
+        Math.sin(elapsed * 0.22 + index * 0.9) * 0.02;
     });
   });
 }

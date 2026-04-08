@@ -14,6 +14,7 @@ import {
   PlaneGeometry,
   PerspectiveCamera,
   RepeatWrapping,
+  RingGeometry,
   Scene,
   SphereGeometry,
   TorusGeometry,
@@ -3085,94 +3086,222 @@ function createIslandEdgeBackdrop(
     (delta: number, elapsed: number, camera: PerspectiveCamera) => void
   >,
 ): { tick(elapsed: number): void } {
-  const waterMaterial = new MeshStandardMaterial({
-    color: '#6eb7d6',
-    emissive: new Color('#8fd7ee'),
+  const seabedMaterial = new MeshStandardMaterial({
+    color: '#34515f',
+    emissive: new Color('#243745'),
     emissiveIntensity: 0.08,
-    roughness: 0.18,
-    metalness: 0.08,
-    transparent: true,
-    opacity: 0.92,
+    roughness: 1,
+    metalness: 0.01,
+    side: DoubleSide,
   });
-  const shallowsMaterial = new MeshStandardMaterial({
-    color: '#9fd4b7',
-    emissive: new Color('#a9ead7'),
-    emissiveIntensity: 0.04,
-    roughness: 0.42,
+  const coastalShelfMaterial = new MeshStandardMaterial({
+    color: '#5c8ea0',
+    emissive: new Color('#7eb1bf'),
+    emissiveIntensity: 0.05,
+    roughness: 0.78,
     metalness: 0.02,
     transparent: true,
-    opacity: 0.82,
+    opacity: 0.44,
+    side: DoubleSide,
+  });
+  const shallowsMaterial = new MeshStandardMaterial({
+    color: '#90c9b5',
+    emissive: new Color('#9de6d7'),
+    emissiveIntensity: 0.06,
+    roughness: 0.44,
+    metalness: 0.02,
+    transparent: true,
+    opacity: 0.72,
+    side: DoubleSide,
+  });
+  const reefMaterial = new MeshStandardMaterial({
+    color: '#7ba5a2',
+    emissive: new Color('#8fd4ca'),
+    emissiveIntensity: 0.04,
+    roughness: 0.68,
+    metalness: 0.01,
+    transparent: true,
+    opacity: 0.3,
+    side: DoubleSide,
   });
   const foamMaterial = new MeshStandardMaterial({
-    color: '#dff7ff',
-    emissive: new Color('#dff7ff'),
-    emissiveIntensity: 0.06,
+    color: '#e8f8ff',
+    emissive: new Color('#d9f3ff'),
+    emissiveIntensity: 0.08,
     roughness: 0.34,
     metalness: 0.01,
     transparent: true,
-    opacity: 0.48,
+    opacity: 0.46,
+    side: DoubleSide,
+  });
+  const mistMaterial = new MeshStandardMaterial({
+    color: '#dff0f8',
+    emissive: new Color('#d8edf6'),
+    emissiveIntensity: 0.04,
+    roughness: 1,
+    metalness: 0,
+    transparent: true,
+    opacity: 0.14,
+    side: DoubleSide,
   });
 
-  const water = new Mesh(
-    new CircleGeometry(WORLD_HALF_EXTENT * 1.9, 96),
-    waterMaterial,
+  const seabed = new Mesh(
+    new CircleGeometry(WORLD_HALF_EXTENT * 2.35, 144),
+    seabedMaterial,
   );
-  water.rotation.x = -Math.PI / 2;
-  water.position.y = -1.45;
-  water.receiveShadow = true;
-  scene.add(water);
+  seabed.rotation.x = -Math.PI / 2;
+  seabed.position.y = -2.5;
+  scene.add(seabed);
+
+  const openSea = new Water(new CircleGeometry(WORLD_HALF_EXTENT * 2.12, 160), {
+    textureWidth: 512,
+    textureHeight: 512,
+    waterNormals: getReviewWaterNormalsTexture(),
+    sunDirection: new Vector3(0.8, 1.1, 0.4).normalize(),
+    sunColor: '#fff7dc',
+    waterColor: '#4b8faf',
+    distortionScale: 1.95,
+    alpha: 0.92,
+    fog: true,
+    side: DoubleSide,
+  });
+  openSea.rotation.x = -Math.PI / 2;
+  openSea.position.y = -1.58;
+  scene.add(openSea);
+
+  const coastalShelf = new Mesh(
+    new RingGeometry(WORLD_HALF_EXTENT * 1.28, WORLD_HALF_EXTENT * 1.92, 144),
+    coastalShelfMaterial,
+  );
+  coastalShelf.rotation.x = -Math.PI / 2;
+  coastalShelf.position.y = -1.08;
+  scene.add(coastalShelf);
 
   const shallows = new Mesh(
-    new CircleGeometry(WORLD_HALF_EXTENT * 1.48, 96),
+    new RingGeometry(WORLD_HALF_EXTENT * 1.08, WORLD_HALF_EXTENT * 1.46, 144),
     shallowsMaterial,
   );
   shallows.rotation.x = -Math.PI / 2;
-  shallows.position.y = -0.72;
+  shallows.position.y = -0.76;
   scene.add(shallows);
 
+  const reefBand = new Mesh(
+    new RingGeometry(WORLD_HALF_EXTENT * 1.12, WORLD_HALF_EXTENT * 1.26, 128),
+    reefMaterial,
+  );
+  reefBand.rotation.x = -Math.PI / 2;
+  reefBand.position.y = -0.61;
+  scene.add(reefBand);
+
   const foamRings: Mesh[] = [];
-  for (const radius of [WORLD_HALF_EXTENT * 1.28, WORLD_HALF_EXTENT * 1.58]) {
-    const foam = new Mesh(new CircleGeometry(radius, 84), foamMaterial.clone());
+  for (const [inner, outer, y] of [
+    [WORLD_HALF_EXTENT * 1.16, WORLD_HALF_EXTENT * 1.24, -0.52],
+    [WORLD_HALF_EXTENT * 1.32, WORLD_HALF_EXTENT * 1.42, -0.86],
+    [WORLD_HALF_EXTENT * 1.62, WORLD_HALF_EXTENT * 1.76, -1.22],
+  ] as const) {
+    const foam = new Mesh(new RingGeometry(inner, outer, 128), foamMaterial.clone());
     foam.rotation.x = -Math.PI / 2;
-    foam.position.y = radius > WORLD_HALF_EXTENT * 1.4 ? -1.28 : -0.98;
+    foam.position.y = y;
     scene.add(foam);
     foamRings.push(foam);
   }
 
+  const mistBands: Mesh[] = [];
+  for (const [inner, outer, y] of [
+    [WORLD_HALF_EXTENT * 1.34, WORLD_HALF_EXTENT * 1.52, -0.92],
+    [WORLD_HALF_EXTENT * 1.82, WORLD_HALF_EXTENT * 2.04, -1.36],
+  ] as const) {
+    const band = new Mesh(new RingGeometry(inner, outer, 96), mistMaterial.clone());
+    band.rotation.x = -Math.PI / 2;
+    band.position.y = y;
+    scene.add(band);
+    mistBands.push(band);
+  }
+
+  const nearIslands = new Group();
   const farMountains = new Group();
   const mountainPositions = [
-    [-70, -1.1, -18],
-    [-58, -1.05, 36],
-    [-12, -1.2, 68],
-    [34, -1.15, 66],
-    [68, -1.05, 12],
-    [61, -1.1, -44],
-    [8, -1.2, -70],
-    [-42, -1.1, -62],
+    { position: [-72, -1.15, -20], scale: [14.5, 6.4, 10.8] as [number, number, number], color: '#546873' },
+    { position: [-60, -1.12, 38], scale: [13.2, 5.8, 10.2] as [number, number, number], color: '#5f7480' },
+    { position: [-12, -1.22, 72], scale: [15.4, 6.8, 11.4] as [number, number, number], color: '#617682' },
+    { position: [36, -1.16, 70], scale: [14.2, 6.1, 10.9] as [number, number, number], color: '#59707c' },
+    { position: [71, -1.08, 12], scale: [14.8, 6.5, 11.2] as [number, number, number], color: '#536771' },
+    { position: [63, -1.14, -46], scale: [13.9, 6.2, 10.8] as [number, number, number], color: '#5a6f7b' },
+    { position: [8, -1.22, -73], scale: [15.2, 6.9, 11.6] as [number, number, number], color: '#50636e' },
+    { position: [-44, -1.12, -64], scale: [14.4, 6.3, 10.9] as [number, number, number], color: '#5c7079' },
   ] as const;
-  for (const [x, y, z] of mountainPositions) {
-    const rise = createTerrainRise([11.5, 4.8, 9.2], '#53646d');
-    rise.position.set(x, y, z);
-    rise.userData.baseY = y;
-    rise.scale.y = 1 + Math.abs(z) * 0.004;
+
+  for (const mountain of mountainPositions) {
+    const rise = createTerrainRise(mountain.scale, mountain.color);
+    rise.position.set(mountain.position[0], mountain.position[1], mountain.position[2]);
+    rise.userData.baseY = mountain.position[1];
+    rise.scale.y = 1.02 + Math.abs(mountain.position[2]) * 0.003;
     farMountains.add(rise);
 
-    const shoulder = createTerrainRise([7.4, 2.8, 6.2], '#6d7b84');
-    shoulder.position.set(x + 4.2, y - 0.2, z + 2.8);
-    shoulder.userData.baseY = y - 0.2;
-    farMountains.add(shoulder);
+    for (const shoulderData of [
+      [mountain.position[0] + 5.8, mountain.position[1] - 0.24, mountain.position[2] + 3.2, '#70828d'],
+      [mountain.position[0] - 4.6, mountain.position[1] - 0.18, mountain.position[2] - 2.9, '#465862'],
+    ] as const) {
+      const shoulder = createTerrainRise([8.6, 3.1, 6.8], shoulderData[3]);
+      shoulder.position.set(shoulderData[0], shoulderData[1], shoulderData[2]);
+      shoulder.userData.baseY = shoulderData[1];
+      farMountains.add(shoulder);
+    }
   }
-  scene.add(farMountains);
+
+  for (const island of [
+    { position: [-66, -0.82, 12], scale: [8.6, 2.8, 7.4] as [number, number, number], color: '#61767f' },
+    { position: [-54, -0.88, -40], scale: [7.4, 2.6, 6.4] as [number, number, number], color: '#6b8089' },
+    { position: [55, -0.84, -35], scale: [7.8, 2.7, 6.8] as [number, number, number], color: '#60757e' },
+    { position: [63, -0.8, 28], scale: [8.2, 2.9, 7.0] as [number, number, number], color: '#6a7f88' },
+    { position: [6, -0.88, 82], scale: [9.2, 3.0, 7.8] as [number, number, number], color: '#657981' },
+    { position: [-18, -0.9, -82], scale: [9.6, 3.1, 8.0] as [number, number, number], color: '#5e737c' },
+  ] as const) {
+    const outcrop = createTerrainRise(island.scale, island.color);
+    outcrop.position.set(island.position[0], island.position[1], island.position[2]);
+    outcrop.userData.baseY = island.position[1];
+    nearIslands.add(outcrop);
+
+    const cap = createTerrainRise(
+      [island.scale[0] * 0.58, island.scale[1] * 0.56, island.scale[2] * 0.54],
+      '#8da2ad',
+    );
+    cap.position.set(
+      island.position[0] + 1.6,
+      island.position[1] + 0.18,
+      island.position[2] - 1.2,
+    );
+    cap.userData.baseY = island.position[1] + 0.18;
+    nearIslands.add(cap);
+  }
+
+  scene.add(nearIslands, farMountains);
 
   tickers.push((_delta, elapsed) => {
-    waterMaterial.emissiveIntensity = 0.06 + Math.sin(elapsed * 0.34) * 0.015;
-    water.position.y = -1.45 + Math.sin(elapsed * 0.42) * 0.04;
-    shallows.position.y = -0.72 + Math.sin(elapsed * 0.46 + 0.8) * 0.03;
+    const waterMaterial = openSea.material as {
+      uniforms?: {
+        time?: { value: number };
+      };
+    };
+    if (waterMaterial.uniforms?.time) {
+      waterMaterial.uniforms.time.value = elapsed * 0.22;
+    }
+    openSea.position.y = -1.58 + Math.sin(elapsed * 0.34) * 0.04;
+    coastalShelf.position.y = -1.08 + Math.sin(elapsed * 0.4 + 0.4) * 0.02;
+    shallows.position.y = -0.76 + Math.sin(elapsed * 0.46 + 0.8) * 0.025;
+    reefBand.position.y = -0.61 + Math.sin(elapsed * 0.52 + 1.1) * 0.015;
     foamRings.forEach((ring, index) => {
       const material = ring.material as MeshStandardMaterial;
-      material.opacity = 0.36 + Math.sin(elapsed * (0.58 + index * 0.1) + index) * 0.08;
+      material.opacity = 0.34 + Math.sin(elapsed * (0.58 + index * 0.12) + index) * 0.08;
+      ring.rotation.z = Math.sin(elapsed * (0.08 + index * 0.02)) * 0.01;
     });
-    farMountains.rotation.y = Math.sin(elapsed * 0.04) * 0.03;
+    mistBands.forEach((band, index) => {
+      const material = band.material as MeshStandardMaterial;
+      material.opacity = 0.1 + Math.sin(elapsed * (0.26 + index * 0.04) + index) * 0.03;
+      band.rotation.z = Math.cos(elapsed * (0.06 + index * 0.01)) * 0.01;
+    });
+    farMountains.rotation.y = Math.sin(elapsed * 0.03) * 0.022;
+    nearIslands.rotation.y = Math.sin(elapsed * 0.035 + 0.5) * 0.012;
   });
 
   return {
@@ -3180,7 +3309,12 @@ function createIslandEdgeBackdrop(
       farMountains.children.forEach((child, index) => {
         child.position.y =
           ((child.userData.baseY as number | undefined) ?? child.position.y) +
-          Math.sin(elapsed * 0.18 + index * 0.5) * 0.06;
+          Math.sin(elapsed * 0.18 + index * 0.5) * 0.05;
+      });
+      nearIslands.children.forEach((child, index) => {
+        child.position.y =
+          ((child.userData.baseY as number | undefined) ?? child.position.y) +
+          Math.sin(elapsed * 0.24 + index * 0.64) * 0.035;
       });
     },
   };
