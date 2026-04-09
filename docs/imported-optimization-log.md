@@ -106,3 +106,32 @@ Notable gains from the full sweep after the first two targeted batches:
 Bundle note:
 
 - Asset payload improved substantially again, but the main Vite JS chunk stayed around `319 KB` gzip. The next meaningful size win is architectural: split the Review Garden runtime out of the main bundle.
+
+## 2026-04-09: New asset intake batch
+
+Files optimized in the intake batch:
+
+| File | Before KB | After KB | Notes |
+| --- | ---: | ---: | --- |
+| `review-bee-jeremy.glb` | 31.4 | 13.9 | Already texture-free; meshopt reduced it to a near-free pollinator candidate. |
+| `review-birdnest-google.glb` | 300.4 | 14.5 | Source texture dominated the payload; stripped offline because runtime theming does not need it. |
+| `review-grass-quaternius-alt.glb` | 749.7 | 11.9 | Another texture-heavy flora file; after stripping, only the silhouette remained. |
+| `review-ocean-google.glb` | 37.3 | 10.7 | Static ocean mesh is already cheap; meshopt still cut it down further. |
+| `review-lighthouse-cgart.glb` | 353.0 | 23.6 | Texture stripping made this skyline landmark practical as a review candidate. |
+
+Additional workflow:
+
+- Added `npm run catalogue:assets`, which generates [public/asset-catalogue.html](/Users/john/Developer/Bloombound/public/asset-catalogue.html) from [credits.md](/Users/john/Developer/Bloombound/docs/credits.md) and a cached metadata crawl of the Poly Pizza source pages.
+
+Checks after the batch:
+
+- `npm run sync:import-sizes`
+- `npm run audit:models`
+- `npm run audit:imports`
+- `npm run build`
+
+Observations:
+
+- The biggest payload wins are still texture removal on small scenery/flora assets.
+- The new `Ocean` source is cheap enough to keep as a review candidate, but it remains a static mesh and not a live replacement for the procedural island water system.
+- The `Lighthouse` and `Birds nest` are both much more viable after stripping their source textures than they looked in raw form.

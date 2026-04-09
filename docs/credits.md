@@ -42,6 +42,8 @@ Third-party 3D model pilots currently bundled in the project:
   Source: https://poly.pizza/m/r93I0pFAE7
 - Review Garden scenery candidate: `Grass` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/iw6l7gqcdQ
+- Review Garden scenery candidate: `Grass` by Quaternius via Poly Pizza, Public Domain / CC0  
+  Source: https://poly.pizza/m/UGTOzcO3P2
 - Review Garden scenery candidate: `Flowers` by CreativeTrio via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/RP8p3h7JHJ
 - Review Garden scenery candidate: `Mountains` by Quaternius via Poly Pizza, Public Domain / CC0  
@@ -94,6 +96,8 @@ Third-party 3D model pilots currently bundled in the project:
   Source: https://poly.pizza/m/7EfDXOcziyF
 - Review Garden scenery candidate: `Fountain` by Isa Lousberg via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/WHc7dwttlk
+- Review Garden scenery candidate: `Birds nest` by Poly by Google via Poly Pizza, Creative Commons Attribution  
+  Source: https://poly.pizza/m/fq_bAKD1Khg
 - Review Garden scenery candidate: `Autumn Tree` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/2lRubrT6Na
 - Review Garden scenery candidate: `Oak Tree` by Esdras Paravizo via Poly Pizza, Creative Commons Attribution  
@@ -104,8 +108,12 @@ Third-party 3D model pilots currently bundled in the project:
   Source: https://poly.pizza/m/uwJ1rwrZlB
 - Review Garden scenery candidate: `Mountain` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/7HYR2s9JVi
+- Review Garden scenery candidate: `Ocean` by Poly by Google via Poly Pizza, Creative Commons Attribution  
+  Source: https://poly.pizza/m/faUostvShTI
 - Review Garden scenery candidate: `Windmill` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/WUbU1Nct2W
+- Review Garden scenery candidate: `Lighthouse` by CG ART Creation via Poly Pizza, Creative Commons Attribution  
+  Source: https://poly.pizza/m/c1-hm3Zs-8U
 - Review Garden scenery candidate: `Small Watch Tower` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/CygapExMf5
 - Review Garden scenery candidate: `Small Farm` by Quaternius via Poly Pizza, Public Domain / CC0  
@@ -122,6 +130,8 @@ Third-party 3D model pilots currently bundled in the project:
   Source: https://poly.pizza/m/1HreVSktbPG
 - Review Garden bird candidate: `Crow` by Poly by Google via Poly Pizza, Creative Commons Attribution  
   Source: https://poly.pizza/m/1MIvWQ5Q3R9
+- Review Garden animal candidate: `Bee` by jeremy via Poly Pizza, Creative Commons Attribution  
+  Source: https://poly.pizza/m/6ktZgxSVVn1
 - Review Garden animal candidate: `Fox` by Quaternius via Poly Pizza, Public Domain / CC0  
   Source: https://poly.pizza/m/Bc97C66HKi
 - Review Garden animal candidate: `Stag` by Quaternius via Poly Pizza, Public Domain / CC0  

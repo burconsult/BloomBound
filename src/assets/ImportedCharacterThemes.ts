@@ -202,6 +202,16 @@ export const REVIEW_BIRD_ROLES: Record<string, ImportedMaterialRole> = {
   lambert2SG: 'primary',
 };
 
+export const REVIEW_BEE_ROLES: Record<string, ImportedMaterialRole> = {
+  FF9800: 'primary',
+  '1A1A1A': 'boots',
+  '80DEEA': 'trim',
+};
+
+export const REVIEW_BIRDNEST_ROLES: Record<string, ImportedMaterialRole> = {
+  None: 'secondary',
+};
+
 export const REVIEW_MUSHROOM_ROLES: Record<string, ImportedMaterialRole> = {
   White: 'trim',
   LightRed: 'primary',
@@ -209,6 +219,10 @@ export const REVIEW_MUSHROOM_ROLES: Record<string, ImportedMaterialRole> = {
 
 export const REVIEW_PLANT_ROLES: Record<string, ImportedMaterialRole> = {
   Leaves: 'primary',
+};
+
+export const REVIEW_GRASS_ALT_ROLES: Record<string, ImportedMaterialRole> = {
+  Grass: 'primary',
 };
 
 export const REVIEW_DEAD_TREES_ROLES: Record<string, ImportedMaterialRole> = {
@@ -251,6 +265,10 @@ export const REVIEW_MOUNTAIN_ROLES: Record<string, ImportedMaterialRole> = {
   Stone: 'primary',
   Snow: 'trim',
   Dirt: 'secondary',
+};
+
+export const REVIEW_OCEAN_ROLES: Record<string, ImportedMaterialRole> = {
+  Mat: 'accent',
 };
 
 export const REVIEW_BONFIRE_ROLES: Record<string, ImportedMaterialRole> = {
@@ -317,6 +335,12 @@ export const REVIEW_SHIP_ROLES: Record<string, ImportedMaterialRole> = {
 
 export const REVIEW_FENCE_ROLES: Record<string, ImportedMaterialRole> = {
   Brown: 'secondary',
+};
+
+export const REVIEW_LIGHTHOUSE_ROLES: Record<string, ImportedMaterialRole> = {
+  mia_material1SG: 'trim',
+  lambert3SG: 'primary',
+  LightSG: 'accent',
 };
 
 export const ROLE_THEMES = {
