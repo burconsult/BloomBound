@@ -1,0 +1,1782 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bloombound Imported Asset Catalogue</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f8f3ea;
+      --ink: #2e302c;
+      --muted: #6a6f67;
+      --card: #fffdfa;
+      --line: #d9d0c3;
+      --accent: #7aa16a;
+      --accent-2: #d6a45f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, #f7f0e4 0%, #eef5e6 100%);
+    }
+    .page {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 32px;
+    }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: end;
+      margin-bottom: 28px;
+    }
+    .title h1 {
+      margin: 0 0 8px;
+      font-size: 2.4rem;
+      line-height: 1.04;
+    }
+    .title p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 64ch;
+      line-height: 1.5;
+    }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .pill {
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.78);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 0.92rem;
+    }
+    .print-button {
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 18px;
+      background: linear-gradient(135deg, var(--accent), #94b982);
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(65, 97, 52, 0.18);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 18px 40px rgba(65, 55, 39, 0.08);
+      break-inside: avoid;
+    }
+    .preview {
+      aspect-ratio: 4 / 3;
+      background: linear-gradient(135deg, #dfe8ef, #eff5ee);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .preview-fallback {
+      padding: 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .content {
+      padding: 18px;
+    }
+    .content h2 {
+      margin: 0;
+      font-size: 1.25rem;
+      line-height: 1.15;
+    }
+    .subtitle {
+      margin: 6px 0 14px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    dl {
+      display: grid;
+      grid-template-columns: 90px 1fr;
+      gap: 6px 10px;
+      margin: 0;
+      font-size: 0.94rem;
+    }
+    dt {
+      color: var(--muted);
+      font-weight: 600;
+    }
+    dd {
+      margin: 0;
+    }
+    .usage-list {
+      margin: 0;
+      padding-left: 18px;
+    }
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .links a {
+      color: var(--accent-2);
+      text-decoration: none;
+      font-weight: 700;
+    }
+    .links a:hover {
+      text-decoration: underline;
+    }
+    .error {
+      margin-top: 12px;
+      color: #8a3c3c;
+      font-size: 0.86rem;
+    }
+    @media print {
+      body {
+        background: white;
+      }
+      .page {
+        max-width: none;
+        padding: 8mm;
+      }
+      .print-button {
+        display: none;
+      }
+      .card {
+        box-shadow: none;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="toolbar">
+      <div class="title">
+        <h1>Bloombound Imported Asset Catalogue</h1>
+        <p>Printable reference of the current third-party asset set in the repo. Built from <code>docs/credits.md</code> and enriched from the live Poly Pizza source pages so each card has the website preview, source link, and key metadata.</p>
+        <div class="meta">
+          <span class="pill">69 unique source assets</span>
+          <span class="pill">9 creators</span>
+          <span class="pill">10 categories</span>
+          <span class="pill">13 animated assets</span>
+          <span class="pill">Generated 9 Apr 2026, 12:19</span>
+        </div>
+      </div>
+      <button class="print-button" onclick="window.print()">Print Catalogue</button>
+    </section>
+    <section class="grid">
+      <article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/6586f5d6-ca05-4838-950c-7d008a610ab0.jpg" alt="Bee preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Bee</h2>
+      <p class="subtitle">jeremy · Animals</p>
+      <dl>
+        <dt>License</dt><dd>Creative Commons Attribution</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>568</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden animal candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/6ktZgxSVVn1" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/6586f5d6-ca05-4838-950c-7d008a610ab0.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/1c028e7d-76a8-4711-b6e9-b279e71f985b.jpg" alt="Crow preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Crow</h2>
+      <p class="subtitle">Poly by Google · Animals</p>
+      <dl>
+        <dt>License</dt><dd>Creative Commons Attribution</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>682</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden bird candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/1MIvWQ5Q3R9" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/1c028e7d-76a8-4711-b6e9-b279e71f985b.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/4b6c2a41-43c7-404c-ae37-e8c4645ff93b.jpg" alt="Deer preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Deer</h2>
+      <p class="subtitle">Quaternius · Animals</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>Yes</dd>
+        <dt>Triangles</dt><dd>1892</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden animal candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/T6Cs7tmMHJ" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/4b6c2a41-43c7-404c-ae37-e8c4645ff93b.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/e18e86df-1692-48d8-ac6e-1e25ab4ad574.jpg" alt="Fox preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Fox</h2>
+      <p class="subtitle">Quaternius · Animals</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>Yes</dd>
+        <dt>Triangles</dt><dd>1826</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden animal candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/Bc97C66HKi" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/e18e86df-1692-48d8-ac6e-1e25ab4ad574.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/d55473c8-ebe6-4eab-8cd7-d8825918df77.jpg" alt="Hummingbird preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Hummingbird</h2>
+      <p class="subtitle">Poly by Google · Animals</p>
+      <dl>
+        <dt>License</dt><dd>Creative Commons Attribution</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>352</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden bird candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/1HreVSktbPG" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/d55473c8-ebe6-4eab-8cd7-d8825918df77.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/ba6d0ee3-bcc0-4ef0-9d3c-a3e245b41c77.jpg" alt="Shiba Inu preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Shiba Inu</h2>
+      <p class="subtitle">Quaternius · Animals</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>Yes</dd>
+        <dt>Triangles</dt><dd>1812</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden animal candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/y4wdQpg767" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/ba6d0ee3-bcc0-4ef0-9d3c-a3e245b41c77.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/a9c69fbc-bf7c-4585-9a49-a82e0be1ac6b.jpg" alt="Stag preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Stag</h2>
+      <p class="subtitle">Quaternius · Animals</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>Yes</dd>
+        <dt>Triangles</dt><dd>1933</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden animal candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/tQdzbZ1Cmw" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/a9c69fbc-bf7c-4585-9a49-a82e0be1ac6b.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/f1d12388-e39b-4157-b32a-646a1d089fc4.jpg" alt="Wolf preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Wolf</h2>
+      <p class="subtitle">Quaternius · Animals</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>Yes</dd>
+        <dt>Triangles</dt><dd>1928</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden animal candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/P1gU3Qkr9r" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/f1d12388-e39b-4157-b32a-646a1d089fc4.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/b4f2ce7f-e692-4b4c-aa2e-0d6b6e42d552.jpg" alt="Arch preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Arch</h2>
+      <p class="subtitle">Quaternius · Buildings</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>4376</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/QwWdOcNIMh" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/b4f2ce7f-e692-4b4c-aa2e-0d6b6e42d552.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/65d155f6-705c-4e6c-9e3a-b9974bb82324.jpg" alt="House preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>House</h2>
+      <p class="subtitle">Quaternius · Buildings</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>2336</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/oJJIRwv6Bo" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/65d155f6-705c-4e6c-9e3a-b9974bb82324.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/f718bd9c-448a-43c5-8d61-0068afd98d29.jpg" alt="Lighthouse preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Lighthouse</h2>
+      <p class="subtitle">CG ART Creation · Buildings</p>
+      <dl>
+        <dt>License</dt><dd>Creative Commons Attribution</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>1642</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/c1-hm3Zs-8U" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/f718bd9c-448a-43c5-8d61-0068afd98d29.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/78185f81-eaee-42bb-896b-03b4af09985f.jpg" alt="Small Farm preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Small Farm</h2>
+      <p class="subtitle">Quaternius · Buildings</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>2232</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/nELNHkk0Uh" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/78185f81-eaee-42bb-896b-03b4af09985f.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/8bec6466-329a-4f83-99d9-600a00e2c437.jpg" alt="Small Watch Tower preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Small Watch Tower</h2>
+      <p class="subtitle">Quaternius · Buildings</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>588</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/CygapExMf5" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/8bec6466-329a-4f83-99d9-600a00e2c437.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/5f6fd867-1979-4bd1-a2f9-99627cf86ac3.jpg" alt="Storage Shed preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Storage Shed</h2>
+      <p class="subtitle">Quaternius · Buildings</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>5236</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/JrFL3mLOKg" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/5f6fd867-1979-4bd1-a2f9-99627cf86ac3.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/6bf79810-ea32-4451-84e9-221e69020a40.jpg" alt="Windmill preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Windmill</h2>
+      <p class="subtitle">Quaternius · Buildings</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>1714</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/WUbU1Nct2W" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/6bf79810-ea32-4451-84e9-221e69020a40.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/fc0c763a-3a76-4af3-b89e-8901dcb39abb.jpg" alt="Wooden Fortress preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Wooden Fortress</h2>
+      <p class="subtitle">Quaternius · Buildings (Architecture)</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>8372</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/cwWP6GkoJc" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/fc0c763a-3a76-4af3-b89e-8901dcb39abb.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/0a2ecf5d-4134-4294-b07d-d699255da589.jpg" alt="Farm Dirt preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Farm Dirt</h2>
+      <p class="subtitle">Quaternius · Food &amp; Drink</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>800</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/8BQFbUMOeC" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/0a2ecf5d-4134-4294-b07d-d699255da589.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/45b4ed51-5391-4d9b-8788-726eb883fb9a.jpg" alt="Fountain preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Fountain</h2>
+      <p class="subtitle">Isa Lousberg · Furniture &amp; Decor</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>Unknown</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/WHc7dwttlk" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/45b4ed51-5391-4d9b-8788-726eb883fb9a.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/5db05200-3d40-4d9b-b1b1-7ffec481e1b4.jpg" alt="Market Stalls preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Market Stalls</h2>
+      <p class="subtitle">Quaternius · Furniture &amp; Decor</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>3896</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/jSqGy8V0MQ" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/5db05200-3d40-4d9b-b1b1-7ffec481e1b4.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/d99b4be3-5157-4dda-b308-ad77acbe8801.jpg" alt="Village Market preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Village Market</h2>
+      <p class="subtitle">Quaternius · Furniture &amp; Decor</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>6986</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/0TsHLxX6CB" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/d99b4be3-5157-4dda-b308-ad77acbe8801.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/f51ba6c2-51e9-43ce-b2a9-ccb0230b55e6.jpg" alt="Birch Tree preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Birch Tree</h2>
+      <p class="subtitle">Quaternius · Nature</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>Unknown</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/k6cozoNfLH" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/f51ba6c2-51e9-43ce-b2a9-ccb0230b55e6.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/da7d3c58-4cfa-4ce7-9b04-dc1724d267cb.jpg" alt="Birds nest preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Birds nest</h2>
+      <p class="subtitle">Poly by Google · Nature</p>
+      <dl>
+        <dt>License</dt><dd>Creative Commons Attribution</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>619</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/fq_bAKD1Khg" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/da7d3c58-4cfa-4ce7-9b04-dc1724d267cb.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/c38b5ba4-0933-4615-afd8-91462fae7ff8.jpg" alt="Cobblestone tile preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Cobblestone tile</h2>
+      <p class="subtitle">Kay Lousberg · Nature</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>361</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/UAXFoEBU8S" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/c38b5ba4-0933-4615-afd8-91462fae7ff8.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/65539ff7-ff6b-4036-ad02-8233b6ce748f.jpg" alt="Dead Trees preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Dead Trees</h2>
+      <p class="subtitle">Quaternius · Nature</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>Unknown</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/F5I0Q7TwO5" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/65539ff7-ff6b-4036-ad02-8233b6ce748f.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/30188ab9-1129-4335-b96c-d1625e2498b0.jpg" alt="Flower preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Flower</h2>
+      <p class="subtitle">Zoe XR · Nature</p>
+      <dl>
+        <dt>License</dt><dd>Creative Commons Attribution</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>298</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/9dubDMkAcZ5" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/30188ab9-1129-4335-b96c-d1625e2498b0.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/3926ca9e-43cb-458f-a366-478fe4de61e1.jpg" alt="Flowers preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Flowers</h2>
+      <p class="subtitle">CreativeTrio · Nature</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>496</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/RP8p3h7JHJ" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/3926ca9e-43cb-458f-a366-478fe4de61e1.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/edd2df9d-37a5-4564-bb00-7d2642a8706d.jpg" alt="Gold rocks preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Gold rocks</h2>
+      <p class="subtitle">Quaternius · Nature</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>988</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/r93I0pFAE7" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/edd2df9d-37a5-4564-bb00-7d2642a8706d.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/75a19389-fb56-4884-851b-b011bf25a56a.jpg" alt="Grass preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Grass</h2>
+      <p class="subtitle">Quaternius · Nature</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>408</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/iw6l7gqcdQ" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/75a19389-fb56-4884-851b-b011bf25a56a.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/99357ca2-6364-4990-8d4c-9bc5a1a5e859.jpg" alt="Grass preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Grass</h2>
+      <p class="subtitle">Quaternius · Nature</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>Unknown</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/UGTOzcO3P2" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/99357ca2-6364-4990-8d4c-9bc5a1a5e859.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/c9493f96-5158-4a5a-8742-79eaf50676a5.jpg" alt="Hedge preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Hedge</h2>
+      <p class="subtitle">Quaternius · Nature</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>956</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/df8uCl1YpK" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/c9493f96-5158-4a5a-8742-79eaf50676a5.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/5642bd4a-1742-4025-9700-511a7a55c0b2.jpg" alt="Mountain preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Mountain</h2>
+      <p class="subtitle">Quaternius · Nature</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>194</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/7HYR2s9JVi" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/5642bd4a-1742-4025-9700-511a7a55c0b2.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/f01e8d13-d978-4d21-8980-d03b907fe362.jpg" alt="Mountain Group preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Mountain Group</h2>
+      <p class="subtitle">Quaternius · Nature</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>717</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/a52gSEEq8X" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/f01e8d13-d978-4d21-8980-d03b907fe362.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/37567fee-ed12-4122-a1ae-ffe14b378739.jpg" alt="Mountains preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Mountains</h2>
+      <p class="subtitle">Quaternius · Nature</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>2008</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/w9VBrh7Nz0" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/37567fee-ed12-4122-a1ae-ffe14b378739.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/c30dcc3b-c43d-4ce8-9b2d-6dd942b81fd7.jpg" alt="Mushroom preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Mushroom</h2>
+      <p class="subtitle">Quaternius · Nature</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>Unknown</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/db1tjMhmiA" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/c30dcc3b-c43d-4ce8-9b2d-6dd942b81fd7.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/8ce879fe-5bb3-4865-8cb0-0af039dd0c7b.jpg" alt="Oak Tree preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Oak Tree</h2>
+      <p class="subtitle">Esdras Paravizo · Nature</p>
+      <dl>
+        <dt>License</dt><dd>Creative Commons Attribution</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>1311</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/56cDueZB7TR" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/8ce879fe-5bb3-4865-8cb0-0af039dd0c7b.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/1d499f8b-5a1b-4966-9a35-10c0d3841e91.jpg" alt="Pine Trees preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Pine Trees</h2>
+      <p class="subtitle">Quaternius · Nature</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>3666</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/oYtDty0fR6" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/1d499f8b-5a1b-4966-9a35-10c0d3841e91.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/ddf51174-fd7b-4225-9696-1dce54f945c2.jpg" alt="Plant Big preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Plant Big</h2>
+      <p class="subtitle">Quaternius · Nature</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>112</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/uwJ1rwrZlB" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/ddf51174-fd7b-4225-9696-1dce54f945c2.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/de15e8eb-53a1-4e7e-a4c5-fc2299f57158.jpg" alt="Rock preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Rock</h2>
+      <p class="subtitle">Quaternius · Nature</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>162</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/4MUaQTcDdc" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/de15e8eb-53a1-4e7e-a4c5-fc2299f57158.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/87d3dfd2-de47-4b03-b9f1-4c84c2a605b0.jpg" alt="Rock preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Rock</h2>
+      <p class="subtitle">Quaternius · Nature</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>632</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/RtLRqYjfMs" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/87d3dfd2-de47-4b03-b9f1-4c84c2a605b0.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/88886889-dca6-4ccc-83f3-aa19ace86743.jpg" alt="Rocks preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Rocks</h2>
+      <p class="subtitle">Quaternius · Nature</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>426</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/Gl3pcrdnpW" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/88886889-dca6-4ccc-83f3-aa19ace86743.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/25df0593-9c28-4487-81dc-1ff8ec9527dc.jpg" alt="Tree preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Tree</h2>
+      <p class="subtitle">Poly by Google · Nature</p>
+      <dl>
+        <dt>License</dt><dd>Creative Commons Attribution</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>157</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/6pwiq7hSrHr" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/25df0593-9c28-4487-81dc-1ff8ec9527dc.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/953dfd22-7041-4a2b-a234-0e1088bb8340.jpg" alt="Trees preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Trees</h2>
+      <p class="subtitle">Quaternius · Nature</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>4776</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/jUzojhHoYR" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/953dfd22-7041-4a2b-a234-0e1088bb8340.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/89d5c7b9-0735-4640-913d-87261dfecd32.jpg" alt="Wood Log preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Wood Log</h2>
+      <p class="subtitle">Quaternius · Nature</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>202</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/L4E32Wee6C" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/89d5c7b9-0735-4640-913d-87261dfecd32.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/653f3101-2c31-4d15-9e54-3d81aeca345a.jpg" alt="Autumn Tree preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Autumn Tree</h2>
+      <p class="subtitle">Quaternius · Objects</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>Unknown</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/2lRubrT6Na" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/653f3101-2c31-4d15-9e54-3d81aeca345a.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/e96d5573-fa3a-47ad-bae0-0ef9640026fa.jpg" alt="Bonfire preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Bonfire</h2>
+      <p class="subtitle">Quaternius · Objects</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>602</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/Azj9hJwwwG" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/e96d5573-fa3a-47ad-bae0-0ef9640026fa.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/94b32c91-4d46-4172-aadd-10176a4eb543.jpg" alt="Cart preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Cart</h2>
+      <p class="subtitle">Quaternius · Objects</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>2659</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/l7bDe7ak6j" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/94b32c91-4d46-4172-aadd-10176a4eb543.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/df5d81d8-fcc3-49d4-ba73-885f6339923d.jpg" alt="Chest Open preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Chest Open</h2>
+      <p class="subtitle">Quaternius · Objects</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>2914</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/8kjEXzHC0S" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/df5d81d8-fcc3-49d4-ba73-885f6339923d.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/ee42b0f4-fbcd-425f-804e-02d791bc35f6.jpg" alt="Fence preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Fence</h2>
+      <p class="subtitle">Quaternius · Objects</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>188</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/e02PFKKhbr" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/ee42b0f4-fbcd-425f-804e-02d791bc35f6.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/4cd7e950-9c30-4005-8a7d-81b4d555715e.jpg" alt="Flag preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Flag</h2>
+      <p class="subtitle">Quaternius · Objects</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>Unknown</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/FuOkF3WBrx" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/4cd7e950-9c30-4005-8a7d-81b4d555715e.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/a53d4e74-46dd-43d3-9815-82cef1fa8ccc.jpg" alt="Heart preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Heart</h2>
+      <p class="subtitle">Quaternius · Objects</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>Unknown</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/1yCRUwFnwX" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/a53d4e74-46dd-43d3-9815-82cef1fa8ccc.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/36d65045-d2ff-4689-a34d-a4acbe1873cb.jpg" alt="Hut preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Hut</h2>
+      <p class="subtitle">Quaternius · Objects</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>632</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/4MJWbyd6vw" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/36d65045-d2ff-4689-a34d-a4acbe1873cb.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/7eb6f9bc-5995-413b-88c9-7809ebd16bf7.jpg" alt="Path Straight preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Path Straight</h2>
+      <p class="subtitle">Quaternius · Objects</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>506</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/ZuRHRsKWoz" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/7eb6f9bc-5995-413b-88c9-7809ebd16bf7.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/7fadc165-8e58-4f51-9c2f-60ba8d5a0452.jpg" alt="Sawmill preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Sawmill</h2>
+      <p class="subtitle">Quaternius · Objects</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>830</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/UTJHANd25O" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/7fadc165-8e58-4f51-9c2f-60ba8d5a0452.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/1de3bd62-5b00-4aca-bc27-b91167d90603.jpg" alt="Water Can preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Water Can</h2>
+      <p class="subtitle">Zoe XR · Objects</p>
+      <dl>
+        <dt>License</dt><dd>Creative Commons Attribution</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>566</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/7EfDXOcziyF" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/1de3bd62-5b00-4aca-bc27-b91167d90603.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/0e044203-f62e-4dad-ad3e-c3cb6cb393ac.jpg" alt="Well preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Well</h2>
+      <p class="subtitle">Quaternius · Objects</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>1870</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/QlqncKYxXb" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/0e044203-f62e-4dad-ad3e-c3cb6cb393ac.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/5b8ce068-5989-4610-8bc7-784db4003483.jpg" alt="Wheelbarrow preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Wheelbarrow</h2>
+      <p class="subtitle">Poly by Google · Objects</p>
+      <dl>
+        <dt>License</dt><dd>Creative Commons Attribution</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>788</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/7rvJk5Cc9T0" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/5b8ce068-5989-4610-8bc7-784db4003483.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/add356e4-ea70-46a0-82b1-a7ab1286abb7.jpg" alt="Wood Chest preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Wood Chest</h2>
+      <p class="subtitle">Quaternius · Objects</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>2914</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/YyAS0OHd4i" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/add356e4-ea70-46a0-82b1-a7ab1286abb7.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/43bf4a38-5d5d-4704-860c-ea13a894ff09.jpg" alt="Wooden Wall preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Wooden Wall</h2>
+      <p class="subtitle">Quaternius · Objects</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>404</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/8C9NBoi9cA" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/43bf4a38-5d5d-4704-860c-ea13a894ff09.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/bbe369ee-a686-42c7-adad-14356f5f2f15.jpg" alt="Adventurer preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Adventurer</h2>
+      <p class="subtitle">Quaternius · People &amp; Characters</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>Yes</dd>
+        <dt>Triangles</dt><dd>3388</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Player avatar</li><li>Review Garden candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/5EGWBMpuXq" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/bbe369ee-a686-42c7-adad-14356f5f2f15.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/69689495-028d-4b81-8678-792338a5693e.jpg" alt="Adventurer preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Adventurer</h2>
+      <p class="subtitle">Quaternius · People &amp; Characters</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>Yes</dd>
+        <dt>Triangles</dt><dd>3452</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/ZwF0K7WBmu" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/69689495-028d-4b81-8678-792338a5693e.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/46d6db5a-3c9f-4238-8cdf-8eb7194498dc.jpg" alt="Animated Woman preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Animated Woman</h2>
+      <p class="subtitle">Quaternius · People &amp; Characters</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>Yes</dd>
+        <dt>Triangles</dt><dd>3282</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/nIItLV9nxS" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/46d6db5a-3c9f-4238-8cdf-8eb7194498dc.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/81f2f0cf-6f53-4b57-92ea-dba0928620f2.jpg" alt="Farmer preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Farmer</h2>
+      <p class="subtitle">Quaternius · People &amp; Characters</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>Yes</dd>
+        <dt>Triangles</dt><dd>3716</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/7pn3R6hPvE" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/81f2f0cf-6f53-4b57-92ea-dba0928620f2.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/3186b8e9-afd5-4d48-846c-b2b530cd23e2.jpg" alt="Hooded Adventurer preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Hooded Adventurer</h2>
+      <p class="subtitle">Quaternius · People &amp; Characters</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>Yes</dd>
+        <dt>Triangles</dt><dd>3412</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/y9KWOVG21R" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/3186b8e9-afd5-4d48-846c-b2b530cd23e2.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/e6019b9f-aed0-400c-8df4-ce5b648e9b82.jpg" alt="Man in Long Sleeves preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Man in Long Sleeves</h2>
+      <p class="subtitle">Quaternius · People &amp; Characters</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>Yes</dd>
+        <dt>Triangles</dt><dd>Unknown</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/DLptRuewTn" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/e6019b9f-aed0-400c-8df4-ce5b648e9b82.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/a642af96-e239-4c5f-b50d-7661ff51deec.jpg" alt="Woman in Dress preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Woman in Dress</h2>
+      <p class="subtitle">Quaternius · People &amp; Characters</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>Yes</dd>
+        <dt>Triangles</dt><dd>Unknown</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/zMyPlQXBzq" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/a642af96-e239-4c5f-b50d-7661ff51deec.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/3a5f3056-ffe6-42eb-bd52-122afcbd22b2.jpg" alt="Worker preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Worker</h2>
+      <p class="subtitle">Quaternius · People &amp; Characters</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>Yes</dd>
+        <dt>Triangles</dt><dd>3350</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/Yg2bQZO6Hj" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/3a5f3056-ffe6-42eb-bd52-122afcbd22b2.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/24a1b3b5-fc90-47bc-8e22-02914324cf8d.jpg" alt="Ocean preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Ocean</h2>
+      <p class="subtitle">Poly by Google · Scenes &amp; Levels</p>
+      <dl>
+        <dt>License</dt><dd>Creative Commons Attribution</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>800</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/faUostvShTI" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/24a1b3b5-fc90-47bc-8e22-02914324cf8d.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/941391c3-04a0-43fe-9f7a-c8e7d3b3a77d.jpg" alt="Sail Ship preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Sail Ship</h2>
+      <p class="subtitle">Quaternius · Transport</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>3302</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/cIzO4MBPqI" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/941391c3-04a0-43fe-9f7a-c8e7d3b3a77d.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+<article class="card">
+    <div class="preview"><img src="https://static.poly.pizza/e36966b4-e13e-46e8-aa2c-f9b643536d46.jpg" alt="Small Bridge preview" loading="lazy" /></div>
+    <div class="content">
+      <h2>Small Bridge</h2>
+      <p class="subtitle">Quaternius · Transport</p>
+      <dl>
+        <dt>License</dt><dd>Public Domain / CC0</dd>
+        <dt>Animated</dt><dd>No</dd>
+        <dt>Triangles</dt><dd>2880</dd>
+        <dt>Usages</dt>
+        <dd>
+          <ul class="usage-list">
+            <li>Review Garden scenery candidate</li>
+          </ul>
+        </dd>
+      </dl>
+      <div class="links">
+        <a href="https://poly.pizza/m/j4KsIuJYnq" target="_blank" rel="noreferrer">Source page</a>
+        <a href="https://static.poly.pizza/e36966b4-e13e-46e8-aa2c-f9b643536d46.glb" target="_blank" rel="noreferrer">Direct GLB</a>
+      </div>
+      
+    </div>
+  </article>
+    </section>
+  </main>
+</body>
+</html>

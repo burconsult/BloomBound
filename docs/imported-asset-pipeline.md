@@ -42,6 +42,7 @@ Supporting docs live in:
 
 - [credits.md](/Users/john/Developer/Bloombound/docs/credits.md)
 - [review-guide.md](/Users/john/Developer/Bloombound/docs/review-guide.md)
+- [public/asset-catalogue.html](/Users/john/Developer/Bloombound/public/asset-catalogue.html)
 
 ## Selection Rules
 
@@ -277,6 +278,24 @@ If you only want the lightweight governance check, run:
 ```bash
 npm run audit:imports
 ```
+
+## Printable Asset Catalogue
+
+The repo now generates a print-friendly imported asset catalogue from [credits.md](/Users/john/Developer/Bloombound/docs/credits.md), enriched with live metadata and preview images from the Poly Pizza source pages.
+
+Generate it with:
+
+```bash
+npm run catalogue:assets
+```
+
+Output:
+
+- [public/asset-catalogue.html](/Users/john/Developer/Bloombound/public/asset-catalogue.html)
+
+The generator caches fetched Poly Pizza page metadata in:
+
+- [docs/.asset-catalogue-cache.json](/Users/john/Developer/Bloombound/docs/.asset-catalogue-cache.json)
 
 That script verifies two things:
 
