@@ -29,7 +29,7 @@ import {
   getImportedAssetModelSpec,
   type ImportedAssetRenderSpec,
 } from '../../assets/ImportedAssetCatalog';
-import { createTerrainRise, pushBoxCollider, pushCircleCollider } from './regionPrimitives';
+import { pushBoxCollider, pushCircleCollider } from './regionPrimitives';
 import type {
   BiomeKit,
   DecoratorPlacement,
@@ -189,7 +189,7 @@ const BIOME_KITS: Record<string, BiomeKit> = {
   mosslight_hollow: {
     id: 'mosslight-hollow-kit',
     regionId: 'mosslight_hollow',
-    families: ['tree', 'rock', 'flora', 'landmark', 'path'],
+    families: ['tree', 'rock', 'flora', 'landmark', 'path', 'animal'],
     approvedAssetIds: [
       'review-scenery-cobblestone-path',
       'review-scenery-cobblestone-path-long',
@@ -202,6 +202,7 @@ const BIOME_KITS: Record<string, BiomeKit> = {
       'review-scenery-path-straight-user',
       'review-scenery-arch-user',
       'review-scenery-birch-tree-user',
+      'review-animal-wolf',
     ],
     targetDensity: 'lush',
     placementZones: ['shrine', 'roots', 'shelves'],
@@ -310,7 +311,7 @@ export function createImportedValleyRig(
   mountBoundaryMountains(scene, colliders, importedDisplays);
   mountBoundaryForests(scene, colliders, importedDisplays);
   mountMainRoutes(scene, importedDisplays);
-  mountSouthCoastline(scene, importedDisplays, ambientUpdaters);
+  mountSouthCoastline(scene, colliders, importedDisplays, ambientUpdaters);
   mountSouthSeaShip(scene, importedDisplays, ambientUpdaters);
   mountAmbientFauna(scene, importedDisplays, ambientUpdaters);
   const regionMountHandlers = new Map<string, () => void>([
@@ -393,33 +394,49 @@ function mountBoundaryMountains(
   importedDisplays: ImportedReviewFigure[],
 ): void {
   const placements: LivePlacement[] = [
-    { sourceId: 'review-scenery-mountain-rts', position: [-56, 0.02, 37], rotation: -0.14, collider: { kind: 'circle', radius: 4.6 }, modelOverride: { targetHeight: 9.2 } },
-    { sourceId: 'review-scenery-mountain-rts', position: [-58, 0.02, 10], rotation: 0.08, collider: { kind: 'circle', radius: 4.2 }, modelOverride: { targetHeight: 8.6 } },
-    { sourceId: 'review-scenery-mountain-rts', position: [-54, 0.02, -20], rotation: -0.22, collider: { kind: 'circle', radius: 4.5 }, modelOverride: { targetHeight: 9.0 } },
-    { sourceId: 'review-scenery-mountain-rts', position: [-40, 0.02, -51], rotation: 0.04, collider: { kind: 'circle', radius: 3.8 }, modelOverride: { targetHeight: 7.8 } },
-    { sourceId: 'review-scenery-mountain-rts', position: [-14, 0.02, -56], rotation: -0.06, collider: { kind: 'circle', radius: 3.6 }, modelOverride: { targetHeight: 7.4 } },
-    { sourceId: 'review-scenery-mountain-rts', position: [18, 0.02, -56], rotation: 0.04, collider: { kind: 'circle', radius: 3.6 }, modelOverride: { targetHeight: 7.6 } },
-    { sourceId: 'review-scenery-mountain-rts', position: [42, 0.02, -51], rotation: 0.12, collider: { kind: 'circle', radius: 3.9 }, modelOverride: { targetHeight: 8.1 } },
-    { sourceId: 'review-scenery-mountain-rts', position: [57, 0.02, -19], rotation: -0.16, collider: { kind: 'circle', radius: 4.6 }, modelOverride: { targetHeight: 9.1 } },
-    { sourceId: 'review-scenery-mountain-rts', position: [58, 0.02, 10], rotation: 0.12, collider: { kind: 'circle', radius: 4.3 }, modelOverride: { targetHeight: 8.8 } },
-    { sourceId: 'review-scenery-mountain-rts', position: [53, 0.02, 38], rotation: -0.1, collider: { kind: 'circle', radius: 4.4 }, modelOverride: { targetHeight: 9.4 } },
-    { sourceId: 'review-scenery-mountain-rts', position: [18, 0.02, 56], rotation: 0.08, collider: { kind: 'circle', radius: 3.8 }, modelOverride: { targetHeight: 7.9 } },
-    { sourceId: 'review-scenery-mountain-rts', position: [-18, 0.02, 56], rotation: -0.12, collider: { kind: 'circle', radius: 4.0 }, modelOverride: { targetHeight: 8.3 } },
-    { sourceId: 'review-scenery-mountain-rts', position: [-50, 0.02, 27], rotation: 0.14, collider: { kind: 'circle', radius: 4.1 }, modelOverride: { targetHeight: 8.1 } },
-    { sourceId: 'review-scenery-mountains-user', position: [-50, 0.02, -57], rotation: 0.08, collider: { kind: 'circle', radius: 3.6 }, modelOverride: { targetHeight: 6.2 } },
-    { sourceId: 'review-scenery-mountain-group-user', position: [0, 0.02, -60], rotation: -0.06, collider: { kind: 'circle', radius: 3.2 }, modelOverride: { targetHeight: 5.8 } },
-    { sourceId: 'review-scenery-mountain-group-user', position: [48, 0.02, -57], rotation: 0.14, collider: { kind: 'circle', radius: 3.4 }, modelOverride: { targetHeight: 5.8 } },
-    { sourceId: 'review-scenery-mountain-group-user', position: [-56, 0.02, 46], rotation: 0.12, collider: { kind: 'circle', radius: 3.2 }, modelOverride: { targetHeight: 5.4 } },
-    { sourceId: 'review-scenery-mountain-group-user', position: [55, 0.02, 46], rotation: -0.08, collider: { kind: 'circle', radius: 3.2 }, modelOverride: { targetHeight: 5.6 } },
-    { sourceId: 'review-scenery-mountains-user', position: [-62, 0.02, -5], rotation: -0.06, collider: { kind: 'circle', radius: 3.8 }, modelOverride: { targetHeight: 6.6 } },
-    { sourceId: 'review-scenery-mountains-user', position: [-60, 0.02, 22], rotation: 0.14, collider: { kind: 'circle', radius: 3.8 }, modelOverride: { targetHeight: 6.4 } },
-    { sourceId: 'review-scenery-mountain-group-user', position: [-34, 0.02, 58], rotation: 0.12, collider: { kind: 'circle', radius: 3.1 }, modelOverride: { targetHeight: 5.5 } },
-    { sourceId: 'review-scenery-mountain-group-user', position: [0, 0.02, 61], rotation: -0.02, collider: { kind: 'circle', radius: 3.3 }, modelOverride: { targetHeight: 5.9 } },
-    { sourceId: 'review-scenery-mountain-group-user', position: [34, 0.02, 58], rotation: -0.14, collider: { kind: 'circle', radius: 3.1 }, modelOverride: { targetHeight: 5.6 } },
-    { sourceId: 'review-scenery-mountains-user', position: [60, 0.02, 33], rotation: -0.08, collider: { kind: 'circle', radius: 3.9 }, modelOverride: { targetHeight: 6.5 } },
-    { sourceId: 'review-scenery-mountains-user', position: [63, 0.02, -8], rotation: 0.12, collider: { kind: 'circle', radius: 3.8 }, modelOverride: { targetHeight: 6.7 } },
-    { sourceId: 'review-scenery-mountains-user', position: [34, 0.02, -61], rotation: 0.18, collider: { kind: 'circle', radius: 3.7 }, modelOverride: { targetHeight: 6.2 } },
-    { sourceId: 'review-scenery-mountains-user', position: [-22, 0.02, -63], rotation: -0.12, collider: { kind: 'circle', radius: 3.7 }, modelOverride: { targetHeight: 6.1 } },
+    // -- West wall (top to bottom) --
+    { sourceId: 'review-scenery-mountain-rts', position: [-62, 0.02, 40], rotation: -0.14, collider: { kind: 'circle', radius: 8.4 }, modelOverride: { targetHeight: 20.0 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [-64, 0.02, 24], rotation: 0.22, collider: { kind: 'circle', radius: 7.8 }, modelOverride: { targetHeight: 18.6 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [-66, 0.02, 8], rotation: 0.08, collider: { kind: 'circle', radius: 8.0 }, modelOverride: { targetHeight: 19.4 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [-64, 0.02, -8], rotation: -0.32, collider: { kind: 'circle', radius: 7.6 }, modelOverride: { targetHeight: 18.2 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [-60, 0.02, -22], rotation: -0.22, collider: { kind: 'circle', radius: 8.2 }, modelOverride: { targetHeight: 19.8 } },
+    // -- Northwest corner --
+    { sourceId: 'review-scenery-mountain-rts', position: [-52, 0.02, -42], rotation: 0.18, collider: { kind: 'circle', radius: 7.8 }, modelOverride: { targetHeight: 18.8 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [-44, 0.02, -52], rotation: 0.04, collider: { kind: 'circle', radius: 7.4 }, modelOverride: { targetHeight: 17.6 } },
+    // -- Coastline gap: no mountains between NW and NE corners to keep beach open --
+    // -- Northeast corner --
+    { sourceId: 'review-scenery-mountain-rts', position: [44, 0.02, -52], rotation: 0.12, collider: { kind: 'circle', radius: 7.4 }, modelOverride: { targetHeight: 17.8 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [54, 0.02, -42], rotation: -0.26, collider: { kind: 'circle', radius: 7.6 }, modelOverride: { targetHeight: 18.4 } },
+    // -- East wall (top to bottom) --
+    { sourceId: 'review-scenery-mountain-rts', position: [63, 0.02, -22], rotation: -0.16, collider: { kind: 'circle', radius: 8.2 }, modelOverride: { targetHeight: 20.2 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [66, 0.02, -6], rotation: 0.28, collider: { kind: 'circle', radius: 8.0 }, modelOverride: { targetHeight: 19.6 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [64, 0.02, 10], rotation: 0.12, collider: { kind: 'circle', radius: 7.8 }, modelOverride: { targetHeight: 19.0 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [62, 0.02, 26], rotation: -0.34, collider: { kind: 'circle', radius: 8.4 }, modelOverride: { targetHeight: 20.4 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [58, 0.02, 42], rotation: -0.1, collider: { kind: 'circle', radius: 8.0 }, modelOverride: { targetHeight: 19.2 } },
+    // -- Southeast corner --
+    { sourceId: 'review-scenery-mountain-rts', position: [48, 0.02, 54], rotation: 0.22, collider: { kind: 'circle', radius: 7.6 }, modelOverride: { targetHeight: 18.0 } },
+    // -- South wall --
+    { sourceId: 'review-scenery-mountain-rts', position: [32, 0.02, 62], rotation: -0.14, collider: { kind: 'circle', radius: 7.2 }, modelOverride: { targetHeight: 17.4 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [12, 0.02, 64], rotation: 0.08, collider: { kind: 'circle', radius: 7.0 }, modelOverride: { targetHeight: 17.0 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [-12, 0.02, 64], rotation: -0.12, collider: { kind: 'circle', radius: 7.2 }, modelOverride: { targetHeight: 17.6 } },
+    { sourceId: 'review-scenery-mountain-rts', position: [-32, 0.02, 62], rotation: 0.18, collider: { kind: 'circle', radius: 7.4 }, modelOverride: { targetHeight: 18.2 } },
+    // -- Southwest corner --
+    { sourceId: 'review-scenery-mountain-rts', position: [-48, 0.02, 54], rotation: -0.24, collider: { kind: 'circle', radius: 7.8 }, modelOverride: { targetHeight: 18.6 } },
+    // -- Fill mountains (second layer, behind primary ring) --
+    // NW/NE corner fills
+    { sourceId: 'review-scenery-mountains-user', position: [-56, 0.02, -56], rotation: 0.08, collider: { kind: 'circle', radius: 6.4 }, modelOverride: { targetHeight: 14.0 } },
+    { sourceId: 'review-scenery-mountains-user', position: [56, 0.02, -56], rotation: -0.06, collider: { kind: 'circle', radius: 6.4 }, modelOverride: { targetHeight: 14.2 } },
+    // West/East wall depth fills
+    { sourceId: 'review-scenery-mountains-user', position: [-70, 0.02, -4], rotation: -0.16, collider: { kind: 'circle', radius: 6.8 }, modelOverride: { targetHeight: 14.8 } },
+    { sourceId: 'review-scenery-mountains-user', position: [-68, 0.02, 32], rotation: 0.24, collider: { kind: 'circle', radius: 6.6 }, modelOverride: { targetHeight: 14.4 } },
+    { sourceId: 'review-scenery-mountains-user', position: [70, 0.02, -4], rotation: 0.12, collider: { kind: 'circle', radius: 6.8 }, modelOverride: { targetHeight: 15.0 } },
+    { sourceId: 'review-scenery-mountains-user', position: [68, 0.02, 34], rotation: -0.08, collider: { kind: 'circle', radius: 6.6 }, modelOverride: { targetHeight: 14.6 } },
+    // SW/SE/S wall depth fills
+    { sourceId: 'review-scenery-mountain-group-user', position: [-60, 0.02, 50], rotation: 0.12, collider: { kind: 'circle', radius: 5.8 }, modelOverride: { targetHeight: 12.4 } },
+    { sourceId: 'review-scenery-mountain-group-user', position: [60, 0.02, 50], rotation: -0.18, collider: { kind: 'circle', radius: 5.8 }, modelOverride: { targetHeight: 12.6 } },
+    { sourceId: 'review-scenery-mountain-group-user', position: [-38, 0.02, 66], rotation: 0.14, collider: { kind: 'circle', radius: 5.6 }, modelOverride: { targetHeight: 12.0 } },
+    { sourceId: 'review-scenery-mountain-group-user', position: [0, 0.02, 68], rotation: -0.02, collider: { kind: 'circle', radius: 5.8 }, modelOverride: { targetHeight: 12.2 } },
+    { sourceId: 'review-scenery-mountain-group-user', position: [38, 0.02, 66], rotation: -0.14, collider: { kind: 'circle', radius: 5.6 }, modelOverride: { targetHeight: 12.0 } },
   ];
 
   mountPlacements(scene, colliders, importedDisplays, [], placements);
@@ -736,7 +753,7 @@ function mountHeartGroveImports(
       collider: { kind: 'circle', radius: 0.92 },
       regionId: 'heart_grove',
       effect: 'bubbles',
-      modelOverride: { theme: SUNKEN_STRUCTURE_THEME, targetHeight: 1.34 },
+      modelOverride: { theme: HEART_STRUCTURE_THEME, targetHeight: 1.34 },
     },
     {
       sourceId: 'review-scenery-oak-tree',
@@ -815,7 +832,7 @@ function mountHeartGroveImports(
       position: [-18.8, 0.02, 7.6],
       rotation: 0.16,
       collider: { kind: 'circle', radius: 0.98 },
-      modelOverride: { targetHeight: 3.16 },
+      modelOverride: { targetHeight: 3.16, theme: HEART_TREE_THEME },
     },
     {
       sourceId: 'review-scenery-birch-tree-user',
@@ -1353,7 +1370,7 @@ function mountCinderMeadowImports(
     },
     {
       sourceId: 'review-scenery-autumn-tree',
-      position: [-35.4, 0.02, -12.8],
+      position: [-35.1, 0.02, -12.5],
       rotation: 0.18,
       modelOverride: { targetHeight: 3.8, theme: CINDER_TREE_THEME },
     },
@@ -1374,7 +1391,7 @@ function mountCinderMeadowImports(
     },
     {
       sourceId: 'review-scenery-autumn-tree',
-      position: [-24.1, 0.02, -21.2],
+      position: [-23.8, 0.02, -20.9],
       rotation: -0.12,
       modelOverride: { targetHeight: 4.1, theme: CINDER_TREE_THEME },
     },
@@ -1395,7 +1412,7 @@ function mountCinderMeadowImports(
     },
     {
       sourceId: 'review-scenery-autumn-tree',
-      position: [-33.8, 0.02, -10.8],
+      position: [-33.5, 0.02, -10.5],
       rotation: 0.08,
       modelOverride: { targetHeight: 3.7, theme: CINDER_TREE_THEME },
     },
@@ -1416,7 +1433,7 @@ function mountCinderMeadowImports(
     },
     {
       sourceId: 'review-scenery-autumn-tree',
-      position: [-20.8, 0.02, -18.6],
+      position: [-20.5, 0.02, -18.3],
       rotation: -0.18,
       modelOverride: { targetHeight: 3.6, theme: CINDER_TREE_THEME },
     },
@@ -1859,7 +1876,7 @@ function mountCloudmillImports(
     },
     {
       sourceId: 'review-animal-crow',
-      position: [34.6, 0.02, 26.6],
+      position: [34.2, 3.28, 26.8],
       rotation: -0.18,
     },
   ];
@@ -1869,6 +1886,7 @@ function mountCloudmillImports(
 
 function mountSouthCoastline(
   scene: Scene,
+  colliders: TraversalCollider[],
   importedDisplays: ImportedReviewFigure[],
   ambientUpdaters: Array<(delta: number, elapsed: number) => void>,
 ): void {
@@ -1902,18 +1920,6 @@ function mountSouthCoastline(
   wetSand.position.set(0, 0.012, -1.8);
   wetSand.receiveShadow = true;
   coastline.add(wetSand);
-
-  const cliffShelves: Mesh[] = [];
-  for (const shelf of [
-    { position: [-24, -0.14, 7.6], scale: [10.2, 1.8, 4.2] as [number, number, number], color: '#6f6a5f' },
-    { position: [25.5, -0.12, 7.2], scale: [9.4, 1.6, 4.0] as [number, number, number], color: '#746f63' },
-  ]) {
-    const rise = createTerrainRise(shelf.scale, shelf.color);
-    rise.position.set(shelf.position[0], shelf.position[1], shelf.position[2]);
-    rise.userData.baseY = shelf.position[1];
-    coastline.add(rise);
-    cliffShelves.push(rise);
-  }
 
   const sea = new Mesh(
     new PlaneGeometry(92, 34),
@@ -1987,72 +1993,72 @@ function mountSouthCoastline(
 
   scene.add(coastline);
 
-  mountPlacements(scene, [], importedDisplays, [], [
+  mountPlacements(scene, colliders, importedDisplays, [], [
+    // West gulf edge rocks (cinder palette)
     {
       sourceId: 'review-scenery-rocks-rts',
-      position: [-17.4, 0.02, -58.4],
+      position: [-20.6, 0.02, -58.6],
       rotation: -0.22,
-      modelOverride: { theme: CLOUD_ROCK_THEME, targetHeight: 1.46 },
+      collider: { kind: 'circle', radius: 1.6 },
+      modelOverride: { theme: CINDER_ROCK_THEME, targetHeight: 3.2 },
     },
     {
       sourceId: 'review-scenery-rock-rts',
-      position: [-9.8, 0.02, -58.8],
-      rotation: 0.14,
-      modelOverride: { theme: CLOUD_ROCK_THEME, targetHeight: 1.34 },
+      position: [-6.2, 0.02, -58.4],
+      rotation: 0.34,
+      collider: { kind: 'circle', radius: 1.2 },
+      modelOverride: { theme: CINDER_ROCK_THEME, targetHeight: 2.6 },
     },
+    // Beach flags
+    {
+      sourceId: 'review-scenery-flag-user',
+      position: [-8.4, 0.02, -60.2],
+      rotation: 0.14,
+      modelOverride: { theme: CINDER_TREE_THEME, targetHeight: 2.2 },
+    },
+    {
+      sourceId: 'review-scenery-flag-user',
+      position: [12.6, 0.02, -60.8],
+      rotation: -0.22,
+      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 2.4 },
+    },
+    // East gulf edge rocks (cloud palette)
     {
       sourceId: 'review-scenery-rocks-rts',
-      position: [2.1, 0.02, -58.0],
-      rotation: -0.1,
-      modelOverride: { theme: CLOUD_ROCK_THEME, targetHeight: 1.54 },
+      position: [22.4, 0.02, -58.8],
+      rotation: -0.28,
+      collider: { kind: 'circle', radius: 1.6 },
+      modelOverride: { theme: CLOUD_ROCK_THEME, targetHeight: 3.0 },
     },
+    // Trees framing the west gulf (cinder palette)
     {
-      sourceId: 'review-scenery-rock-rts',
-      position: [15.7, 0.02, -58.7],
+      sourceId: 'review-scenery-pine-trees',
+      position: [-23.2, 0.02, -55.4],
       rotation: 0.18,
-      modelOverride: { theme: CLOUD_ROCK_THEME, targetHeight: 1.28 },
+      collider: { kind: 'circle', radius: 1.2 },
+      modelOverride: { theme: CINDER_TREE_THEME, targetHeight: 4.6 },
     },
     {
       sourceId: 'review-scenery-birch-tree-user',
-      position: [-22.6, 0.02, -55.9],
+      position: [-18.6, 0.02, -56.2],
       rotation: 0.14,
-      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 3.22 },
+      collider: { kind: 'circle', radius: 1.0 },
+      modelOverride: { theme: CINDER_TREE_THEME, targetHeight: 3.6 },
+    },
+    // Trees framing the east gulf (cloud palette)
+    {
+      sourceId: 'review-scenery-pine-trees',
+      position: [25.4, 0.02, -55.2],
+      rotation: -0.22,
+      collider: { kind: 'circle', radius: 1.2 },
+      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 4.6 },
     },
     {
       sourceId: 'review-scenery-birch-tree-user',
-      position: [27.4, 0.02, -56.1],
+      position: [20.2, 0.02, -56.4],
       rotation: -0.16,
-      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 3.18 },
-    },
-    {
-      sourceId: 'review-scenery-pine-trees',
-      position: [-28.8, 0.02, -55.0],
-      rotation: 0.18,
-      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 4.0 },
-    },
-    {
-      sourceId: 'review-scenery-pine-trees',
-      position: [31.8, 0.02, -54.8],
-      rotation: -0.22,
-      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 4.1 },
-    },
-    {
-      sourceId: 'review-scenery-tree-cluster-rts',
-      position: [-2.4, 0.02, -54.9],
-      rotation: 0.06,
-      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 3.7 },
-    },
-    {
-      sourceId: 'review-scenery-rocks-rts',
-      position: [-27.8, 0.02, -57.0],
-      rotation: 0.16,
-      modelOverride: { theme: CLOUD_ROCK_THEME, targetHeight: 1.58 },
-    },
-    {
-      sourceId: 'review-scenery-rocks-rts',
-      position: [27.7, 0.02, -57.2],
-      rotation: -0.14,
-      modelOverride: { theme: CLOUD_ROCK_THEME, targetHeight: 1.52 },
+      collider: { kind: 'circle', radius: 1.0 },
+      modelOverride: { theme: CLOUD_TREE_THEME, targetHeight: 3.4 },
     },
   ]);
 
@@ -2072,11 +2078,6 @@ function mountSouthCoastline(
       wash.position.z += Math.sin(elapsed * (0.62 + index * 0.04) + index) * 0.002;
       material.opacity = 0.26 + Math.sin(elapsed * 1.16 + index * 0.4) * 0.05;
     });
-    cliffShelves.forEach((shelf, index) => {
-      shelf.position.y =
-        ((shelf.userData.baseY as number | undefined) ?? shelf.position.y) +
-        Math.sin(elapsed * 0.22 + index * 0.9) * 0.02;
-    });
   });
 }
 
@@ -2087,21 +2088,21 @@ function mountSouthSeaShip(
 ): void {
   const imported = createImportedReviewFigure({
     ...getLiveAssetModelSpec('review-scenery-sail-ship-user'),
-    targetHeight: 4.6,
+    targetHeight: 7.2,
     bobAmplitude: 0,
     bobSpeed: 0,
   });
-  imported.group.position.set(12, -1.02, -78.8);
+  imported.group.position.set(8, -0.6, -86);
   scene.add(imported.group);
   importedDisplays.push(imported);
 
   ambientUpdaters.push((_delta, elapsed) => {
-    imported.group.position.x = 12 + Math.sin(elapsed * 0.18) * 0.52;
-    imported.group.position.z = -78.8 + Math.cos(elapsed * 0.14) * 0.76;
+    imported.group.position.x = 8 + Math.sin(elapsed * 0.18) * 0.7;
+    imported.group.position.z = -86 + Math.cos(elapsed * 0.14) * 0.9;
     imported.group.position.y =
-      -1.02 +
-      Math.sin(elapsed * 1.12) * 0.07 +
-      Math.cos(elapsed * 0.46) * 0.02;
+      -0.6 +
+      Math.sin(elapsed * 1.12) * 0.09 +
+      Math.cos(elapsed * 0.46) * 0.03;
     imported.group.rotation.y = 0.18 + Math.sin(elapsed * 0.16) * 0.1;
     imported.group.rotation.z = Math.sin(elapsed * 1.08) * 0.05;
     imported.group.rotation.x = Math.cos(elapsed * 1.34) * 0.03;
@@ -2123,12 +2124,20 @@ function mountAmbientFauna(
       phase: 0.4,
     },
     {
-      sourceId: 'review-animal-fox',
+      sourceId: 'review-animal-wolf',
       center: [-27.8, 0.02, 21.6] as [number, number, number],
-      bounds: [2.1, 1.5] as [number, number],
-      walkSpeed: 0.98,
-      runSpeed: 1.94,
+      bounds: [3.2, 2.4] as [number, number],
+      walkSpeed: 1.2,
+      runSpeed: 2.6,
       phase: 1.2,
+    },
+    {
+      sourceId: 'review-animal-shiba',
+      center: [4, 0.02, -62] as [number, number, number],
+      bounds: [8.0, 3.0] as [number, number],
+      walkSpeed: 1.4,
+      runSpeed: 2.8,
+      phase: 0.8,
     },
   ];
 
@@ -2199,15 +2208,6 @@ function mountAmbientFauna(
       height: 0.18,
       speed: 1.1,
       phase: 2.2,
-    },
-    {
-      sourceId: 'review-animal-crow',
-      center: [-29.8, 0.02, -16.4] as [number, number, number],
-      radiusX: 2.6,
-      radiusZ: 1.5,
-      height: 1.18,
-      speed: 0.42,
-      phase: 0.8,
     },
   ];
 

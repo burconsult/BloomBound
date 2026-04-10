@@ -17,6 +17,8 @@ export class Renderer {
   readonly size = new Vector2();
   private readonly post: PostProcessingPipeline;
   private portalVista: PortalVistaRig | null = null;
+  private contextLost = false;
+  private contextLostOverlay: HTMLElement | null = null;
 
   constructor(private readonly root: HTMLElement) {
     const canvas = document.createElement('canvas');
@@ -50,6 +52,9 @@ export class Renderer {
     );
     this.root.appendChild(this.renderer.domElement);
 
+    canvas.addEventListener('webglcontextlost', this.onContextLost);
+    canvas.addEventListener('webglcontextrestored', this.onContextRestored);
+
     this.resize();
     window.addEventListener('resize', this.resize);
   }
@@ -75,6 +80,7 @@ export class Renderer {
   }
 
   render(scene: Scene, delta: number): void {
+    if (this.contextLost) return;
     this.renderer.toneMappingExposure =
       typeof scene.userData.toneMappingExposure === 'number'
         ? scene.userData.toneMappingExposure
@@ -86,10 +92,32 @@ export class Renderer {
 
   dispose(): void {
     window.removeEventListener('resize', this.resize);
+    this.canvas.removeEventListener('webglcontextlost', this.onContextLost);
+    this.canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
     this.portalVista?.dispose();
     this.post.dispose();
     this.renderer.dispose();
+    this.contextLostOverlay?.remove();
   }
+
+  private readonly onContextLost = (event: Event): void => {
+    event.preventDefault();
+    this.contextLost = true;
+    const overlay = document.createElement('div');
+    overlay.style.cssText =
+      'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.85);color:#fff;font:1.1rem/1.6 sans-serif;text-align:center;padding:2rem;';
+    overlay.textContent =
+      'Graphics context lost — the GPU was reset. The game will resume automatically when the context is restored.';
+    this.root.appendChild(overlay);
+    this.contextLostOverlay = overlay;
+  };
+
+  private readonly onContextRestored = (): void => {
+    this.contextLost = false;
+    this.contextLostOverlay?.remove();
+    this.contextLostOverlay = null;
+    this.resize();
+  };
 
   private readonly resize = (): void => {
     const width = window.innerWidth;

@@ -120,7 +120,7 @@ export function createImportedPlayerAvatar(
       lastElapsed = elapsed;
 
       const targetClip = resolveMovementClip(
-        !grounded ? (sprinting ? 'run' : 'walk') : movementRatio > 0.82 ? 'run' : movementRatio > 0.08 ? 'walk' : 'idle',
+        !grounded ? 'idle' : movementRatio > 0.82 ? 'run' : movementRatio > 0.08 ? 'walk' : 'idle',
       );
       activateAction(targetClip, 0.22);
       const movementAction = findImportedAction(clipActions, clips, [targetClip]);
@@ -228,13 +228,13 @@ async function loadPlayerAsset(): Promise<{
       scene: gltf.scene,
       clips: gltf.animations,
     }));
+    playerAssetPromise.catch(() => {
+      playerAssetPromise = null;
+    });
   }
 
   const loaded = await playerAssetPromise;
   return {
-    // This scene is only mounted once for the live player avatar. Keeping the
-    // original loaded rig intact is more reliable than cloning a skinned mesh
-    // hierarchy for this particular asset.
     scene: loaded.scene,
     clips: loaded.clips,
   };

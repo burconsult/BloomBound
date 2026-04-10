@@ -30,7 +30,10 @@ export class Input {
     window.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('keyup', this.handleKeyUp);
     window.removeEventListener('mousemove', this.handleMouseMove);
+    window.removeEventListener('blur', this.handleBlur);
+    document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     document.removeEventListener('pointerlockchange', this.handlePointerLockChange);
+    document.removeEventListener('pointerlockerror', this.handlePointerLockError);
     this.target.removeEventListener('pointerdown', this.handlePointerDown);
   }
 
@@ -38,18 +41,36 @@ export class Input {
     window.addEventListener('keydown', this.handleKeyDown);
     window.addEventListener('keyup', this.handleKeyUp);
     window.addEventListener('mousemove', this.handleMouseMove);
+    window.addEventListener('blur', this.handleBlur);
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
     document.addEventListener('pointerlockchange', this.handlePointerLockChange);
+    document.addEventListener('pointerlockerror', this.handlePointerLockError);
     this.target.addEventListener('pointerdown', this.handlePointerDown);
   }
 
   private readonly handlePointerDown = (): void => {
     if (!this.pointerLocked) {
-      this.target.requestPointerLock();
+      try {
+        this.target.requestPointerLock();
+      } catch { /* pointer lock unavailable */ }
     }
   };
 
   private readonly handlePointerLockChange = (): void => {
     this.pointerLocked = document.pointerLockElement === this.target;
+    if (!this.pointerLocked) this.pressed.clear();
+  };
+
+  private readonly handlePointerLockError = (): void => {
+    this.pointerLocked = false;
+  };
+
+  private readonly handleBlur = (): void => {
+    this.pressed.clear();
+  };
+
+  private readonly handleVisibilityChange = (): void => {
+    if (document.hidden) this.pressed.clear();
   };
 
   private readonly handleMouseMove = (event: MouseEvent): void => {

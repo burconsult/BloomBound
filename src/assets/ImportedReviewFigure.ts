@@ -309,25 +309,26 @@ async function loadImportedAsset(
   url: string,
 ): Promise<{ scene: Group; clips: AnimationClip[]; hasSkinnedMeshes: boolean }> {
   if (!assetPromises.has(url)) {
-    assetPromises.set(
-      url,
-      loader.loadAsync(url).then((gltf) => {
-        let hasSkinnedMeshes = false;
-        gltf.scene.traverse((child) => {
-          if (child instanceof Group) {
-            return;
-          }
-          if ('isSkinnedMesh' in child && child.isSkinnedMesh) {
-            hasSkinnedMeshes = true;
-          }
-        });
-        return {
-          scene: gltf.scene,
-          clips: gltf.animations,
-          hasSkinnedMeshes,
-        };
-      }),
-    );
+    const promise = loader.loadAsync(url).then((gltf) => {
+      let hasSkinnedMeshes = false;
+      gltf.scene.traverse((child) => {
+        if (child instanceof Group) {
+          return;
+        }
+        if ('isSkinnedMesh' in child && child.isSkinnedMesh) {
+          hasSkinnedMeshes = true;
+        }
+      });
+      return {
+        scene: gltf.scene,
+        clips: gltf.animations,
+        hasSkinnedMeshes,
+      };
+    });
+    promise.catch(() => {
+      assetPromises.delete(url);
+    });
+    assetPromises.set(url, promise);
   }
 
   const loaded = await assetPromises.get(url)!;

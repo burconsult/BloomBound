@@ -471,7 +471,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     ambientClipMatchers: ['idle_headlow', 'idle_2', 'idle', 'eating'],
     interactionClipMatchers: ['walk', 'gallop'],
   }),
-  entry('review-animal-wolf', 'review', 'animal', 'Quaternius', 'CC0', 474, 'wolf', { kind: 'circle', radius: 0.94 }, { kind: 'locomotion', ambient: ['idle_2_headlow', 'idle_2', 'idle', 'eating'], interact: ['walk', 'gallop'] }, false, {
+  entry('review-animal-wolf', 'approved', 'animal', 'Quaternius', 'CC0', 474, 'wolf', { kind: 'circle', radius: 0.94 }, { kind: 'locomotion', ambient: ['idle_2_headlow', 'idle_2', 'idle', 'eating'], interact: ['walk', 'gallop'] }, true, {
     url: '/models/review-wolf-quaternius.glb',
     targetHeight: 0.96,
     yaw: -0.18,
@@ -492,7 +492,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     ambientClipMatchers: ['idle_2_headlow', 'idle_2', 'idle', 'eating'],
     interactionClipMatchers: ['walk', 'gallop'],
   }),
-  entry('review-animal-shiba', 'review', 'animal', 'Quaternius', 'CC0', 409, 'shiba', { kind: 'circle', radius: 0.86 }, { kind: 'locomotion', ambient: ['idle_2_headlow', 'idle_2', 'idle', 'eating'], interact: ['walk', 'gallop'] }, false, {
+  entry('review-animal-shiba', 'approved', 'animal', 'Quaternius', 'CC0', 409, 'shiba', { kind: 'circle', radius: 0.86 }, { kind: 'locomotion', ambient: ['idle_2_headlow', 'idle_2', 'idle', 'eating'], interact: ['walk', 'gallop'] }, true, {
     url: '/models/review-shiba-quaternius.glb',
     targetHeight: 0.84,
     yaw: 0.08,

@@ -193,8 +193,14 @@ export class Hud {
   }
 
   setPlayerInfo(name: string, color: string): void {
-    this.layer.style.setProperty('--hud-accent', color);
-    this.playerLine.innerHTML = `<span class="hud-player-swatch" style="background:${color}"></span>${name}`;
+    const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(color) ? color : '#cccccc';
+    this.layer.style.setProperty('--hud-accent', safeColor);
+    this.playerLine.replaceChildren();
+    const swatch = document.createElement('span');
+    swatch.className = 'hud-player-swatch';
+    swatch.style.background = safeColor;
+    this.playerLine.appendChild(swatch);
+    this.playerLine.appendChild(document.createTextNode(name));
   }
 
   setCharmCount(collected: number, total: number): void {
@@ -211,10 +217,12 @@ export class Hud {
       ...state.lines.map((line) => {
         const item = document.createElement('li');
         item.className = `hud-task-item is-${line.tone}`;
-        item.innerHTML = `
-          <span class="hud-task-dot"></span>
-          <span class="hud-task-text">${line.text}</span>
-        `;
+        const dot = document.createElement('span');
+        dot.className = 'hud-task-dot';
+        const text = document.createElement('span');
+        text.className = 'hud-task-text';
+        text.textContent = line.text;
+        item.append(dot, text);
         return item;
       }),
     );
@@ -243,5 +251,10 @@ export class Hud {
     this.toastTimer = window.setTimeout(() => {
       this.toastLine.textContent = '';
     }, 2600);
+  }
+
+  dispose(): void {
+    window.clearTimeout(this.toastTimer);
+    this.layer.remove();
   }
 }

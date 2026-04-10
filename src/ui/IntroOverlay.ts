@@ -315,4 +315,9 @@ export class IntroOverlay {
       this.narrationStatus.textContent = message;
     }
   }
+
+  dispose(): void {
+    this.stopNarration();
+    this.overlay.remove();
+  }
 }

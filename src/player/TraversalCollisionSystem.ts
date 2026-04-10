@@ -17,11 +17,13 @@ export type TraversalCollider =
     };
 
 const STEP_VECTOR = new Vector3();
+const MOVE_RESULT = new Vector3();
 const PROBE = new Vector2();
 const CLOSEST = new Vector2();
 const CORRECTION = new Vector2();
 const LOCAL = new Vector2();
 const ROTATED = new Vector2();
+const DEGENERATE_CORRECTION = new Vector2();
 
 export class TraversalCollisionSystem {
   constructor(
@@ -31,7 +33,7 @@ export class TraversalCollisionSystem {
   ) {}
 
   move(current: Vector3, desiredOffset: Vector3): Vector3 {
-    const next = current.clone();
+    const next = MOVE_RESULT.copy(current);
     if (desiredOffset.lengthSq() <= 0) {
       return next;
     }
@@ -87,7 +89,7 @@ export class TraversalCollisionSystem {
     }
 
     if (distance <= 0.0001) {
-      return new Vector2(expandedRadius, 0);
+      return DEGENERATE_CORRECTION.set(expandedRadius, 0);
     }
 
     return PROBE.normalize().multiplyScalar(expandedRadius - distance + 0.001);
@@ -124,9 +126,9 @@ export class TraversalCollisionSystem {
 
     if (collider.rotation) {
       ROTATED.copy(CORRECTION).rotateAround(CLOSEST.set(0, 0), collider.rotation);
-      return ROTATED.clone();
+      return ROTATED;
     }
 
-    return CORRECTION.clone();
+    return CORRECTION;
   }
 }

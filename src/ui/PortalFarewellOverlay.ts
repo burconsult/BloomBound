@@ -93,4 +93,8 @@ export class PortalFarewellOverlay {
 
     this.status.textContent = 'Audio is muted. Opening the portal in a moment.';
   }
+
+  dispose(): void {
+    this.overlay.remove();
+  }
 }

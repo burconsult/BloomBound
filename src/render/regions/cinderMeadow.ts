@@ -285,12 +285,32 @@ export function buildCinderMeadowRegion(
   const foxPathWorld = layout.landmarks.foxPath.map(
     ([x, z]) => new Vector3(x, 0.28, z),
   );
+  const perimeterLoop: Vector3[] = [
+    new Vector3(-25.8, 0.02, -12.0),
+    new Vector3(-24.2, 0.02, -14.4),
+    new Vector3(-23.0, 0.02, -17.6),
+    new Vector3(-25.4, 0.02, -20.2),
+    new Vector3(-28.8, 0.02, -21.0),
+    new Vector3(-32.4, 0.02, -19.4),
+    new Vector3(-34.8, 0.02, -16.6),
+    new Vector3(-35.2, 0.02, -13.2),
+    new Vector3(-33.4, 0.02, -11.4),
+    new Vector3(-30.0, 0.02, -11.0),
+  ];
+  const foxRoamStarted = [false, false];
   let foxesReleased = world.isTaskComplete('guide_foxes_home');
   let foxReleaseStarted = false;
   let doorOpen = foxesReleased ? 1 : 0;
   if (foxesReleased) {
     foxActors.forEach((fox, index) => {
-      fox.setPosition(foxPathWorld[Math.max(foxPathWorld.length - 1 - index, 0)].clone());
+      fox.setPosition(perimeterLoop[index * 5 % perimeterLoop.length].clone());
+      const offset = index * 5;
+      const loopPath = [
+        ...perimeterLoop.slice(offset),
+        ...perimeterLoop.slice(0, offset),
+      ];
+      fox.startPath(loopPath, 0);
+      foxRoamStarted[index] = true;
     });
   }
 
@@ -332,7 +352,18 @@ export function buildCinderMeadowRegion(
       foxReleaseStarted = true;
     }
 
-    foxActors.forEach((fox) => fox.update(delta, elapsed));
+    foxActors.forEach((fox, index) => {
+      fox.update(delta, elapsed);
+      if (foxesReleased && foxReleaseStarted && !fox.isActive) {
+        const offset = (index * 5 + (foxRoamStarted[index] ? 3 : 0)) % perimeterLoop.length;
+        const loopPath = [
+          ...perimeterLoop.slice(offset),
+          ...perimeterLoop.slice(0, offset),
+        ];
+        fox.startPath(loopPath, 0.6 + index * 0.4);
+        foxRoamStarted[index] = true;
+      }
+    });
 
     pathLanterns.forEach((lantern, index) => {
       lantern.position.y =

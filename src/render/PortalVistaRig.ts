@@ -28,6 +28,8 @@ export class PortalVistaRig {
     type: HalfFloatType,
   });
   private readonly materials: PortalVistaMaterial[] = [];
+  private readonly originalSurfaceMaterials: Array<Material | Material[]> = [];
+  private readonly surfaces: Mesh[] = [];
   private readonly orbitGroup = new Group();
   private readonly petals: Mesh[] = [];
   private readonly sparkles = new Sparkles({
@@ -100,6 +102,8 @@ export class PortalVistaRig {
     this.scene.add(this.orbitGroup, this.sparkles);
 
     surfaces.forEach((surface) => {
+      this.originalSurfaceMaterials.push(surface.material);
+      this.surfaces.push(surface);
       const material = new MeshPortalMaterial({
         transparent: true,
         blur: 0,
@@ -164,6 +168,22 @@ export class PortalVistaRig {
       : [sparklesMaterial];
     materialBucket.forEach((material: Material) => {
       material.dispose();
+    });
+
+    const disposeMesh = (mesh: Mesh): void => {
+      mesh.geometry.dispose();
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      mats.forEach((m) => m.dispose());
+    };
+
+    disposeMesh(this.bloomCore);
+    this.orbitGroup.children.forEach((child) => {
+      if (child instanceof Mesh) disposeMesh(child);
+    });
+    this.petals.forEach(disposeMesh);
+
+    this.surfaces.forEach((surface, i) => {
+      surface.material = this.originalSurfaceMaterials[i];
     });
   }
 }

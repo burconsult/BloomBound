@@ -67,6 +67,7 @@ export class Game {
   private portalTransitionTimer = 0;
   private rafId = 0;
   private readonly knownRegionStages = new Map<string, RegionStage>();
+  private readonly eventUnsubscribers: Array<() => void> = [];
 
   constructor(root: HTMLDivElement, options: GameOptions) {
     this.root = root;
@@ -176,41 +177,43 @@ export class Game {
 
     window.addEventListener('keydown', this.handleKeyDown);
 
-    this.events.on('taskCompleted', () => {
-      this.syncHud();
-      this.syncNpcStates();
-      this.syncRendererMood();
-      this.syncAudioWorldState();
-      this.audio.applyStage(this.world.getRegionStage(this.activeRegionId));
+    this.eventUnsubscribers.push(
+      this.events.on('taskCompleted', () => {
+        this.syncHud();
+        this.syncNpcStates();
+        this.syncRendererMood();
+        this.syncAudioWorldState();
+        this.audio.applyStage(this.world.getRegionStage(this.activeRegionId));
 
-      const summary = this.world.getValleySummary();
-      if (
-        !this.finaleAnnounced &&
-        summary.thrivingRegions === summary.totalRegions
-      ) {
-        this.finaleAnnounced = true;
-        this.hud.setToast('Night Bloom Festival awakened. Return to Heart Grove.');
-      }
-    });
-
-    this.events.on('regionStateChanged', (snapshot) => {
-      if (snapshot.id !== 'heart_grove') {
-        const previousStage = this.knownRegionStages.get(snapshot.id);
-        this.knownRegionStages.set(snapshot.id, snapshot.stage);
-        if (previousStage !== 'thriving' && snapshot.stage === 'thriving') {
-          this.audio.playRegionBloomCue();
+        const summary = this.world.getValleySummary();
+        if (
+          !this.finaleAnnounced &&
+          summary.thrivingRegions === summary.totalRegions
+        ) {
+          this.finaleAnnounced = true;
+          this.hud.setToast('Night Bloom Festival awakened. Return to Heart Grove.');
         }
-      }
+      }),
 
-      this.syncHud();
-      this.syncNpcStates();
-      this.syncRendererMood();
-      this.syncAudioWorldState();
-    });
+      this.events.on('regionStateChanged', (snapshot) => {
+        if (snapshot.id !== 'heart_grove') {
+          const previousStage = this.knownRegionStages.get(snapshot.id);
+          this.knownRegionStages.set(snapshot.id, snapshot.stage);
+          if (previousStage !== 'thriving' && snapshot.stage === 'thriving') {
+            this.audio.playRegionBloomCue();
+          }
+        }
 
-    this.events.on('collectibleCollected', () => {
-      this.syncHud();
-    });
+        this.syncHud();
+        this.syncNpcStates();
+        this.syncRendererMood();
+        this.syncAudioWorldState();
+      }),
+
+      this.events.on('collectibleCollected', () => {
+        this.syncHud();
+      }),
+    );
 
     this.hud.onToggleMute(() => {
       const muted = this.audio.toggleMute();
@@ -600,7 +603,13 @@ export class Game {
       return;
     }
 
-    const host = new URL(target).host;
+    let host: string;
+    try {
+      host = new URL(target).host;
+    } catch {
+      this.hud.setToast('Portal URL is invalid — cannot open transition.');
+      return;
+    }
     this.pendingPortalUrl = target;
     this.root.classList.add('farewell-open');
     this.farewellOverlay.show({
@@ -678,8 +687,14 @@ export class Game {
     window.clearTimeout(this.portalTransitionTimer);
     this.audio.stopUiNarration();
     window.removeEventListener('keydown', this.handleKeyDown);
+    this.eventUnsubscribers.forEach((unsub) => unsub());
+    this.eventUnsubscribers.length = 0;
     this.input.dispose();
     this.renderer.dispose();
     this.regionControllers.forEach((controller) => controller.dispose());
+    this.hud.dispose();
+    this.dialogue.dispose();
+    this.introOverlay.dispose();
+    this.farewellOverlay.dispose();
   }
 }

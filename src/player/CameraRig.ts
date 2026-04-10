@@ -5,6 +5,7 @@ const CAMERA_OFFSET = new Vector3();
 const LOOK_TARGET = new Vector3();
 const FOCUS_POINT = new Vector3();
 const BLENDED_TARGET = new Vector3();
+const LERP_TARGET = new Vector3();
 
 export class CameraRig {
   yaw = Math.PI;
@@ -54,10 +55,8 @@ export class CameraRig {
       Math.cos(this.yaw) * Math.cos(this.pitch) * activeDistance,
     );
 
-    this.camera.position.lerp(
-      targetPosition.clone().add(CAMERA_OFFSET),
-      0.14,
-    );
+    LERP_TARGET.copy(targetPosition).add(CAMERA_OFFSET);
+    this.camera.position.lerp(LERP_TARGET, 0.14);
 
     LOOK_TARGET.copy(targetPosition);
     LOOK_TARGET.y += 1.5;

@@ -54,11 +54,16 @@ export class PortalSystem {
       return null;
     }
 
-    const fromRef = this.context.ref ? ` from ${new URL(this.context.ref).host}` : '';
+    let fromRef = '';
+    if (this.context.ref) {
+      try {
+        fromRef = ` from ${new URL(this.context.ref).host}`;
+      } catch { /* malformed ref — omit origin label */ }
+    }
     return `${this.context.username} arrived through a bloom portal${fromRef}.`;
   }
 
-  buildExitUrl(speed: number): string {
+  buildExitUrl(speed: number): string | null {
     return buildPortalRedirect(this.portalTarget, window.location.href, {
       username: this.profile.username,
       color: this.profile.color,
@@ -82,7 +87,10 @@ export class PortalSystem {
   }
 
   navigateToExit(speed: number): void {
-    window.location.href = this.buildExitUrl(speed);
+    const target = this.buildExitUrl(speed);
+    if (target) {
+      window.location.href = target;
+    }
   }
 
   navigateToReturn(speed: number): void {

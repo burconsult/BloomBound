@@ -41,4 +41,9 @@ export class DialoguePanel {
   getActiveSpeakerId(): string | null {
     return this.activeSpeakerId;
   }
+
+  dispose(): void {
+    window.clearTimeout(this.hideTimer);
+    this.panel.remove();
+  }
 }

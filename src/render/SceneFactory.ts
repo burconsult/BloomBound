@@ -94,7 +94,7 @@ export function createValleySceneRuntime(
     metalness: 0.02,
   });
   const backdrop = createValleyBackdrop(scene, tickers);
-  const landforms = createLandformRig(scene, colliders);
+  const landforms = USE_IMPORTED_PLAYABLE_ART ? null : createLandformRig(scene, colliders);
   const islandEdge = createIslandEdgeBackdrop(scene, tickers);
 
   const terrain = new Mesh(
@@ -211,7 +211,7 @@ export function createValleySceneRuntime(
       return closestId;
     },
     tick(delta, elapsed, camera) {
-      landforms.tick(elapsed);
+      landforms?.tick(elapsed);
       islandEdge.tick(elapsed);
       importedValley.tick(delta, elapsed, camera);
       for (const tick of tickers) {

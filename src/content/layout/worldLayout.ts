@@ -12,7 +12,7 @@ export interface BloomCharmDefinition {
   unlock?: 'always' | 'all_regions_thriving';
 }
 
-export const WORLD_HALF_EXTENT = 56;
+export const WORLD_HALF_EXTENT = 68;
 
 export const REGION_LAYOUTS = {
   heart_grove: {

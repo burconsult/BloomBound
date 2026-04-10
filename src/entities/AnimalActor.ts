@@ -46,6 +46,10 @@ export class AnimalActor {
     }
   }
 
+  get isActive(): boolean {
+    return this.active;
+  }
+
   setPosition(position: Vector3): void {
     this.baseHeight = position.y;
     this.object.position.copy(position);

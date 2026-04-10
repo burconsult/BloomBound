@@ -30,6 +30,10 @@ export function styleImportedMaterials(
       return;
     }
 
+    const oldMaterials = Array.isArray(child.material)
+      ? child.material
+      : [child.material];
+
     const materials = Array.isArray(child.material)
       ? child.material
       : [child.material];
@@ -164,10 +168,17 @@ export function styleImportedMaterials(
       }
 
       next.needsUpdate = true;
+      next.userData._styledClone = true;
       return next;
     });
 
     child.material = Array.isArray(child.material) ? styled : styled[0];
+
+    for (const old of oldMaterials) {
+      if (old.userData?._styledClone && !styled.includes(old)) {
+        old.dispose();
+      }
+    }
   });
 }
 

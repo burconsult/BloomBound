@@ -9,6 +9,14 @@ export interface PortalContext {
   forwardedParams: Record<string, string>;
 }
 
+function tryParseUrl(raw: string): URL | null {
+  try {
+    return new URL(raw);
+  } catch {
+    return null;
+  }
+}
+
 export function parsePortalContext(
   currentHref: string,
   fallbackProfile: PlayerProfile,
@@ -42,9 +50,11 @@ export function buildPortalRedirect(
   target: string,
   currentHref: string,
   overrides: Record<string, string>,
-): string {
-  const url = new URL(target);
-  const current = new URL(currentHref);
+): string | null {
+  const url = tryParseUrl(target);
+  const current = tryParseUrl(currentHref);
+  if (!url) return null;
+  if (!current) return url.toString();
 
   current.searchParams.forEach((value, key) => {
     if (key !== 'portal' && key !== 'ref') {
