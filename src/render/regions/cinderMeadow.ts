@@ -14,7 +14,7 @@ import { createMeadowCageProp } from '../../assets/PropFactory';
 import { AnimalActor } from '../../entities/AnimalActor';
 import type { Interactable } from '../../entities/Interactable';
 import type { TraversalCollider } from '../../player/TraversalCollisionSystem';
-import { REGION_LAYOUTS } from '../../content/layout/worldLayout';
+import { ACTION_AREA_SCALE, REGION_LAYOUTS } from '../../content/layout/worldLayout';
 import type { WorldState } from '../../world/WorldState';
 import type { RegionSnapshot } from '../../world/types';
 import type { RegionBundle } from './types';
@@ -38,6 +38,8 @@ const FOX_IDLE_OFFSETS = [
   new Vector3(0.18, 0.24, 0.1),
 ] as const;
 
+const ACTION_COLLIDER_SCALE = 1.12;
+
 export function buildCinderMeadowRegion(
   scene: Scene,
   world: WorldState,
@@ -53,7 +55,10 @@ export function buildCinderMeadowRegion(
     color: '#5d4741',
     roughness: 0.96,
   });
-  const base = new Mesh(new CylinderGeometry(8.8, 10.6, 1.3, 32), baseMaterial);
+  const base = new Mesh(
+    new CylinderGeometry(8.8 * ACTION_AREA_SCALE, 10.6 * ACTION_AREA_SCALE, 1.3, 32),
+    baseMaterial,
+  );
   base.position.set(center.x, -0.58, center.z);
   base.receiveShadow = true;
   scene.add(base);
@@ -75,6 +80,8 @@ export function buildCinderMeadowRegion(
     [-28.4, -17.9, 0.48],
     [-27.2, -18.3, 0.58],
   ]) {
+    const expandedX = center.x + (x - center.x) * ACTION_AREA_SCALE;
+    const expandedZ = center.z + (z - center.z) * ACTION_AREA_SCALE;
     const rock = new Mesh(
       new SphereGeometry(radius, 12, 12),
       new MeshStandardMaterial({
@@ -82,7 +89,7 @@ export function buildCinderMeadowRegion(
         roughness: 0.96,
       }),
     );
-    rock.position.set(x, radius * 0.36, z);
+    rock.position.set(expandedX, radius * 0.36, expandedZ);
     rock.scale.set(1.4, 0.55, 1.1);
     ashChunks.push(rock);
     scene.add(rock);
@@ -206,8 +213,8 @@ export function buildCinderMeadowRegion(
     colliders,
     layout.landmarks.chimeAnchor[0],
     layout.landmarks.chimeAnchor[2],
-    1.6,
-    0.82,
+    1.6 * ACTION_COLLIDER_SCALE,
+    0.82 * ACTION_COLLIDER_SCALE,
   );
 
   const ashAnchor = createTaskAnchor(layout.landmarks.ashAnchor, '#ffb56c');
@@ -234,7 +241,12 @@ export function buildCinderMeadowRegion(
   burrowMouth.scale.set(1.22, 0.6, 0.72);
   burrowAnchor.add(burrowRing, burrowMouth);
   scene.add(burrowAnchor);
-  pushCircleCollider(colliders, layout.landmarks.burrow[0], layout.landmarks.burrow[2], 1.06);
+  pushCircleCollider(
+    colliders,
+    layout.landmarks.burrow[0],
+    layout.landmarks.burrow[2],
+    1.06 * ACTION_COLLIDER_SCALE,
+  );
 
   const burrowGarden: Group[] = [];
   if (!USE_IMPORTED_PLAYABLE_ART) {
@@ -252,7 +264,13 @@ export function buildCinderMeadowRegion(
 
   const foxCageAnchor = createTaskAnchor(layout.landmarks.foxCage, '#ffc57b');
   scene.add(foxCageAnchor);
-  pushBoxCollider(colliders, layout.landmarks.foxCage[0], layout.landmarks.foxCage[2], 1.28, 0.92);
+  pushBoxCollider(
+    colliders,
+    layout.landmarks.foxCage[0],
+    layout.landmarks.foxCage[2],
+    1.28 * ACTION_COLLIDER_SCALE,
+    0.92 * ACTION_COLLIDER_SCALE,
+  );
 
   const cageFlowers: Group[] = [];
   if (!USE_IMPORTED_PLAYABLE_ART) {
@@ -286,17 +304,23 @@ export function buildCinderMeadowRegion(
     ([x, z]) => new Vector3(x, 0.28, z),
   );
   const perimeterLoop: Vector3[] = [
-    new Vector3(-25.8, 0.02, -12.0),
-    new Vector3(-24.2, 0.02, -14.4),
-    new Vector3(-23.0, 0.02, -17.6),
-    new Vector3(-25.4, 0.02, -20.2),
-    new Vector3(-28.8, 0.02, -21.0),
-    new Vector3(-32.4, 0.02, -19.4),
-    new Vector3(-34.8, 0.02, -16.6),
-    new Vector3(-35.2, 0.02, -13.2),
-    new Vector3(-33.4, 0.02, -11.4),
-    new Vector3(-30.0, 0.02, -11.0),
-  ];
+    [-25.8, -12.0],
+    [-24.2, -14.4],
+    [-23.0, -17.6],
+    [-25.4, -20.2],
+    [-28.8, -21.0],
+    [-32.4, -19.4],
+    [-34.8, -16.6],
+    [-35.2, -13.2],
+    [-33.4, -11.4],
+    [-30.0, -11.0],
+  ].map(([x, z]) => (
+    new Vector3(
+      center.x + (x - center.x) * ACTION_AREA_SCALE,
+      0.02,
+      center.z + (z - center.z) * ACTION_AREA_SCALE,
+    )
+  ));
   const foxRoamStarted = [false, false];
   let foxesReleased = world.isTaskComplete('guide_foxes_home');
   let foxReleaseStarted = false;
@@ -317,9 +341,13 @@ export function buildCinderMeadowRegion(
   interactables.push(
     createStandardTaskInteractable('clear_ash_beds', ashAnchor, '#ffb56c', regionGuide, world, {
       toast: 'The ash beds loosened and warm color returned to the field.',
+      focusTarget: [layout.landmarks.ashAnchor[0], 1.05, layout.landmarks.ashAnchor[2]],
+      focusStrength: 0.54,
     }),
     createStandardTaskInteractable('ring_wind_chimes', chimeAnchor, '#f6c570', regionGuide, world, {
       toast: 'The meadow chimes caught the wind again.',
+      focusTarget: [layout.landmarks.chimeAnchor[0], 1.8, layout.landmarks.chimeAnchor[2]],
+      focusStrength: 0.68,
     }),
     createFoxReleaseInteractable(),
   );
@@ -456,6 +484,12 @@ export function buildCinderMeadowRegion(
         context.audio.playDialogueLine(regionGuide, line);
         context.hud.setToast('The meadow cage opened and two foxes raced home.');
       },
+      getFocusTarget() {
+        return new Vector3(layout.landmarks.foxCage[0], 1.35, layout.landmarks.foxCage[2]);
+      },
+      getFocusStrength() {
+        return 0.64;
+      },
     };
   }
 }
@@ -466,7 +500,11 @@ function createStandardTaskInteractable(
   color: string,
   guideNpcId: string,
   world: WorldState,
-  options: { toast: string },
+  options: {
+    toast: string;
+    focusTarget?: [number, number, number];
+    focusStrength?: number;
+  },
 ): Interactable {
   return {
     id: taskId,
@@ -502,6 +540,12 @@ function createStandardTaskInteractable(
       });
       context.audio.playDialogueLine(guideNpcId, line);
       context.hud.setToast(options.toast);
+    },
+    getFocusTarget() {
+      return options.focusTarget ? new Vector3(...options.focusTarget) : object.position.clone();
+    },
+    getFocusStrength() {
+      return options.focusStrength ?? 0.52;
     },
   };
 }

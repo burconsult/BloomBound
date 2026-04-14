@@ -43,7 +43,12 @@ import type { WorldState } from '../world/WorldState';
 import { applyShadowPolicy } from '../assets/PrefabFactory';
 import type { ElevationSurface } from '../player/ElevationSurface';
 import type { TraversalCollider } from '../player/TraversalCollisionSystem';
-import { BLOOM_CHARMS, REGION_LAYOUTS, WORLD_HALF_EXTENT } from '../content/layout/worldLayout';
+import {
+  ACTION_AREA_SCALE,
+  BLOOM_CHARMS,
+  REGION_LAYOUTS,
+  WORLD_HALF_EXTENT,
+} from '../content/layout/worldLayout';
 import { buildCinderMeadowRegion } from './regions/cinderMeadow';
 import { createImportedValleyRig } from './regions/importedValley';
 import { createLandformRig } from './regions/landforms';
@@ -71,6 +76,8 @@ const REGION_GUIDES: Record<string, string> = {
   mosslight_hollow: 'lumen',
   cloudmill_ridge: 'tavi',
 };
+
+const ACTION_COLLIDER_SCALE = 1.12;
 
 export type GameWorldMode = 'valley' | 'review';
 
@@ -250,6 +257,33 @@ function offsetNpcDefinition<T extends { regionId: string; position: [number, nu
   };
 }
 
+function expandAroundCenter(
+  center: Vector3,
+  point: [number, number, number],
+  scale = ACTION_AREA_SCALE,
+): [number, number, number] {
+  return [
+    center.x + (point[0] - center.x) * scale,
+    point[1],
+    center.z + (point[2] - center.z) * scale,
+  ];
+}
+
+function expandXZ(
+  center: Vector3,
+  point: [number, number],
+  scale = ACTION_AREA_SCALE,
+): [number, number] {
+  return [
+    center.x + (point[0] - center.x) * scale,
+    center.z + (point[1] - center.z) * scale,
+  ];
+}
+
+function expandTerrainScale(scale: [number, number, number]): [number, number, number] {
+  return [scale[0] * ACTION_AREA_SCALE, scale[1], scale[2] * ACTION_AREA_SCALE];
+}
+
 let reviewWaterNormalsTexture: CanvasTexture | null = null;
 
 function getReviewWaterNormalsTexture(): CanvasTexture {
@@ -314,7 +348,7 @@ function buildHeartGrove(
     roughness: 0.94,
   });
   const mound = new Mesh(
-    new CylinderGeometry(10.5, 12.5, 1.8, 32),
+    new CylinderGeometry(10.5 * ACTION_AREA_SCALE, 12.5 * ACTION_AREA_SCALE, 1.8, 32),
     moundMaterial,
   );
   mound.position.set(0, -0.45, 0);
@@ -1168,21 +1202,24 @@ function buildSunkenGarden(
   >,
   colliders: TraversalCollider[],
 ): RegionBundle {
-  const center = new Vector3(23, 0, -14);
+  const center = new Vector3(...REGION_LAYOUTS.sunken_garden.legacyCenter);
   const importedUpdaters: Array<(elapsed: number) => void> = [];
   const regionGuide = REGION_GUIDES.sunken_garden;
   const landmarks = {
-    gate: [16.6, 0, -13.4] as [number, number, number],
-    lotusDais: [23.8, 0, -11.9] as [number, number, number],
-    conservatory: [29, 0, -16.2] as [number, number, number],
-    pollinatorCage: [29, 0, -16.2] as [number, number, number],
+    gate: expandAroundCenter(center, [16.6, 0, -13.4]),
+    lotusDais: expandAroundCenter(center, [23.8, 0, -11.9]),
+    conservatory: expandAroundCenter(center, [29, 0, -16.2]),
+    pollinatorCage: expandAroundCenter(center, [29, 0, -16.2]),
   };
 
   const baseMaterial = new MeshStandardMaterial({
     color: Palette.gardenGround,
     roughness: 0.92,
   });
-  const base = new Mesh(new CylinderGeometry(8.5, 10.5, 1.4, 30), baseMaterial);
+  const base = new Mesh(
+    new CylinderGeometry(8.5 * ACTION_AREA_SCALE, 10.5 * ACTION_AREA_SCALE, 1.4, 30),
+    baseMaterial,
+  );
   base.position.set(center.x, -0.5, center.z);
   base.receiveShadow = true;
   scene.add(base);
@@ -1196,8 +1233,12 @@ function buildSunkenGarden(
     transparent: true,
     opacity: 0.6,
   });
-  const waterRibbon = new Mesh(new BoxGeometry(14, 0.18, 1.8), waterMaterial);
-  waterRibbon.position.set(22, 0.1, -14);
+  const waterRibbon = new Mesh(
+    new BoxGeometry(14 * ACTION_AREA_SCALE, 0.18, 1.8 * ACTION_AREA_SCALE),
+    waterMaterial,
+  );
+  const waterRibbonPosition = expandAroundCenter(center, [22, 0.1, -14]);
+  waterRibbon.position.set(waterRibbonPosition[0], waterRibbonPosition[1], waterRibbonPosition[2]);
   waterRibbon.receiveShadow = true;
   scene.add(waterRibbon);
 
@@ -1206,7 +1247,7 @@ function buildSunkenGarden(
   let moatFoam: Mesh | null = null;
   if (USE_IMPORTED_PLAYABLE_ART) {
     islandShallows = new Mesh(
-      new CircleGeometry(12.6, 64),
+      new CircleGeometry(12.6 * ACTION_AREA_SCALE, 64),
       new MeshStandardMaterial({
         color: '#8ebec4',
         emissive: new Color('#b6ebf2'),
@@ -1223,7 +1264,7 @@ function buildSunkenGarden(
     islandShallows.receiveShadow = true;
     scene.add(islandShallows);
 
-    moatWater = new Water(new CircleGeometry(11.8, 72), {
+    moatWater = new Water(new CircleGeometry(11.8 * ACTION_AREA_SCALE, 72), {
       textureWidth: 256,
       textureHeight: 256,
       waterNormals: getReviewWaterNormalsTexture(),
@@ -1241,7 +1282,7 @@ function buildSunkenGarden(
     scene.add(moatWater);
 
     moatFoam = new Mesh(
-      new TorusGeometry(10.6, 0.26, 10, 64),
+      new TorusGeometry(10.6 * ACTION_AREA_SCALE, 0.26, 10, 64),
       new MeshStandardMaterial({
         color: '#eefcff',
         emissive: new Color('#dff8ff'),
@@ -1302,17 +1343,18 @@ function buildSunkenGarden(
     colliders,
     landmarks.conservatory[0],
     landmarks.conservatory[2],
-    1.9,
-    1.34,
+    1.9 * ACTION_COLLIDER_SCALE,
+    1.34 * ACTION_COLLIDER_SCALE,
   );
 
   for (const bank of [
-    { position: [18.8, 0, -16.8], scale: [2.2, 0.5, 1.7] as [number, number, number], color: '#4f6a55' },
-    { position: [27.2, 0, -11.4], scale: [2.1, 0.46, 1.8] as [number, number, number], color: '#54715a' },
-    { position: [23.4, 0, -18.5], scale: [2.5, 0.56, 1.9] as [number, number, number], color: '#48634f' },
+    { position: [18.8, 0, -16.8] as [number, number, number], scale: [2.2, 0.5, 1.7] as [number, number, number], color: '#4f6a55' },
+    { position: [27.2, 0, -11.4] as [number, number, number], scale: [2.1, 0.46, 1.8] as [number, number, number], color: '#54715a' },
+    { position: [23.4, 0, -18.5] as [number, number, number], scale: [2.5, 0.56, 1.9] as [number, number, number], color: '#48634f' },
   ]) {
-    const rise = createTerrainRise(bank.scale, bank.color, USE_IMPORTED_PLAYABLE_ART);
-    rise.position.set(bank.position[0], 0, bank.position[2]);
+    const position = expandAroundCenter(center, bank.position);
+    const rise = createTerrainRise(expandTerrainScale(bank.scale), bank.color, USE_IMPORTED_PLAYABLE_ART);
+    rise.position.set(position[0], 0, position[2]);
     scene.add(rise);
   }
 
@@ -1388,15 +1430,16 @@ function buildSunkenGarden(
     [19.3, -16.5],
     [26.5, -11.8],
   ]) {
+    const [poolX, poolZ] = expandXZ(center, [x, z]);
     const pool = createGardenPool('#9ee8da');
-    pool.group.position.set(x, 0, z);
+    pool.group.position.set(poolX, 0, poolZ);
     pool.group.scale.setScalar(0.9);
     scene.add(pool.group);
     pondWaterMaterials.push(...pool.waterMaterials);
     pondTrimMaterials.push(...pool.trimMaterials);
 
     const bed = createFlowerPatch('#ffd4df', '#9ee8da', 0.74, 6);
-    bed.position.set(x + 1.1, 0, z + 0.2);
+    bed.position.set(poolX + 1.1, 0, poolZ + 0.2);
     scene.add(bed);
     poolFlowerBeds.push(bed);
   }
@@ -1585,7 +1628,7 @@ function buildSunkenGarden(
     importedUpdaters.push((elapsed) => importedIrisGate?.update(elapsed));
   }
   scene.add(gateAnchor);
-  pushCircleCollider(colliders, landmarks.gate[0], landmarks.gate[2], 1.24);
+  pushCircleCollider(colliders, landmarks.gate[0], landmarks.gate[2], 1.24 * ACTION_COLLIDER_SCALE);
 
   const soilAnchor = createTaskAnchor(landmarks.lotusDais, '#ffbfd1');
   const lotusDais = createLotusDais('#ffbfd1');
@@ -1637,6 +1680,7 @@ function buildSunkenGarden(
       [24.6, -10.7],
       [22.5, -10.8],
     ].entries()) {
+      const [flowerX, flowerZ] = expandXZ(center, [x, z]);
       const flowers = createImportedReviewFigure({
         ...getImportedAssetModelSpec('review-scenery-flowers-creative', {
           theme: flowerThemes[index % flowerThemes.length],
@@ -1646,7 +1690,7 @@ function buildSunkenGarden(
         bobSpeed: 0,
         yaw: index * 0.5,
       });
-      flowers.group.position.set(x, 0.02, z);
+      flowers.group.position.set(flowerX, 0.02, flowerZ);
       flowers.group.visible = false;
       scene.add(flowers.group);
       importedLotusClusters.push(flowers);
@@ -1656,7 +1700,7 @@ function buildSunkenGarden(
   scene.add(soilAnchor);
   lotusGlowMaterials.push(...lotusDais.petalMaterials);
   lotusWaterMaterials.push(...lotusDais.waterMaterials);
-  pushCircleCollider(colliders, landmarks.lotusDais[0], landmarks.lotusDais[2], 1.06);
+  pushCircleCollider(colliders, landmarks.lotusDais[0], landmarks.lotusDais[2], 1.06 * ACTION_COLLIDER_SCALE);
 
   const cageAnchor = createTaskAnchor(landmarks.pollinatorCage, '#ffe18f');
   const cageBody = new Mesh(
@@ -1682,7 +1726,12 @@ function buildSunkenGarden(
     cageAnchor.add(bar);
   }
   scene.add(cageAnchor);
-  pushCircleCollider(colliders, landmarks.pollinatorCage[0], landmarks.pollinatorCage[2], 1.08);
+  pushCircleCollider(
+    colliders,
+    landmarks.pollinatorCage[0],
+    landmarks.pollinatorCage[2],
+    1.08 * ACTION_COLLIDER_SCALE,
+  );
 
   const bees = new Group();
   for (let index = 0; index < 12; index += 1) {
@@ -2082,19 +2131,22 @@ function buildMosslightHollow(
   >,
   colliders: TraversalCollider[],
 ): RegionBundle {
-  const center = new Vector3(-18, 0, 18);
+  const center = new Vector3(...REGION_LAYOUTS.mosslight_hollow.legacyCenter);
   const regionGuide = REGION_GUIDES.mosslight_hollow;
   const landmarks = {
-    lanternShrine: [-21.2, 0, 18.4] as [number, number, number],
-    spiritCage: [-14.4, 0, 16.5] as [number, number, number],
-    whisperTree: [-18.2, 0, 24.3] as [number, number, number],
+    lanternShrine: expandAroundCenter(center, [-21.2, 0, 18.4]),
+    spiritCage: expandAroundCenter(center, [-14.4, 0, 16.5]),
+    whisperTree: expandAroundCenter(center, [-18.2, 0, 24.3]),
   };
 
   const baseMaterial = new MeshStandardMaterial({
     color: '#28443e',
     roughness: 0.96,
   });
-  const base = new Mesh(new CylinderGeometry(8.3, 10.1, 1.35, 28), baseMaterial);
+  const base = new Mesh(
+    new CylinderGeometry(8.3 * ACTION_AREA_SCALE, 10.1 * ACTION_AREA_SCALE, 1.35, 28),
+    baseMaterial,
+  );
   base.position.set(center.x, -0.5, center.z);
   base.receiveShadow = true;
   scene.add(base);
@@ -2111,12 +2163,13 @@ function buildMosslightHollow(
   const mushroomCaps: Mesh[] = [];
 
   for (const rise of [
-    { position: [-22.1, 0, 20.6], scale: [2.1, 0.52, 1.8] as [number, number, number], color: '#355046' },
-    { position: [-15.4, 0, 14.8], scale: [2.3, 0.48, 1.7] as [number, number, number], color: '#324a41' },
-    { position: [-17.4, 0, 23.8], scale: [2.5, 0.56, 1.9] as [number, number, number], color: '#39574b' },
+    { position: [-22.1, 0, 20.6] as [number, number, number], scale: [2.1, 0.52, 1.8] as [number, number, number], color: '#355046' },
+    { position: [-15.4, 0, 14.8] as [number, number, number], scale: [2.3, 0.48, 1.7] as [number, number, number], color: '#324a41' },
+    { position: [-17.4, 0, 23.8] as [number, number, number], scale: [2.5, 0.56, 1.9] as [number, number, number], color: '#39574b' },
   ]) {
-    const mound = createTerrainRise(rise.scale, rise.color, USE_IMPORTED_PLAYABLE_ART);
-    mound.position.set(rise.position[0], 0, rise.position[2]);
+    const position = expandAroundCenter(center, rise.position);
+    const mound = createTerrainRise(expandTerrainScale(rise.scale), rise.color, USE_IMPORTED_PLAYABLE_ART);
+    mound.position.set(position[0], 0, position[2]);
     scene.add(mound);
   }
 
@@ -2281,14 +2334,24 @@ function buildMosslightHollow(
   lanternAnchor.add(lanternShrine.group);
   scene.add(lanternAnchor);
   shrineGlowMaterials.push(...lanternShrine.glowMaterials);
-  pushCircleCollider(colliders, landmarks.lanternShrine[0], landmarks.lanternShrine[2], 1.06);
+  pushCircleCollider(
+    colliders,
+    landmarks.lanternShrine[0],
+    landmarks.lanternShrine[2],
+    1.06 * ACTION_COLLIDER_SCALE,
+  );
 
   const cageAnchor = createTaskAnchor(landmarks.spiritCage, '#9fe8d7');
   const spiritCage = createSpiritLanternCage('#9fe8d7');
   cageAnchor.add(spiritCage.group);
   scene.add(cageAnchor);
   spiritCageGlowMaterials.push(...spiritCage.glowMaterials);
-  pushCircleCollider(colliders, landmarks.spiritCage[0], landmarks.spiritCage[2], 1.12);
+  pushCircleCollider(
+    colliders,
+    landmarks.spiritCage[0],
+    landmarks.spiritCage[2],
+    1.12 * ACTION_COLLIDER_SCALE,
+  );
 
   const whisperAnchor = createTaskAnchor(landmarks.whisperTree, '#aef8cf');
   const whisperDais = createWhisperSanctum('#aef8cf');
@@ -2296,7 +2359,12 @@ function buildMosslightHollow(
   whisperAnchor.add(whisperDais.group, whisperTree.structure);
   scene.add(whisperAnchor);
   whisperDaisGlowMaterials.push(...whisperDais.glowMaterials);
-  pushCircleCollider(colliders, landmarks.whisperTree[0], landmarks.whisperTree[2], 1.48);
+  pushCircleCollider(
+    colliders,
+    landmarks.whisperTree[0],
+    landmarks.whisperTree[2],
+    1.48 * ACTION_COLLIDER_SCALE,
+  );
 
   const spores = new Group();
   for (let index = 0; index < 12; index += 1) {
@@ -2442,7 +2510,7 @@ function buildCloudmillRidge(
   >,
   colliders: TraversalCollider[],
 ): RegionBundle {
-  const center = new Vector3(20, 0, 18);
+  const center = new Vector3(...REGION_LAYOUTS.cloudmill_ridge.legacyCenter);
   const importedBirdDisplays: Array<{
     imported: ReturnType<typeof createImportedReviewFigure>;
     radius: number;
@@ -2452,17 +2520,20 @@ function buildCloudmillRidge(
   }> = [];
   const regionGuide = REGION_GUIDES.cloudmill_ridge;
   const landmarks = {
-    windmill: [20.8, 0, 16.2] as [number, number, number],
-    ropeRoute: [18, 0, 20.2] as [number, number, number],
-    birds: [24.6, 0, 18.8] as [number, number, number],
-    lookout: [25.6, 0, 17] as [number, number, number],
+    windmill: expandAroundCenter(center, [20.8, 0, 16.2]),
+    ropeRoute: expandAroundCenter(center, [18, 0, 20.2]),
+    birds: expandAroundCenter(center, [24.6, 0, 18.8]),
+    lookout: expandAroundCenter(center, [25.6, 0, 17]),
   };
 
   const baseMaterial = new MeshStandardMaterial({
     color: '#4b6272',
     roughness: 0.9,
   });
-  const base = new Mesh(new CylinderGeometry(8.5, 10.4, 1.25, 28), baseMaterial);
+  const base = new Mesh(
+    new CylinderGeometry(8.5 * ACTION_AREA_SCALE, 10.4 * ACTION_AREA_SCALE, 1.25, 28),
+    baseMaterial,
+  );
   base.position.set(center.x, -0.45, center.z);
   base.receiveShadow = true;
   scene.add(base);
@@ -2486,12 +2557,13 @@ function buildCloudmillRidge(
   const groundPatchAccentMaterials: MeshStandardMaterial[] = [];
 
   for (const rise of [
-    { position: [17.2, 0, 16.2], scale: [2.4, 0.52, 1.8] as [number, number, number], color: '#597284' },
-    { position: [23.8, 0, 15.5], scale: [2.3, 0.48, 1.7] as [number, number, number], color: '#556d7d' },
-    { position: [24.8, 0, 21.7], scale: [2.1, 0.5, 1.9] as [number, number, number], color: '#628096' },
+    { position: [17.2, 0, 16.2] as [number, number, number], scale: [2.4, 0.52, 1.8] as [number, number, number], color: '#597284' },
+    { position: [23.8, 0, 15.5] as [number, number, number], scale: [2.3, 0.48, 1.7] as [number, number, number], color: '#556d7d' },
+    { position: [24.8, 0, 21.7] as [number, number, number], scale: [2.1, 0.5, 1.9] as [number, number, number], color: '#628096' },
   ]) {
-    const ridgeShoulder = createTerrainRise(rise.scale, rise.color, USE_IMPORTED_PLAYABLE_ART);
-    ridgeShoulder.position.set(rise.position[0], 0, rise.position[2]);
+    const position = expandAroundCenter(center, rise.position);
+    const ridgeShoulder = createTerrainRise(expandTerrainScale(rise.scale), rise.color, USE_IMPORTED_PLAYABLE_ART);
+    ridgeShoulder.position.set(position[0], 0, position[2]);
     scene.add(ridgeShoulder);
   }
 
@@ -2700,7 +2772,12 @@ function buildCloudmillRidge(
     windmillAnchor.add(windmillFlowers);
   }
   scene.add(windmillAnchor);
-  pushCircleCollider(colliders, landmarks.windmill[0], landmarks.windmill[2], 1.92);
+  pushCircleCollider(
+    colliders,
+    landmarks.windmill[0],
+    landmarks.windmill[2],
+    1.92 * ACTION_COLLIDER_SCALE,
+  );
 
   const ropeAnchor = createTaskAnchor(landmarks.ropeRoute, '#cce4ff');
   const ropePosts: Mesh[] = [];
@@ -2788,7 +2865,13 @@ function buildCloudmillRidge(
     ropeAnchor.add(ropeFlowers);
   }
   scene.add(ropeAnchor);
-  pushBoxCollider(colliders, 20.3, 20.2, 2.92, 0.86);
+  pushBoxCollider(
+    colliders,
+    landmarks.ropeRoute[0] + 2.3,
+    landmarks.ropeRoute[2],
+    2.92 * ACTION_COLLIDER_SCALE,
+    0.86 * ACTION_COLLIDER_SCALE,
+  );
 
   const birdsAnchor = createTaskAnchor(landmarks.birds, '#d7f1ff');
   const birdDais = createBirdLaunchDais('#d7f1ff');
@@ -2804,7 +2887,13 @@ function buildCloudmillRidge(
   lookoutLanterns.push(...lookout.lanterns);
   lookoutPennants.push(...lookout.pennants);
   scene.add(lookout.group);
-  pushBoxCollider(colliders, landmarks.lookout[0], landmarks.lookout[2], 1.36, 1.04);
+  pushBoxCollider(
+    colliders,
+    landmarks.lookout[0],
+    landmarks.lookout[2],
+    1.36 * ACTION_COLLIDER_SCALE,
+    1.04 * ACTION_COLLIDER_SCALE,
+  );
 
   const birds = USE_IMPORTED_PLAYABLE_ART ? null : new Group();
   if (birds) {
@@ -6468,49 +6557,49 @@ function createTaskAnchor(
   });
 
   const dais = new Mesh(
-    new CylinderGeometry(0.72, 0.94, 0.18, 20),
+    new CylinderGeometry(0.42, 0.56, 0.08, 20),
     stoneMaterial,
   );
-  dais.position.y = 0.09;
+  dais.position.y = 0.04;
 
   const ring = new Mesh(
-    new TorusGeometry(0.82, 0.08, 10, 24),
+    new TorusGeometry(0.5, 0.035, 8, 24),
     trimMaterial,
   );
   ring.rotation.x = Math.PI / 2;
-  ring.position.y = 0.2;
+  ring.position.y = 0.095;
 
   const innerRing = new Mesh(
-    new TorusGeometry(0.48, 0.035, 8, 20),
+    new TorusGeometry(0.27, 0.018, 6, 18),
     trimMaterial.clone(),
   );
   innerRing.rotation.x = Math.PI / 2;
-  innerRing.position.y = 0.34;
+  innerRing.position.y = 0.13;
 
   const core = new Mesh(
-    new SphereGeometry(0.16, 12, 12),
+    new SphereGeometry(0.08, 10, 10),
     new MeshStandardMaterial({
       color,
       emissive: new Color(color),
-      emissiveIntensity: 0.82,
+      emissiveIntensity: 0.58,
       roughness: 0.22,
     }),
   );
-  core.position.y = 0.56;
-  core.scale.y = 1.18;
+  core.position.y = 0.22;
+  core.scale.y = 0.82;
 
   for (const [x, z, rotation] of [
-    [-0.42, 0.12, -0.52],
-    [0.42, 0.12, 0.52],
-    [-0.24, -0.36, -2.4],
-    [0.22, -0.34, 2.4],
+    [-0.25, 0.07, -0.52],
+    [0.25, 0.07, 0.52],
+    [-0.14, -0.22, -2.4],
+    [0.13, -0.21, 2.4],
   ]) {
     const petal = new Mesh(
-      new SphereGeometry(0.1, 8, 8),
+      new SphereGeometry(0.055, 8, 8),
       trimMaterial.clone(),
     );
-    petal.scale.set(1.45, 0.34, 0.82);
-    petal.position.set(x, 0.18, z);
+    petal.scale.set(1.3, 0.24, 0.7);
+    petal.position.set(x, 0.075, z);
     petal.rotation.y = rotation;
     anchor.add(petal);
   }

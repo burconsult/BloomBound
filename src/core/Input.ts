@@ -51,7 +51,9 @@ export class Input {
   private readonly handlePointerDown = (): void => {
     if (!this.pointerLocked) {
       try {
-        this.target.requestPointerLock();
+        void Promise.resolve(this.target.requestPointerLock()).catch(() => {
+          this.pointerLocked = false;
+        });
       } catch { /* pointer lock unavailable */ }
     }
   };

@@ -110,49 +110,49 @@ export function createTaskAnchor(
   });
 
   const dais = new Mesh(
-    new CylinderGeometry(0.72, 0.94, 0.18, 20),
+    new CylinderGeometry(0.42, 0.56, 0.08, 20),
     stoneMaterial,
   );
-  dais.position.y = 0.09;
+  dais.position.y = 0.04;
 
   const ring = new Mesh(
-    new TorusGeometry(0.82, 0.08, 10, 24),
+    new TorusGeometry(0.5, 0.035, 8, 24),
     trimMaterial,
   );
   ring.rotation.x = Math.PI / 2;
-  ring.position.y = 0.2;
+  ring.position.y = 0.095;
 
   const innerRing = new Mesh(
-    new TorusGeometry(0.48, 0.035, 8, 20),
+    new TorusGeometry(0.27, 0.018, 6, 18),
     trimMaterial.clone(),
   );
   innerRing.rotation.x = Math.PI / 2;
-  innerRing.position.y = 0.34;
+  innerRing.position.y = 0.13;
 
   const core = new Mesh(
-    new SphereGeometry(0.16, 12, 12),
+    new SphereGeometry(0.08, 10, 10),
     new MeshStandardMaterial({
       color,
       emissive: new Color(color),
-      emissiveIntensity: 0.82,
+      emissiveIntensity: 0.58,
       roughness: 0.22,
     }),
   );
-  core.position.y = 0.56;
-  core.scale.y = 1.18;
+  core.position.y = 0.22;
+  core.scale.y = 0.82;
 
   for (const [x, z, rotation] of [
-    [-0.42, 0.12, -0.52],
-    [0.42, 0.12, 0.52],
-    [-0.24, -0.36, -2.4],
-    [0.22, -0.34, 2.4],
+    [-0.25, 0.07, -0.52],
+    [0.25, 0.07, 0.52],
+    [-0.14, -0.22, -2.4],
+    [0.13, -0.21, 2.4],
   ]) {
     const petal = new Mesh(
-      new SphereGeometry(0.1, 8, 8),
+      new SphereGeometry(0.055, 8, 8),
       trimMaterial.clone(),
     );
-    petal.scale.set(1.45, 0.34, 0.82);
-    petal.position.set(x, 0.18, z);
+    petal.scale.set(1.3, 0.24, 0.7);
+    petal.position.set(x, 0.075, z);
     petal.rotation.y = rotation;
     anchor.add(petal);
   }

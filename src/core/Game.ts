@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { MathUtils, Vector3 } from 'three';
 import { EventBus } from './EventBus';
 import { Input } from './Input';
 import { ProfileStore, type PlayerProfile } from './ProfileStore';
@@ -36,6 +36,11 @@ export interface GameOptions {
   sceneRuntimeFactory: SceneRuntimeFactory;
 }
 
+const INTERACTION_FOCUS_HOLD_SECONDS = 3.2;
+const ACTIVE_SPEAKER_FOCUS_RANGE = 8.5;
+const TASK_INTERACTION_FOCUS_MAX_STRENGTH = 0.72;
+const NPC_SPEAKER_FOCUS_MAX_STRENGTH = 0.86;
+
 export class Game {
   private readonly time = new Time();
   private readonly events = new EventBus<GameEvents>();
@@ -68,6 +73,9 @@ export class Game {
   private rafId = 0;
   private readonly knownRegionStages = new Map<string, RegionStage>();
   private readonly eventUnsubscribers: Array<() => void> = [];
+  private interactionFocusTarget: Vector3 | null = null;
+  private interactionFocusStrength = 0;
+  private interactionFocusExpiresAt = 0;
 
   constructor(root: HTMLDivElement, options: GameOptions) {
     this.root = root;
@@ -283,7 +291,13 @@ export class Game {
 
     switch (event.code) {
       case 'KeyE': {
-        this.currentInteractable?.interact({
+        const interactable = this.currentInteractable;
+        if (!interactable) {
+          break;
+        }
+
+        this.captureInteractionFocus(interactable);
+        interactable.interact({
           world: this.world,
           bloom: this.bloom,
           audio: this.audio,
@@ -565,18 +579,58 @@ export class Game {
     const activeSpeakerId = this.dialogue.getActiveSpeakerId();
     if (activeSpeakerId) {
       const speaker = this.sceneRuntime.npcs.find((npc) => npc.id === activeSpeakerId);
-      if (speaker) {
+      if (
+        speaker &&
+        speaker.object.position.distanceTo(this.player.position) <= ACTIVE_SPEAKER_FOCUS_RANGE
+      ) {
         return {
           target: speaker.getFocusTarget?.() ?? speaker.object.position,
-          strength: 1,
+          strength: MathUtils.clamp(
+            speaker.getFocusStrength?.() ?? 1,
+            0,
+            NPC_SPEAKER_FOCUS_MAX_STRENGTH,
+          ),
         };
       }
+    }
+
+    if (
+      this.interactionFocusTarget &&
+      this.time.elapsed <= this.interactionFocusExpiresAt
+    ) {
+      return {
+        target: this.interactionFocusTarget,
+        strength: this.interactionFocusStrength,
+      };
     }
 
     return {
       target: null,
       strength: 0,
     };
+  }
+
+  private captureInteractionFocus(interactable: Interactable): void {
+    const target = interactable.getFocusTarget?.() ?? interactable.object.position;
+    if (!target) {
+      this.clearInteractionFocus();
+      return;
+    }
+
+    this.interactionFocusTarget = target.clone();
+    this.interactionFocusStrength = MathUtils.clamp(
+      interactable.getFocusStrength?.() ?? 0.58,
+      0.2,
+      TASK_INTERACTION_FOCUS_MAX_STRENGTH,
+    );
+    this.interactionFocusExpiresAt =
+      this.time.elapsed + INTERACTION_FOCUS_HOLD_SECONDS;
+  }
+
+  private clearInteractionFocus(): void {
+    this.interactionFocusTarget = null;
+    this.interactionFocusStrength = 0;
+    this.interactionFocusExpiresAt = 0;
   }
 
   private syncUiNarrationState(): void {

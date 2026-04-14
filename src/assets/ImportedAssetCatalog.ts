@@ -713,7 +713,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     }),
     allowGlow: false,
   }),
-  entry('review-scenery-grass-rts', 'needs_edit', 'flora', 'Quaternius', 'CC0', 25, 'grass', { kind: 'none' }, { kind: 'none' }, false, {
+  entry('review-scenery-grass-rts', 'approved', 'flora', 'Quaternius', 'CC0', 25, 'grass', { kind: 'none' }, { kind: 'none' }, true, {
     url: '/models/review-grass-rts.glb',
     targetHeight: 0.74,
     yaw: 0.12,
@@ -733,7 +733,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     stripTextures: true,
     allowGlow: false,
   }),
-  entry('review-scenery-grass-quaternius-alt', 'review', 'flora', 'Quaternius', 'CC0', 12, 'grass-alt', { kind: 'none' }, { kind: 'none' }, false, {
+  entry('review-scenery-grass-quaternius-alt', 'approved', 'flora', 'Quaternius', 'CC0', 12, 'grass-alt', { kind: 'none' }, { kind: 'none' }, true, {
     url: '/models/review-grass-quaternius-alt.glb',
     targetHeight: 0.66,
     yaw: 0.08,

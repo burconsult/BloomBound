@@ -7,12 +7,18 @@ const FOCUS_POINT = new Vector3();
 const BLENDED_TARGET = new Vector3();
 const LERP_TARGET = new Vector3();
 
+const FOCUS_TARGET_LERP = 0.11;
+const FOCUS_DISTANCE_PULL = 1.18;
+const FOCUS_HEIGHT_LIFT = 0.32;
+
 export class CameraRig {
   yaw = Math.PI;
   pitch = -0.34;
   private readonly distance = 7.2;
   private readonly height = 2.6;
   private focusTarget: Vector3 | null = null;
+  private smoothedFocusTarget = new Vector3();
+  private hasSmoothedFocusTarget = false;
   private desiredFocusStrength = 0;
   private focusStrength = 0;
 
@@ -40,12 +46,12 @@ export class CameraRig {
     );
     const activeDistance = MathUtils.lerp(
       this.distance,
-      this.distance - 2.05,
+      this.distance - FOCUS_DISTANCE_PULL,
       this.focusStrength,
     );
     const activeHeight = MathUtils.lerp(
       this.height,
-      this.height + 0.58,
+      this.height + FOCUS_HEIGHT_LIFT,
       this.focusStrength,
     );
 
@@ -60,15 +66,28 @@ export class CameraRig {
 
     LOOK_TARGET.copy(targetPosition);
     LOOK_TARGET.y += 1.5;
-    if (this.focusTarget && this.focusStrength > 0.02) {
-      FOCUS_POINT.copy(this.focusTarget);
+    if ((this.focusTarget || this.hasSmoothedFocusTarget) && this.focusStrength > 0.02) {
+      if (this.focusTarget) {
+        if (!this.hasSmoothedFocusTarget) {
+          this.smoothedFocusTarget.copy(this.focusTarget);
+          this.hasSmoothedFocusTarget = true;
+        } else {
+          this.smoothedFocusTarget.lerp(this.focusTarget, FOCUS_TARGET_LERP);
+        }
+      }
+
+      FOCUS_POINT.copy(this.smoothedFocusTarget);
       FOCUS_POINT.y += 1.28 + this.focusStrength * 0.56;
       BLENDED_TARGET.copy(LOOK_TARGET).lerp(
         FOCUS_POINT,
-        0.18 + 0.44 * this.focusStrength,
+        0.14 + 0.34 * this.focusStrength,
       );
       this.camera.lookAt(BLENDED_TARGET);
       return;
+    }
+
+    if (this.focusStrength <= 0.02) {
+      this.hasSmoothedFocusTarget = false;
     }
 
     this.camera.lookAt(LOOK_TARGET);
