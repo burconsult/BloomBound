@@ -30,8 +30,8 @@ export class PlayerController {
     spawnPoint: Vector3,
     accent: string,
     private readonly collisionSystem: TraversalCollisionSystem,
-    private readonly elevationSurfaces: ElevationSurface[] = [],
-    private readonly boundsHalfExtent = 52,
+    private elevationSurfaces: ElevationSurface[] = [],
+    private boundsHalfExtent = 52,
   ) {
     this.group = new Group();
     this.group.position.copy(spawnPoint);
@@ -75,6 +75,22 @@ export class PlayerController {
 
   setAccent(accent: string): void {
     this.avatarVisual.setAccent(accent);
+  }
+
+  setElevationSurfaces(elevationSurfaces: ElevationSurface[]): void {
+    this.elevationSurfaces = elevationSurfaces;
+  }
+
+  setBoundsHalfExtent(boundsHalfExtent: number): void {
+    this.boundsHalfExtent = boundsHalfExtent;
+  }
+
+  teleport(position: Vector3): void {
+    this.group.position.copy(position);
+    this.verticalVelocity = 0;
+    this.grounded = true;
+    this.moveSpeed = 0;
+    this.sprinting = false;
   }
 
   update(delta: number, input: Input, cameraYaw: number): void {

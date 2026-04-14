@@ -28,7 +28,23 @@ interface BloomBurst {
 export class BloomReactionSystem {
   private readonly bursts: BloomBurst[] = [];
 
-  constructor(private readonly scene: Scene) {}
+  constructor(private scene: Scene) {}
+
+  attachScene(scene: Scene): void {
+    this.clear();
+    this.scene = scene;
+  }
+
+  clear(): void {
+    for (const burst of this.bursts) {
+      burst.group.removeFromParent();
+      burst.points.geometry.dispose();
+      burst.pointsMaterial.dispose();
+      burst.ring.geometry.dispose();
+      burst.ringMaterial.dispose();
+    }
+    this.bursts.length = 0;
+  }
 
   spawnBurst(position: Vector3, color: ColorRepresentation, spread = 1): void {
     const group = new Group();

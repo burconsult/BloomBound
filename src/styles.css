@@ -76,8 +76,14 @@ body::after {
   filter: blur(1.5px) saturate(0.88) brightness(0.82);
 }
 
+.scene-transitioning canvas {
+  filter: blur(3px) saturate(1.12) brightness(0.72);
+  opacity: 0.62;
+}
+
 canvas {
   display: block;
+  transition: filter 220ms ease, opacity 220ms ease;
 }
 
 .hud-layer {

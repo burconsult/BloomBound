@@ -22,13 +22,13 @@ import { RegionController } from '../world/RegionController';
 import { WorldState } from '../world/WorldState';
 import type { Interactable, PortalTransitionKind } from '../entities/Interactable';
 import type { RegionStage } from '../world/types';
-import { WORLD_HALF_EXTENT } from '../content/layout/worldLayout';
 import type { GameWorldMode } from '../render/SceneFactory';
-import type { SceneRuntime } from '../render/regions/types';
+import type { GameSceneId, SceneRuntime } from '../render/regions/types';
 
 export type SceneRuntimeFactory = (
   world: WorldState,
   portal: PortalSystem,
+  sceneId?: GameSceneId,
 ) => SceneRuntime;
 
 export interface GameOptions {
@@ -54,7 +54,8 @@ export class Game {
   private readonly portal = new PortalSystem(this.savedProfile);
   private readonly world = new WorldState(this.events);
   private readonly worldMode: GameWorldMode;
-  private readonly sceneRuntime: SceneRuntime;
+  private readonly sceneRuntimeFactory: SceneRuntimeFactory;
+  private sceneRuntime: SceneRuntime;
   private readonly traversal: TraversalCollisionSystem;
   private readonly bloom: BloomReactionSystem;
   private readonly cameraRig: CameraRig;
@@ -70,6 +71,7 @@ export class Game {
   private finaleAnnounced = false;
   private pendingPortalUrl: string | null = null;
   private portalTransitionTimer = 0;
+  private sceneTransitionTimer = 0;
   private rafId = 0;
   private readonly knownRegionStages = new Map<string, RegionStage>();
   private readonly eventUnsubscribers: Array<() => void> = [];
@@ -80,10 +82,11 @@ export class Game {
   constructor(root: HTMLDivElement, options: GameOptions) {
     this.root = root;
     this.worldMode = options.worldMode;
-    this.sceneRuntime = options.sceneRuntimeFactory(this.world, this.portal);
+    this.sceneRuntimeFactory = options.sceneRuntimeFactory;
+    this.sceneRuntime = this.sceneRuntimeFactory(this.world, this.portal, 'hub');
     this.traversal = new TraversalCollisionSystem(
       this.sceneRuntime.colliders,
-      WORLD_HALF_EXTENT,
+      this.sceneRuntime.boundsHalfExtent,
     );
     this.bloom = new BloomReactionSystem(this.sceneRuntime.scene);
     this.renderer = new Renderer(root);
@@ -93,13 +96,13 @@ export class Game {
     this.cameraRig = new CameraRig(this.renderer.camera);
     this.player = new PlayerController(
       this.portal.getSpawnPoint(
-        this.sceneRuntime.defaultSpawn,
+        this.sceneRuntime.spawnPoint,
         this.sceneRuntime.portalSpawn,
       ),
       this.portal.getPlayerAccent(),
       this.traversal,
       this.sceneRuntime.elevationSurfaces,
-      WORLD_HALF_EXTENT,
+      this.sceneRuntime.boundsHalfExtent,
     );
     this.sceneRuntime.scene.add(this.player.group);
 
@@ -308,6 +311,9 @@ export class Game {
           beginPortalTransition: (kind, speed) => {
             this.beginPortalTransition(kind, speed);
           },
+          beginSceneTransition: (sceneId) => {
+            this.beginSceneTransition(sceneId);
+          },
         });
         break;
       }
@@ -451,6 +457,56 @@ export class Game {
     this.audio.applyStage(this.world.getRegionStage(nextRegionId));
     this.syncAudioWorldState();
     this.syncHud();
+  }
+
+  private beginSceneTransition(sceneId: GameSceneId): void {
+    if (this.worldMode === 'review' || this.sceneRuntime.id === sceneId) {
+      return;
+    }
+
+    window.clearTimeout(this.sceneTransitionTimer);
+    this.root.classList.add('scene-transitioning');
+
+    this.sceneRuntime.scene.remove(this.player.group);
+    this.sceneRuntime.dispose?.();
+    this.sceneRuntime = this.sceneRuntimeFactory(this.world, this.portal, sceneId);
+    this.sceneRuntime.scene.add(this.player.group);
+
+    this.traversal.configure(
+      this.sceneRuntime.colliders,
+      this.sceneRuntime.boundsHalfExtent,
+    );
+    this.player.setElevationSurfaces(this.sceneRuntime.elevationSurfaces);
+    this.player.setBoundsHalfExtent(this.sceneRuntime.boundsHalfExtent);
+    this.player.teleport(this.sceneRuntime.spawnPoint);
+
+    this.bloom.attachScene(this.sceneRuntime.scene);
+    this.renderer.attachScene(this.sceneRuntime.scene);
+    this.renderer.setPortalSurfaces(this.sceneRuntime.portalSurfaces);
+    this.currentInteractable = null;
+    this.interactionSensor.clear();
+    this.clearInteractionFocus();
+    this.dialogue.clear();
+
+    this.activeRegionId = sceneId === 'hub' ? 'heart_grove' : sceneId;
+    this.regionControllers.forEach((controller) => {
+      controller.sync();
+    });
+    this.sceneRuntime.setActiveRegion?.(this.activeRegionId);
+    this.syncNpcStates();
+    this.syncHud();
+    this.syncRendererMood();
+    this.syncAudioWorldState();
+    this.audio.applyStage(this.world.getRegionStage(this.activeRegionId));
+    this.hud.setToast(
+      sceneId === 'hub'
+        ? 'Returned to Heart Grove.'
+        : `Entered ${this.world.getRegionDefinition(sceneId).displayName}.`,
+    );
+
+    this.sceneTransitionTimer = window.setTimeout(() => {
+      this.root.classList.remove('scene-transitioning');
+    }, 280);
   }
 
   private buildHudPanel(): HudPanelState {
@@ -739,11 +795,14 @@ export class Game {
   destroy(): void {
     window.cancelAnimationFrame(this.rafId);
     window.clearTimeout(this.portalTransitionTimer);
+    window.clearTimeout(this.sceneTransitionTimer);
     this.audio.stopUiNarration();
     window.removeEventListener('keydown', this.handleKeyDown);
     this.eventUnsubscribers.forEach((unsub) => unsub());
     this.eventUnsubscribers.length = 0;
     this.input.dispose();
+    this.bloom.clear();
+    this.sceneRuntime.dispose?.();
     this.renderer.dispose();
     this.regionControllers.forEach((controller) => controller.dispose());
     this.hud.dispose();

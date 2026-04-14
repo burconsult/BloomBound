@@ -456,9 +456,12 @@ export function createReviewGardenRuntime(
   const portalSpawn = defaultSpawn.clone();
 
   return {
+    id: 'review',
     scene,
     interactables,
     npcs,
+    boundsHalfExtent: WORLD_HALF_EXTENT,
+    spawnPoint: defaultSpawn.clone(),
     defaultSpawn,
     portalSpawn,
     portalSurfaces,
@@ -493,6 +496,9 @@ export function createReviewGardenRuntime(
       sceneryEffects.forEach((effect) => {
         effect.update(elapsed);
       });
+    },
+    dispose() {
+      scene.clear();
     },
   };
 }

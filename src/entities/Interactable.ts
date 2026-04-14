@@ -5,6 +5,7 @@ import type { DialoguePanel } from '../ui/DialoguePanel';
 import type { Hud } from '../ui/Hud';
 import type { PortalSystem } from '../world/PortalSystem';
 import type { WorldState } from '../world/WorldState';
+import type { GameSceneId } from '../render/regions/types';
 
 export type PortalTransitionKind = 'exit' | 'return';
 
@@ -17,6 +18,7 @@ export interface InteractionContext {
   portal: PortalSystem;
   playerSpeed: number;
   beginPortalTransition(kind: PortalTransitionKind, speed: number): void;
+  beginSceneTransition(sceneId: GameSceneId): void;
 }
 
 export interface Interactable {

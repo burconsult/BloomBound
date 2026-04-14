@@ -2,7 +2,7 @@ import { npcDefinitions, regionDefinitions, taskDefinitions } from '../content';
 import { BLOOM_CHARMS, TOTAL_BLOOM_CHARMS } from '../content/layout/worldLayout';
 import type { EventBus } from '../core/EventBus';
 import type { GameEvents } from '../core/GameEvents';
-import { SaveStore } from '../core/SaveStore';
+import { SAVE_VERSION, SaveStore } from '../core/SaveStore';
 import {
   type BloomCharmResult,
   type NpcDefinition,
@@ -328,7 +328,7 @@ export class WorldState {
     const npcState = Object.fromEntries(this.npcStages.entries());
 
     this.saveStore.save({
-      version: 2,
+      version: SAVE_VERSION,
       regions,
       npcState,
       collectibles: {

@@ -6,6 +6,15 @@ import type { ElevationSurface } from '../../player/ElevationSurface';
 import type { TraversalCollider } from '../../player/TraversalCollisionSystem';
 import type { RegionSnapshot } from '../../world/types';
 
+export type GameSceneId =
+  | 'hub'
+  | 'sunken_garden'
+  | 'cinder_meadow'
+  | 'mosslight_hollow'
+  | 'cloudmill_ridge';
+
+export type SceneRuntimeId = GameSceneId | 'review';
+
 export interface RegionBundle {
   center: Vector3;
   apply(snapshot: RegionSnapshot): void;
@@ -13,9 +22,12 @@ export interface RegionBundle {
 }
 
 export interface SceneRuntime {
+  id: SceneRuntimeId;
   scene: Scene;
   interactables: Interactable[];
   npcs: NPC[];
+  boundsHalfExtent: number;
+  spawnPoint: Vector3;
   defaultSpawn: Vector3;
   portalSpawn: Vector3;
   portalSurfaces: Mesh[];
@@ -30,4 +42,5 @@ export interface SceneRuntime {
     camera: PerspectiveCamera,
     audio?: AudioManager,
   ): void;
+  dispose?(): void;
 }

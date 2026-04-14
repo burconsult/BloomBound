@@ -1,16 +1,24 @@
-import type { Vector3 } from 'three';
+import { Vector2, Vector3 } from 'three';
+import type { Vector3 as ThreeVector3 } from 'three';
 import type { Interactable } from '../entities/Interactable';
 import type { WorldState } from '../world/WorldState';
 
 const SWITCH_ADVANTAGE = 0.65;
+const ANCHOR = new Vector2();
+const PLAYER = new Vector2();
+const ANCHOR_WORLD = new Vector3();
 
 export class InteractionSensor {
   private current: Interactable | null = null;
 
   constructor(private readonly range: number) {}
 
+  clear(): void {
+    this.current = null;
+  }
+
   resolve(
-    position: Vector3,
+    position: ThreeVector3,
     interactables: Interactable[],
     world: WorldState,
   ): Interactable | null {
@@ -56,7 +64,7 @@ export class InteractionSensor {
 
   private getActivePromptDistance(
     interactable: Interactable | null,
-    position: Vector3,
+    position: ThreeVector3,
     world: WorldState,
   ): number | null {
     if (!interactable?.isActive(world)) {
@@ -68,8 +76,9 @@ export class InteractionSensor {
       return null;
     }
 
-    return (interactable.getFocusTarget?.() ?? interactable.object.position).distanceTo(
-      position,
-    );
+    const anchor = interactable.object.getWorldPosition(ANCHOR_WORLD);
+    ANCHOR.set(anchor.x, anchor.z);
+    PLAYER.set(position.x, position.z);
+    return ANCHOR.distanceTo(PLAYER);
   }
 }

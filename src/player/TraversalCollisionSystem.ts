@@ -27,10 +27,15 @@ const DEGENERATE_CORRECTION = new Vector2();
 
 export class TraversalCollisionSystem {
   constructor(
-    private readonly colliders: TraversalCollider[],
-    private readonly boundsHalfExtent = 31,
+    private colliders: TraversalCollider[],
+    private boundsHalfExtent = 31,
     private readonly playerRadius = 0.48,
   ) {}
+
+  configure(colliders: TraversalCollider[], boundsHalfExtent: number): void {
+    this.colliders = colliders;
+    this.boundsHalfExtent = boundsHalfExtent;
+  }
 
   move(current: Vector3, desiredOffset: Vector3): Vector3 {
     const next = MOVE_RESULT.copy(current);

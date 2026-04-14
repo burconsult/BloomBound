@@ -14,7 +14,6 @@ import {
   PlaneGeometry,
   PerspectiveCamera,
   RepeatWrapping,
-  RingGeometry,
   Scene,
   SphereGeometry,
   TorusGeometry,
@@ -47,15 +46,12 @@ import {
   ACTION_AREA_SCALE,
   BLOOM_CHARMS,
   REGION_LAYOUTS,
-  WORLD_HALF_EXTENT,
 } from '../content/layout/worldLayout';
 import { buildCinderMeadowRegion } from './regions/cinderMeadow';
-import { createImportedValleyRig } from './regions/importedValley';
-import { createLandformRig } from './regions/landforms';
 import { buildShiftedLegacyRegion } from './regions/legacyShift';
 import { createTerrainRise } from './regions/regionPrimitives';
 import { createTerrainBreakupPatch } from './regions/terrainBreakup';
-import type { RegionBundle, SceneRuntime } from './regions/types';
+import type { GameSceneId, RegionBundle, SceneRuntime } from './regions/types';
 
 interface BuiltHeartGrove {
   bundle: RegionBundle;
@@ -78,13 +74,48 @@ const REGION_GUIDES: Record<string, string> = {
 };
 
 const ACTION_COLLIDER_SCALE = 1.12;
+const HUB_BOUNDS_HALF_EXTENT = 22;
+const PORTAL_WORLD_BOUNDS_HALF_EXTENT = 46;
+
+type PortalWorldSceneId = Exclude<GameSceneId, 'hub'>;
+
+const PORTAL_WORLD_SCENES: readonly PortalWorldSceneId[] = [
+  'sunken_garden',
+  'cinder_meadow',
+  'mosslight_hollow',
+  'cloudmill_ridge',
+];
+
+const PORTAL_WORLD_COLORS: Record<PortalWorldSceneId, string> = {
+  sunken_garden: '#8de3d0',
+  cinder_meadow: '#f3aa63',
+  mosslight_hollow: '#8ff0b2',
+  cloudmill_ridge: '#b0d6ff',
+};
+
+const HUB_PORTAL_PLACEMENTS: Record<
+  PortalWorldSceneId,
+  { position: [number, number, number]; rotation: number }
+> = {
+  sunken_garden: { position: [6.8, 0, -9.4], rotation: 2.62 },
+  cinder_meadow: { position: [-6.8, 0, -9.4], rotation: -2.62 },
+  mosslight_hollow: { position: [-11.4, 0, 7.8], rotation: -0.94 },
+  cloudmill_ridge: { position: [11.8, 0, 0.4], rotation: 1.52 },
+};
 
 export type GameWorldMode = 'valley' | 'review';
 
 export function createValleySceneRuntime(
   world: WorldState,
   portal: PortalSystem,
+  sceneId: GameSceneId = 'hub',
 ): SceneRuntime {
+  return sceneId === 'hub'
+    ? createHubSceneRuntime(world, portal)
+    : createPortalWorldSceneRuntime(world, portal, sceneId);
+}
+
+function createHubSceneRuntime(world: WorldState, portal: PortalSystem): SceneRuntime {
   const scene = new Scene();
   const lighting = createLighting(scene);
   const interactables: Interactable[] = [];
@@ -101,11 +132,9 @@ export function createValleySceneRuntime(
     metalness: 0.02,
   });
   const backdrop = createValleyBackdrop(scene, tickers);
-  const landforms = USE_IMPORTED_PLAYABLE_ART ? null : createLandformRig(scene, colliders);
-  const islandEdge = createIslandEdgeBackdrop(scene, tickers);
 
   const terrain = new Mesh(
-    new PlaneGeometry(WORLD_HALF_EXTENT * 2.2, WORLD_HALF_EXTENT * 2.2),
+    new PlaneGeometry(HUB_BOUNDS_HALF_EXTENT * 2.15, HUB_BOUNDS_HALF_EXTENT * 2.15),
     terrainMaterial,
   );
   terrain.rotation.x = -Math.PI / 2;
@@ -120,56 +149,34 @@ export function createValleySceneRuntime(
     tickers,
     colliders,
     {
-    lighting,
-    terrainMaterial,
-    cloudMaterials: backdrop.cloudMaterials,
-    driftingClouds: backdrop.driftingClouds,
+      lighting,
+      terrainMaterial,
+      cloudMaterials: backdrop.cloudMaterials,
+      driftingClouds: backdrop.driftingClouds,
     },
   );
   bundles.set('heart_grove', heart.bundle);
-
-  bundles.set(
-    'sunken_garden',
-    buildShiftedLegacyRegion(
-      scene,
-      colliders,
-      getRegionOffset('sunken_garden'),
-      () => buildSunkenGarden(scene, world, interactables, tickers, colliders),
-    ),
-  );
-  bundles.set(
-    'cinder_meadow',
-    buildCinderMeadowRegion(scene, world, interactables, tickers, colliders),
-  );
-  bundles.set(
-    'mosslight_hollow',
-    buildShiftedLegacyRegion(
-      scene,
-      colliders,
-      getRegionOffset('mosslight_hollow'),
-      () => buildMosslightHollow(scene, world, interactables, tickers, colliders),
-    ),
-  );
-  bundles.set(
-    'cloudmill_ridge',
-    buildShiftedLegacyRegion(
-      scene,
-      colliders,
-      getRegionOffset('cloudmill_ridge'),
-      () => buildCloudmillRidge(scene, world, interactables, tickers, colliders),
-    ),
+  mountHubRegionPortals(
+    scene,
+    world,
+    interactables,
+    colliders,
+    heart.portalSurfaces,
+    tickers,
   );
 
-  const importedValley = createImportedValleyRig(scene, world, colliders);
-
-  for (const npcDefinition of world.getNpcDefinitions()) {
+  for (const npcDefinition of world
+    .getNpcDefinitions()
+    .filter((definition) => definition.regionId === 'heart_grove')) {
     const npc = new NPC(offsetNpcDefinition(npcDefinition));
     npcs.push(npc);
     interactables.push(npc);
     scene.add(npc.object);
   }
 
-  for (const charm of BLOOM_CHARMS) {
+  for (const charm of BLOOM_CHARMS.filter(
+    (definition) => definition.regionId === 'heart_grove',
+  )) {
     const collectible = new BloomCharm(
       charm.id,
       charm.position,
@@ -191,9 +198,12 @@ export function createValleySceneRuntime(
   );
 
   return {
+    id: 'hub',
     scene,
     interactables,
     npcs,
+    boundsHalfExtent: HUB_BOUNDS_HALF_EXTENT,
+    spawnPoint: defaultSpawn.clone(),
     defaultSpawn,
     portalSpawn: heart.portalSpawn,
     portalSurfaces: heart.portalSurfaces,
@@ -201,31 +211,290 @@ export function createValleySceneRuntime(
     elevationSurfaces,
     applyRegion(regionId, snapshot) {
       bundles.get(regionId)?.apply(snapshot);
-      importedValley.applyRegion(regionId, snapshot);
     },
-    getActiveRegionId(position) {
-      let closestId = 'heart_grove';
-      let closestDistance = Number.POSITIVE_INFINITY;
-
-      for (const [regionId, bundle] of bundles.entries()) {
-        const distance = bundle.center.distanceToSquared(position);
-        if (distance < closestDistance) {
-          closestDistance = distance;
-          closestId = regionId;
-        }
-      }
-
-      return closestId;
+    getActiveRegionId() {
+      return 'heart_grove';
     },
     tick(delta, elapsed, camera) {
-      landforms?.tick(elapsed);
-      islandEdge.tick(elapsed);
-      importedValley.tick(delta, elapsed, camera);
       for (const tick of tickers) {
         tick(delta, elapsed, camera);
       }
     },
+    dispose() {
+      scene.clear();
+    },
   };
+}
+
+function createPortalWorldSceneRuntime(
+  world: WorldState,
+  _portal: PortalSystem,
+  sceneId: PortalWorldSceneId,
+): SceneRuntime {
+  const scene = new Scene();
+  createLighting(scene);
+  const interactables: Interactable[] = [];
+  const npcs: NPC[] = [];
+  const colliders: TraversalCollider[] = [];
+  const elevationSurfaces: ElevationSurface[] = [];
+  const tickers: Array<
+    (delta: number, elapsed: number, camera: PerspectiveCamera) => void
+  > = [];
+  const terrainMaterial = new MeshStandardMaterial({
+    color: new Color('#294638').lerp(new Color(PORTAL_WORLD_COLORS[sceneId]), 0.08),
+    roughness: 0.96,
+    metalness: 0.02,
+  });
+  createValleyBackdrop(scene, tickers);
+
+  const terrain = new Mesh(
+    new PlaneGeometry(
+      PORTAL_WORLD_BOUNDS_HALF_EXTENT * 2.05,
+      PORTAL_WORLD_BOUNDS_HALF_EXTENT * 2.05,
+    ),
+    terrainMaterial,
+  );
+  terrain.rotation.x = -Math.PI / 2;
+  terrain.receiveShadow = true;
+  scene.add(terrain);
+
+  const bundle = buildPortalWorldRegion(
+    sceneId,
+    scene,
+    world,
+    interactables,
+    tickers,
+    colliders,
+  );
+  const portalSurfaces: Mesh[] = [];
+  const spawnPoint = mountReturnToHubPortal(
+    scene,
+    interactables,
+    colliders,
+    portalSurfaces,
+    bundle.center,
+    PORTAL_WORLD_COLORS[sceneId],
+    sceneId,
+  );
+
+  for (const npcDefinition of world
+    .getNpcDefinitions()
+    .filter((definition) => definition.regionId === sceneId)) {
+    const npc = new NPC(offsetNpcDefinition(npcDefinition));
+    npcs.push(npc);
+    interactables.push(npc);
+    scene.add(npc.object);
+  }
+
+  for (const charm of BLOOM_CHARMS.filter(
+    (definition) => definition.regionId === sceneId,
+  )) {
+    const collectible = new BloomCharm(charm.id, charm.position, charm.accent, world);
+    interactables.push(collectible);
+    scene.add(collectible.object);
+  }
+
+  return {
+    id: sceneId,
+    scene,
+    interactables,
+    npcs,
+    boundsHalfExtent: PORTAL_WORLD_BOUNDS_HALF_EXTENT,
+    spawnPoint,
+    defaultSpawn: spawnPoint.clone(),
+    portalSpawn: spawnPoint.clone(),
+    portalSurfaces,
+    colliders,
+    elevationSurfaces,
+    applyRegion(regionId, snapshot) {
+      if (regionId === sceneId) {
+        bundle.apply(snapshot);
+      }
+    },
+    getActiveRegionId() {
+      return sceneId;
+    },
+    tick(delta, elapsed, camera) {
+      bundle.tick?.(elapsed);
+      for (const tick of tickers) {
+        tick(delta, elapsed, camera);
+      }
+    },
+    dispose() {
+      scene.clear();
+    },
+  };
+}
+
+function buildPortalWorldRegion(
+  sceneId: PortalWorldSceneId,
+  scene: Scene,
+  world: WorldState,
+  interactables: Interactable[],
+  tickers: Array<
+    (delta: number, elapsed: number, camera: PerspectiveCamera) => void
+  >,
+  colliders: TraversalCollider[],
+): RegionBundle {
+  switch (sceneId) {
+    case 'sunken_garden':
+      return buildShiftedLegacyRegion(
+        scene,
+        colliders,
+        getRegionOffset(sceneId),
+        () => buildSunkenGarden(scene, world, interactables, tickers, colliders),
+      );
+    case 'cinder_meadow':
+      return buildCinderMeadowRegion(scene, world, interactables, tickers, colliders);
+    case 'mosslight_hollow':
+      return buildShiftedLegacyRegion(
+        scene,
+        colliders,
+        getRegionOffset(sceneId),
+        () => buildMosslightHollow(scene, world, interactables, tickers, colliders),
+      );
+    case 'cloudmill_ridge':
+      return buildShiftedLegacyRegion(
+        scene,
+        colliders,
+        getRegionOffset(sceneId),
+        () => buildCloudmillRidge(scene, world, interactables, tickers, colliders),
+      );
+  }
+}
+
+function mountHubRegionPortals(
+  scene: Scene,
+  world: WorldState,
+  interactables: Interactable[],
+  colliders: TraversalCollider[],
+  portalSurfaces: Mesh[],
+  tickers: Array<
+    (delta: number, elapsed: number, camera: PerspectiveCamera) => void
+  >,
+): void {
+  const portalEntries: Array<{
+    sceneId: PortalWorldSceneId;
+    arch: Group;
+    surface: Mesh;
+    sparkles: Sparkles;
+  }> = [];
+
+  for (const sceneId of PORTAL_WORLD_SCENES) {
+    const color = PORTAL_WORLD_COLORS[sceneId];
+    const placement = HUB_PORTAL_PLACEMENTS[sceneId];
+    const arch = buildBloomArch(color);
+    arch.position.set(...placement.position);
+    arch.rotation.y = placement.rotation;
+    arch.scale.setScalar(0.86);
+    const surface = createPortalSurface(color);
+    arch.add(surface);
+    const sparkles = new Sparkles({
+      count: 22,
+      scale: [2.2, 3, 2.2],
+      size: 4.8,
+      speed: 0.48,
+      opacity: 0.86,
+      color,
+      noise: [1.3, 1.5, 1.3],
+    });
+    sparkles.position.set(0, 1.72, 0);
+    arch.add(sparkles);
+    applyShadowPolicy(arch);
+    scene.add(arch);
+    portalSurfaces.push(surface);
+    pushCircleCollider(colliders, placement.position[0], placement.position[2], 0.9);
+    portalEntries.push({ sceneId, arch, surface, sparkles });
+
+    interactables.push({
+      id: `portal_${sceneId}`,
+      object: arch,
+      isActive: () => true,
+      getPrompt(currentWorld) {
+        const snapshot = currentWorld.getRegionSnapshot(sceneId);
+        return snapshot.stage === 'thriving'
+          ? `E Revisit ${snapshot.displayName}`
+          : `E Enter ${snapshot.displayName}`;
+      },
+      getFocusTarget: () => arch.position.clone().add(new Vector3(0, 1.8, 0)),
+      getFocusStrength: () => 0.78,
+      interact(context) {
+        context.audio.playReleaseTone();
+        context.beginSceneTransition(sceneId);
+      },
+    });
+  }
+
+  tickers.push((_delta, elapsed) => {
+    portalEntries.forEach((entry, index) => {
+      const snapshot = world.getRegionSnapshot(entry.sceneId);
+      const activation =
+        snapshot.stage === 'thriving'
+          ? 1.18
+          : snapshot.stage === 'awakening'
+            ? 0.82
+            : 0.52;
+      entry.arch.rotation.y += 0.004 + index * 0.0004;
+      (entry.surface.material as MeshBasicMaterial).opacity = 0.34 + activation * 0.24;
+      entry.sparkles.visible = true;
+      entry.sparkles.update(elapsed);
+      setGroupGlow(entry.arch, activation);
+    });
+  });
+}
+
+function mountReturnToHubPortal(
+  scene: Scene,
+  interactables: Interactable[],
+  colliders: TraversalCollider[],
+  portalSurfaces: Mesh[],
+  center: Vector3,
+  color: string,
+  sceneId: PortalWorldSceneId,
+): Vector3 {
+  const portalPosition = center.clone().add(new Vector3(0, 0, 10.2));
+  const spawnPoint = center.clone().add(new Vector3(0, 1.1, -1.8));
+  const arch = buildBloomArch(color);
+  arch.position.copy(portalPosition);
+  arch.rotation.y = Math.PI;
+  arch.scale.setScalar(0.92);
+  const surface = createPortalSurface(color);
+  arch.add(surface);
+  const sparkles = new Sparkles({
+    count: 24,
+    scale: [2.4, 3.2, 2.4],
+    size: 5,
+    speed: 0.5,
+    opacity: 0.88,
+    color,
+    noise: [1.3, 1.6, 1.3],
+  });
+  sparkles.position.set(0, 1.72, 0);
+  arch.add(sparkles);
+  applyShadowPolicy(arch);
+  scene.add(arch);
+  portalSurfaces.push(surface);
+  pushCircleCollider(colliders, portalPosition.x, portalPosition.z, 0.95);
+
+  interactables.push({
+    id: `return_to_hub_${sceneId}`,
+    object: arch,
+    isActive: () => true,
+    getPrompt: () => 'E Return to Heart Grove',
+    getFocusTarget: () => arch.position.clone().add(new Vector3(0, 1.8, 0)),
+    getFocusStrength: () => 0.8,
+    interact(context) {
+      context.audio.playReleaseTone();
+      context.beginSceneTransition('hub');
+    },
+    update(elapsed) {
+      arch.rotation.y = Math.PI + Math.sin(elapsed * 0.42) * 0.05;
+      sparkles.update(elapsed);
+      setGroupGlow(arch, 0.96 + Math.sin(elapsed * 1.7) * 0.12);
+    },
+  });
+
+  return spawnPoint;
 }
 
 function getRegionOffset(regionId: keyof typeof REGION_LAYOUTS): Vector3 {
@@ -3167,246 +3436,6 @@ function createValleyBackdrop(
   });
 
   return { cloudMaterials, driftingClouds };
-}
-
-function createIslandEdgeBackdrop(
-  scene: Scene,
-  tickers: Array<
-    (delta: number, elapsed: number, camera: PerspectiveCamera) => void
-  >,
-): { tick(elapsed: number): void } {
-  const seabedMaterial = new MeshStandardMaterial({
-    color: '#34515f',
-    emissive: new Color('#243745'),
-    emissiveIntensity: 0.08,
-    roughness: 1,
-    metalness: 0.01,
-    side: DoubleSide,
-  });
-  const coastalShelfMaterial = new MeshStandardMaterial({
-    color: '#5c8ea0',
-    emissive: new Color('#7eb1bf'),
-    emissiveIntensity: 0.05,
-    roughness: 0.78,
-    metalness: 0.02,
-    transparent: true,
-    opacity: 0.44,
-    side: DoubleSide,
-  });
-  const shallowsMaterial = new MeshStandardMaterial({
-    color: '#90c9b5',
-    emissive: new Color('#9de6d7'),
-    emissiveIntensity: 0.06,
-    roughness: 0.44,
-    metalness: 0.02,
-    transparent: true,
-    opacity: 0.72,
-    side: DoubleSide,
-  });
-  const reefMaterial = new MeshStandardMaterial({
-    color: '#7ba5a2',
-    emissive: new Color('#8fd4ca'),
-    emissiveIntensity: 0.04,
-    roughness: 0.68,
-    metalness: 0.01,
-    transparent: true,
-    opacity: 0.3,
-    side: DoubleSide,
-  });
-  const foamMaterial = new MeshStandardMaterial({
-    color: '#e8f8ff',
-    emissive: new Color('#d9f3ff'),
-    emissiveIntensity: 0.08,
-    roughness: 0.34,
-    metalness: 0.01,
-    transparent: true,
-    opacity: 0.46,
-    side: DoubleSide,
-  });
-  const mistMaterial = new MeshStandardMaterial({
-    color: '#dff0f8',
-    emissive: new Color('#d8edf6'),
-    emissiveIntensity: 0.04,
-    roughness: 1,
-    metalness: 0,
-    transparent: true,
-    opacity: 0.14,
-    side: DoubleSide,
-  });
-
-  const seabed = new Mesh(
-    new CircleGeometry(WORLD_HALF_EXTENT * 2.35, 144),
-    seabedMaterial,
-  );
-  seabed.rotation.x = -Math.PI / 2;
-  seabed.position.y = -2.5;
-  scene.add(seabed);
-
-  const openSea = new Water(new CircleGeometry(WORLD_HALF_EXTENT * 2.12, 160), {
-    textureWidth: 512,
-    textureHeight: 512,
-    waterNormals: getReviewWaterNormalsTexture(),
-    sunDirection: new Vector3(0.8, 1.1, 0.4).normalize(),
-    sunColor: '#fff7dc',
-    waterColor: '#4b8faf',
-    distortionScale: 1.95,
-    alpha: 0.92,
-    fog: true,
-    side: DoubleSide,
-  });
-  openSea.rotation.x = -Math.PI / 2;
-  openSea.position.y = -1.58;
-  scene.add(openSea);
-
-  const coastalShelf = new Mesh(
-    new RingGeometry(WORLD_HALF_EXTENT * 1.28, WORLD_HALF_EXTENT * 1.92, 144),
-    coastalShelfMaterial,
-  );
-  coastalShelf.rotation.x = -Math.PI / 2;
-  coastalShelf.position.y = -1.08;
-  scene.add(coastalShelf);
-
-  const shallows = new Mesh(
-    new RingGeometry(WORLD_HALF_EXTENT * 1.08, WORLD_HALF_EXTENT * 1.46, 144),
-    shallowsMaterial,
-  );
-  shallows.rotation.x = -Math.PI / 2;
-  shallows.position.y = -0.76;
-  scene.add(shallows);
-
-  const reefBand = new Mesh(
-    new RingGeometry(WORLD_HALF_EXTENT * 1.12, WORLD_HALF_EXTENT * 1.26, 128),
-    reefMaterial,
-  );
-  reefBand.rotation.x = -Math.PI / 2;
-  reefBand.position.y = -0.61;
-  scene.add(reefBand);
-
-  const foamRings: Mesh[] = [];
-  for (const [inner, outer, y] of [
-    [WORLD_HALF_EXTENT * 1.16, WORLD_HALF_EXTENT * 1.24, -0.52],
-    [WORLD_HALF_EXTENT * 1.32, WORLD_HALF_EXTENT * 1.42, -0.86],
-    [WORLD_HALF_EXTENT * 1.62, WORLD_HALF_EXTENT * 1.76, -1.22],
-  ] as const) {
-    const foam = new Mesh(new RingGeometry(inner, outer, 128), foamMaterial.clone());
-    foam.rotation.x = -Math.PI / 2;
-    foam.position.y = y;
-    scene.add(foam);
-    foamRings.push(foam);
-  }
-
-  const mistBands: Mesh[] = [];
-  for (const [inner, outer, y] of [
-    [WORLD_HALF_EXTENT * 1.34, WORLD_HALF_EXTENT * 1.52, -0.92],
-    [WORLD_HALF_EXTENT * 1.82, WORLD_HALF_EXTENT * 2.04, -1.36],
-  ] as const) {
-    const band = new Mesh(new RingGeometry(inner, outer, 96), mistMaterial.clone());
-    band.rotation.x = -Math.PI / 2;
-    band.position.y = y;
-    scene.add(band);
-    mistBands.push(band);
-  }
-
-  const nearIslands = new Group();
-  const farMountains = new Group();
-  const mountainPositions = [
-    { position: [-72, -1.15, -20], scale: [14.5, 6.4, 10.8] as [number, number, number], color: '#546873' },
-    { position: [-60, -1.12, 38], scale: [13.2, 5.8, 10.2] as [number, number, number], color: '#5f7480' },
-    { position: [-12, -1.22, 72], scale: [15.4, 6.8, 11.4] as [number, number, number], color: '#617682' },
-    { position: [36, -1.16, 70], scale: [14.2, 6.1, 10.9] as [number, number, number], color: '#59707c' },
-    { position: [71, -1.08, 12], scale: [14.8, 6.5, 11.2] as [number, number, number], color: '#536771' },
-    { position: [63, -1.14, -46], scale: [13.9, 6.2, 10.8] as [number, number, number], color: '#5a6f7b' },
-    { position: [8, -1.22, -73], scale: [15.2, 6.9, 11.6] as [number, number, number], color: '#50636e' },
-    { position: [-44, -1.12, -64], scale: [14.4, 6.3, 10.9] as [number, number, number], color: '#5c7079' },
-  ] as const;
-
-  for (const mountain of mountainPositions) {
-    const rise = createTerrainRise(mountain.scale, mountain.color);
-    rise.position.set(mountain.position[0], mountain.position[1], mountain.position[2]);
-    rise.userData.baseY = mountain.position[1];
-    rise.scale.y = 1.02 + Math.abs(mountain.position[2]) * 0.003;
-    farMountains.add(rise);
-
-    for (const shoulderData of [
-      [mountain.position[0] + 5.8, mountain.position[1] - 0.24, mountain.position[2] + 3.2, '#70828d'],
-      [mountain.position[0] - 4.6, mountain.position[1] - 0.18, mountain.position[2] - 2.9, '#465862'],
-    ] as const) {
-      const shoulder = createTerrainRise([8.6, 3.1, 6.8], shoulderData[3]);
-      shoulder.position.set(shoulderData[0], shoulderData[1], shoulderData[2]);
-      shoulder.userData.baseY = shoulderData[1];
-      farMountains.add(shoulder);
-    }
-  }
-
-  for (const island of [
-    { position: [-66, -0.82, 12], scale: [8.6, 2.8, 7.4] as [number, number, number], color: '#61767f' },
-    { position: [-54, -0.88, -40], scale: [7.4, 2.6, 6.4] as [number, number, number], color: '#6b8089' },
-    { position: [55, -0.84, -35], scale: [7.8, 2.7, 6.8] as [number, number, number], color: '#60757e' },
-    { position: [63, -0.8, 28], scale: [8.2, 2.9, 7.0] as [number, number, number], color: '#6a7f88' },
-    { position: [6, -0.88, 82], scale: [9.2, 3.0, 7.8] as [number, number, number], color: '#657981' },
-    { position: [-18, -0.9, -82], scale: [9.6, 3.1, 8.0] as [number, number, number], color: '#5e737c' },
-  ] as const) {
-    const outcrop = createTerrainRise(island.scale, island.color);
-    outcrop.position.set(island.position[0], island.position[1], island.position[2]);
-    outcrop.userData.baseY = island.position[1];
-    nearIslands.add(outcrop);
-
-    const cap = createTerrainRise(
-      [island.scale[0] * 0.58, island.scale[1] * 0.56, island.scale[2] * 0.54],
-      '#8da2ad',
-    );
-    cap.position.set(
-      island.position[0] + 1.6,
-      island.position[1] + 0.18,
-      island.position[2] - 1.2,
-    );
-    cap.userData.baseY = island.position[1] + 0.18;
-    nearIslands.add(cap);
-  }
-
-  scene.add(nearIslands, farMountains);
-
-  tickers.push((_delta, elapsed) => {
-    const waterMaterial = openSea.material as {
-      uniforms?: {
-        time?: { value: number };
-      };
-    };
-    if (waterMaterial.uniforms?.time) {
-      waterMaterial.uniforms.time.value = elapsed * 0.22;
-    }
-    openSea.position.y = -1.58 + Math.sin(elapsed * 0.34) * 0.04;
-    coastalShelf.position.y = -1.08 + Math.sin(elapsed * 0.4 + 0.4) * 0.02;
-    shallows.position.y = -0.76 + Math.sin(elapsed * 0.46 + 0.8) * 0.025;
-    reefBand.position.y = -0.61 + Math.sin(elapsed * 0.52 + 1.1) * 0.015;
-    foamRings.forEach((ring, index) => {
-      const material = ring.material as MeshStandardMaterial;
-      material.opacity = 0.34 + Math.sin(elapsed * (0.58 + index * 0.12) + index) * 0.08;
-      ring.rotation.z = Math.sin(elapsed * (0.08 + index * 0.02)) * 0.01;
-    });
-    mistBands.forEach((band, index) => {
-      const material = band.material as MeshStandardMaterial;
-      material.opacity = 0.1 + Math.sin(elapsed * (0.26 + index * 0.04) + index) * 0.03;
-      band.rotation.z = Math.cos(elapsed * (0.06 + index * 0.01)) * 0.01;
-    });
-    farMountains.rotation.y = Math.sin(elapsed * 0.03) * 0.022;
-    nearIslands.rotation.y = Math.sin(elapsed * 0.035 + 0.5) * 0.012;
-  });
-
-  return {
-    tick(elapsed) {
-      farMountains.children.forEach((child, index) => {
-        child.position.y =
-          ((child.userData.baseY as number | undefined) ?? child.position.y) +
-          Math.sin(elapsed * 0.18 + index * 0.5) * 0.05;
-      });
-      nearIslands.children.forEach((child, index) => {
-        child.position.y =
-          ((child.userData.baseY as number | undefined) ?? child.position.y) +
-          Math.sin(elapsed * 0.24 + index * 0.64) * 0.035;
-      });
-    },
-  };
 }
 
 function createHeroWindmill(accentColor: string): {
