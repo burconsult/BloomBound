@@ -7,7 +7,6 @@ import {
   LoopRepeat,
   MathUtils,
 } from 'three';
-import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { applyImportedShadowPolicy } from './PrefabFactory';
 import { getImportedGLTFLoader } from './createImportedGLTFLoader';
 import type {
@@ -59,11 +58,13 @@ export interface ImportedReviewFigure {
   triggerInteraction(matchers?: string[]): void;
 }
 
-const loader = getImportedGLTFLoader();
 const assetPromises = new Map<
   string,
   Promise<{ scene: Group; clips: AnimationClip[]; hasSkinnedMeshes: boolean }>
 >();
+let skeletonClonePromise: Promise<
+  typeof import('three/addons/utils/SkeletonUtils.js')['clone']
+> | null = null;
 
 export function createImportedReviewFigure(
   options: ImportedReviewFigureOptions,
@@ -309,22 +310,24 @@ async function loadImportedAsset(
   url: string,
 ): Promise<{ scene: Group; clips: AnimationClip[]; hasSkinnedMeshes: boolean }> {
   if (!assetPromises.has(url)) {
-    const promise = loader.loadAsync(url).then((gltf) => {
-      let hasSkinnedMeshes = false;
-      gltf.scene.traverse((child) => {
-        if (child instanceof Group) {
-          return;
-        }
-        if ('isSkinnedMesh' in child && child.isSkinnedMesh) {
-          hasSkinnedMeshes = true;
-        }
-      });
-      return {
-        scene: gltf.scene,
-        clips: gltf.animations,
-        hasSkinnedMeshes,
-      };
-    });
+    const promise = getImportedGLTFLoader().then((loader) =>
+      loader.loadAsync(url).then((gltf) => {
+        let hasSkinnedMeshes = false;
+        gltf.scene.traverse((child) => {
+          if (child instanceof Group) {
+            return;
+          }
+          if ('isSkinnedMesh' in child && child.isSkinnedMesh) {
+            hasSkinnedMeshes = true;
+          }
+        });
+        return {
+          scene: gltf.scene,
+          clips: gltf.animations,
+          hasSkinnedMeshes,
+        };
+      }),
+    );
     promise.catch(() => {
       assetPromises.delete(url);
     });
@@ -333,13 +336,29 @@ async function loadImportedAsset(
 
   const loaded = await assetPromises.get(url)!;
   return {
-    scene:
-      loaded.hasSkinnedMeshes || loaded.clips.length > 0
-        ? (clone(loaded.scene) as Group)
-        : loaded.scene.clone(true),
+    scene: await cloneLoadedScene(loaded),
     clips: loaded.clips,
     hasSkinnedMeshes: loaded.hasSkinnedMeshes,
   };
+}
+
+async function cloneLoadedScene(loaded: {
+  scene: Group;
+  clips: AnimationClip[];
+  hasSkinnedMeshes: boolean;
+}): Promise<Group> {
+  if (!loaded.hasSkinnedMeshes && loaded.clips.length === 0) {
+    return loaded.scene.clone(true);
+  }
+
+  if (!skeletonClonePromise) {
+    skeletonClonePromise = import('three/addons/utils/SkeletonUtils.js').then(
+      ({ clone }) => clone,
+    );
+  }
+
+  const clone = await skeletonClonePromise;
+  return clone(loaded.scene) as Group;
 }
 
 function findIdleClip(

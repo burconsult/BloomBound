@@ -3,7 +3,7 @@ import { buildPlayerAvatar } from './PlayerAvatar';
 import type { Input } from '../core/Input';
 import type { ElevationSurface } from './ElevationSurface';
 import { TraversalCollisionSystem } from './TraversalCollisionSystem';
-import type { GardenerCharacterVisual } from '../assets/CharacterFactory';
+import type { GardenerCharacterVisual } from '../assets/CharacterVisual';
 
 const FORWARD = new Vector3();
 const RIGHT = new Vector3();

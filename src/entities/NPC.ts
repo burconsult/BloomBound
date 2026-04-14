@@ -2,10 +2,8 @@ import { Group } from 'three';
 import type { Interactable, InteractionContext } from './Interactable';
 import type { NpcDefinition, RegionStage } from '../world/types';
 import type { WorldState } from '../world/WorldState';
-import {
-  createGardenerCharacter,
-  type GardenerCharacterVisual,
-} from '../assets/CharacterFactory';
+import { createGardenerCharacter } from '../assets/CharacterFactory';
+import type { GardenerCharacterVisual } from '../assets/CharacterVisual';
 
 export class NPC implements Interactable {
   readonly id: string;

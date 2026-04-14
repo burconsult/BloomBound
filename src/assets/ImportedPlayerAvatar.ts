@@ -10,16 +10,14 @@ import {
   TorusGeometry,
 } from 'three';
 import { applyImportedShadowPolicy } from './PrefabFactory';
-import {
-  createGardenerCharacter,
-  type GardenerCharacterVisual,
-} from './CharacterFactory';
+import { createPlayerFallbackAvatar } from './PlayerFallbackAvatar';
+import type { GardenerCharacterVisual } from './CharacterVisual';
 import { getImportedGLTFLoader } from './createImportedGLTFLoader';
 import {
   QUATERNIUS_ANIMATED_HUMAN_ROLES,
   createPlayerImportedTheme,
 } from './ImportedCharacterThemes';
-import { getImportedAssetUrl } from './ImportedAssetCatalog';
+import { PLAYER_ADVENTURER_MODEL_URL } from './ImportedAssetUrls';
 import {
   countRenderableMeshes,
   normalizeImportedFigure,
@@ -30,22 +28,18 @@ import {
 import { styleImportedMaterials } from './ImportedMaterialStyling';
 import type { RegionStage } from '../world/types';
 
-const PLAYER_MODEL_URL = getImportedAssetUrl('player-adventurer');
+const PLAYER_MODEL_URL = PLAYER_ADVENTURER_MODEL_URL;
 const TARGET_HEIGHT = 1.62;
 const MODEL_FORWARD_ROTATION = 0;
 const PLAYER_VISUAL_BASE_Y = -1.08;
 
-const loader = getImportedGLTFLoader();
 let playerAssetPromise: Promise<{ scene: Group; clips: AnimationClip[] }> | null = null;
 
 export function createImportedPlayerAvatar(
   accent: string,
 ): GardenerCharacterVisual {
   const group = new Group();
-  const fallback = createGardenerCharacter({
-    accent,
-    variant: 'player',
-  });
+  const fallback = createPlayerFallbackAvatar(accent);
   group.add(fallback.group);
 
   const accentMaterials: MeshStandardMaterial[] = [];
@@ -224,10 +218,12 @@ async function loadPlayerAsset(): Promise<{
   clips: AnimationClip[];
 }> {
   if (!playerAssetPromise) {
-    playerAssetPromise = loader.loadAsync(PLAYER_MODEL_URL).then((gltf) => ({
-      scene: gltf.scene,
-      clips: gltf.animations,
-    }));
+    playerAssetPromise = getImportedGLTFLoader().then((loader) =>
+      loader.loadAsync(PLAYER_MODEL_URL).then((gltf) => ({
+        scene: gltf.scene,
+        clips: gltf.animations,
+      })),
+    );
     playerAssetPromise.catch(() => {
       playerAssetPromise = null;
     });

@@ -15,15 +15,13 @@ import {
   getCharacterRecipe,
   type CharacterVariant,
 } from './CharacterRecipes';
+import type { GardenerCharacterVisual } from './CharacterVisual';
 import { applyShadowPolicy } from './PrefabFactory';
 import {
   createImportedReviewFigure,
   type ImportedReviewFigure,
 } from './ImportedReviewFigure';
-import {
-  REVIEW_GARDEN_CHARACTER_DISPLAYS,
-  type ImportedReviewModelSpec,
-} from '../render/review/catalog';
+import { getLiveCharacterImportModel } from './LiveCharacterImports';
 import type { RegionStage } from '../world/types';
 
 interface CharacterOptions {
@@ -73,31 +71,6 @@ interface NpcMotionRig {
   speakerRing: FairyMotionNode | null;
 }
 
-export interface GardenerCharacterVisual {
-  group: Group;
-  setAccent(color: string): void;
-  applyStage(stage: RegionStage): void;
-  setSpeaking(active: boolean): void;
-  updateMotion(
-    elapsed: number,
-    movementRatio: number,
-    grounded: boolean,
-    sprinting: boolean,
-  ): void;
-}
-
-const IMPORTED_CHARACTER_MODELS = new Map<
-  Exclude<CharacterVariant, 'player'>,
-  ImportedReviewModelSpec
->();
-
-for (const display of REVIEW_GARDEN_CHARACTER_DISPLAYS) {
-  if (!display.reviewModel || display.variant === 'player') {
-    continue;
-  }
-  IMPORTED_CHARACTER_MODELS.set(display.variant, display.reviewModel);
-}
-
 export function createGardenerCharacter({
   accent,
   variant,
@@ -106,7 +79,10 @@ export function createGardenerCharacter({
   const group = new Group();
   const fallback = isPlayer ? createFallbackFairyBody() : createFallbackBody(variant);
   fallback.group.name = isPlayer ? 'player-body-root' : 'npc-body-root';
-  const importedModel = !isPlayer ? IMPORTED_CHARACTER_MODELS.get(variant) ?? null : null;
+  const importedModel =
+    !isPlayer
+      ? getLiveCharacterImportModel(variant as Exclude<CharacterVariant, 'player'>)
+      : null;
   const accentMaterials = [...fallback.accentMaterials];
   const bodyMaterials = [...fallback.bodyMaterials];
   const glowMaterials = [...fallback.glowMaterials];

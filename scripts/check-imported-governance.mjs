@@ -3,6 +3,7 @@ import path from 'node:path';
 
 const root = process.cwd();
 const catalogPath = path.join(root, 'src/assets/ImportedAssetCatalog.ts');
+const importedAssetUrlsPath = path.join(root, 'src/assets/ImportedAssetUrls.ts');
 const liveValleyPath = path.join(root, 'src/render/regions/importedValley.ts');
 
 const catalogSource = fs.readFileSync(catalogPath, 'utf8');
@@ -65,7 +66,11 @@ function scanForRawModelPaths(targetPath) {
     return;
   }
 
-  if (path.resolve(targetPath) === path.resolve(catalogPath)) {
+  if (
+    [catalogPath, importedAssetUrlsPath].some(
+      (allowedPath) => path.resolve(targetPath) === path.resolve(allowedPath),
+    )
+  ) {
     return;
   }
 
@@ -84,7 +89,7 @@ if (livePlacementErrors.length > 0 || rawModelPathErrors.length > 0) {
     console.error(error);
   }
   for (const file of rawModelPathErrors) {
-    console.error(`Raw /models reference outside catalog: ${file}`);
+    console.error(`Raw /models reference outside approved imported asset sources: ${file}`);
   }
   process.exit(1);
 }

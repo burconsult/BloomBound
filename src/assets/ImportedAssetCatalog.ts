@@ -55,6 +55,7 @@ import {
   type ImportedMaterialRole,
   type ImportedMeshTweak,
 } from './ImportedCharacterThemes';
+import { PLAYER_ADVENTURER_MODEL_URL } from './ImportedAssetUrls';
 
 export type PromotionStatus =
   | 'review'
@@ -201,7 +202,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     { kind: 'locomotion', idle: ['idle_neutral'], walk: ['walk'], run: ['run'] },
     true,
     {
-      url: '/models/review-adventurer.glb',
+      url: PLAYER_ADVENTURER_MODEL_URL,
       targetHeight: 1.62,
       materialRoles: QUATERNIUS_ANIMATED_HUMAN_ROLES,
       theme: createPlayerImportedTheme('#bde7ff'),
