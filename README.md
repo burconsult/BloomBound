@@ -170,8 +170,9 @@ The printable imported asset reference is generated at [public/asset-catalogue.h
 
 ## Portal Notes
 
-- The runtime defaults `VITE_JAM_PORTAL_URL` to `https://jam.pieter.com/portal/2026`, following the local Bloombound planning docs.
-- The currently indexed public jam docs still show the older 2025 portal target `http://portal.pieter.com` and a badge anchor snippet rather than a JS widget.
+- The runtime defaults `VITE_JAM_PORTAL_URL` to `https://vibej.am/portal/2026`, matching the public 2026 Vibe Jam portal rules.
+- The required Vibe Jam widget is loaded from `https://vibej.am/2026/widget.js` in `index.html`.
+- The game spawns both direct starts and `?portal=true` arrivals from the Heart Grove arrival portal; `?ref=` additionally enables the walk-back return portal.
 - The current implementation explicitly uses the planned portal variables:
   - `username`: player-facing gardener name
   - `color`: scarf and glow tint

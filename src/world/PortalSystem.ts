@@ -6,7 +6,7 @@ import {
   withoutPortalParams,
 } from '../utils/url';
 
-const DEFAULT_PORTAL_URL = 'https://jam.pieter.com/portal/2026';
+const DEFAULT_PORTAL_URL = 'https://vibej.am/portal/2026';
 
 export class PortalSystem {
   readonly context: ReturnType<typeof parsePortalContext>;
@@ -22,8 +22,9 @@ export class PortalSystem {
     };
   }
 
-  getSpawnPoint(defaultSpawn: Vector3, portalSpawn: Vector3): Vector3 {
-    return this.context.fromPortal ? portalSpawn.clone() : defaultSpawn.clone();
+  getSpawnPoint(_defaultSpawn: Vector3, portalSpawn: Vector3): Vector3 {
+    // Vibe Jam portal continuity works best when every session begins at a portal.
+    return portalSpawn.clone();
   }
 
   hasReturnPortal(): boolean {
