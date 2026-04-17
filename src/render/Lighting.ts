@@ -35,9 +35,9 @@ export function createLighting(scene: Scene): LightingRig {
   sun.shadow.camera.right = 52;
   sun.shadow.camera.top = 50;
   sun.shadow.camera.bottom = -50;
-  sun.shadow.bias = -0.0002;
-  sun.shadow.normalBias = 0.02;
-  sun.shadow.radius = 3;
+  sun.shadow.bias = -0.00032;
+  sun.shadow.normalBias = 0.006;
+  sun.shadow.radius = 1.45;
 
   const heartGlow = new PointLight(makeColor(Palette.heartGlow), 1.25, 24, 2);
   heartGlow.position.set(0, 6, 0);

@@ -38,10 +38,12 @@ export function styleImportedMaterials(
       ? child.material
       : [child.material];
     const styled = materials.map((material) => {
-      const role =
-        options.meshRoles?.[child.name] ??
-        materialRoles[material.name] ??
-        'neutral';
+      const role = resolveImportedMaterialRole(
+        materialRoles,
+        material.name,
+        child.name,
+        options.meshRoles,
+      );
       const next = material.clone();
       if (!(next instanceof MeshStandardMaterial)) {
         return next;
@@ -180,6 +182,124 @@ export function styleImportedMaterials(
       }
     }
   });
+}
+
+function resolveImportedMaterialRole(
+  materialRoles: Record<string, ImportedMaterialRole>,
+  materialName: string,
+  meshName: string,
+  meshRoles?: Record<string, ImportedMaterialRole>,
+): ImportedMaterialRole {
+  const exactRole = meshRoles?.[meshName] ?? materialRoles[materialName];
+  if (exactRole) {
+    return exactRole;
+  }
+
+  const normalizedMaterial = normalizeImportedRoleName(materialName);
+  const normalizedMesh = normalizeImportedRoleName(meshName);
+  const meshRole = findImportedRoleByNormalizedName(meshRoles, normalizedMesh);
+  if (meshRole) {
+    return meshRole;
+  }
+
+  const materialRole = findImportedRoleByNormalizedName(materialRoles, normalizedMaterial);
+  if (materialRole) {
+    return materialRole;
+  }
+
+  const combined = `${normalizedMaterial} ${normalizedMesh}`;
+  if (hasImportedRoleToken(combined, [
+    'metal',
+    'iron',
+    'steel',
+    'band',
+    'bands',
+    'hinge',
+    'hinges',
+    'rim',
+    'rims',
+  ])) {
+    return 'metal';
+  }
+  if (hasImportedRoleToken(combined, [
+    'rope',
+    'cord',
+    'cloth',
+    'canvas',
+    'flag',
+    'ribbon',
+    'strap',
+    'straps',
+  ])) {
+    return 'secondary';
+  }
+  if (hasImportedRoleToken(combined, [
+    'wood',
+    'wooden',
+    'barrel',
+    'barrels',
+    'crate',
+    'crates',
+    'box',
+    'boxes',
+    'chest',
+    'chests',
+    'log',
+    'logs',
+    'plank',
+    'planks',
+    'cart',
+    'wheel',
+    'wheels',
+    'door',
+    'doors',
+  ])) {
+    return 'primary';
+  }
+
+  return 'neutral';
+}
+
+function normalizeImportedRoleName(value: string): string {
+  return value
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function findImportedRoleByNormalizedName(
+  roles: Record<string, ImportedMaterialRole> | undefined,
+  normalizedName: string,
+): ImportedMaterialRole | null {
+  if (!roles || !normalizedName) {
+    return null;
+  }
+
+  let bestRole: ImportedMaterialRole | null = null;
+  let bestLength = 0;
+  for (const [key, role] of Object.entries(roles)) {
+    const normalizedKey = normalizeImportedRoleName(key);
+    if (
+      normalizedKey &&
+      normalizedKey.length > bestLength &&
+      (normalizedName === normalizedKey || normalizedName.includes(normalizedKey))
+    ) {
+      bestRole = role;
+      bestLength = normalizedKey.length;
+    }
+  }
+
+  return bestRole;
+}
+
+function hasImportedRoleToken(value: string, tokens: string[]): boolean {
+  if (!value) {
+    return false;
+  }
+
+  const parts = new Set(value.split(/\s+/).filter(Boolean));
+  return tokens.some((token) => parts.has(token));
 }
 
 function getSanitizedImportedColor(

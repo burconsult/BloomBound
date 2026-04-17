@@ -14,21 +14,23 @@ export function applyShadowPolicy(root: Object3D): void {
       return;
     }
 
-    child.receiveShadow = true;
     const materials = Array.isArray(child.material) ? child.material : [child.material];
-    const isMostlyTransparent = materials.some(
-      (material) =>
-        material instanceof MeshStandardMaterial &&
-        material.transparent &&
-        material.opacity < 0.82,
-    );
+    const shadowFlags = getShadowMaterialFlags(materials);
+    const forceReceiveShadow = child.userData.forceReceiveShadow === true;
+    child.receiveShadow =
+      forceReceiveShadow ||
+      (!shadowFlags.isMostlyTransparent && !shadowFlags.isStronglyEmissive);
 
     child.geometry.computeBoundingSphere();
     const radius = child.geometry.boundingSphere?.radius ?? 0;
     child.getWorldScale(SCALE);
     const scale = Math.max(SCALE.x, SCALE.y, SCALE.z);
     const forceShadow = child.userData.forceShadow === true;
-    child.castShadow = forceShadow || (!isMostlyTransparent && radius * scale >= 0.18);
+    child.castShadow =
+      forceShadow ||
+      (!shadowFlags.isMostlyTransparent &&
+        !shadowFlags.isStronglyEmissive &&
+        radius * scale >= 0.18);
   });
 }
 
@@ -39,26 +41,24 @@ export function applyImportedShadowPolicy(root: Object3D): void {
     }
 
     const materials = Array.isArray(child.material) ? child.material : [child.material];
-    const isMostlyTransparent = materials.some(
-      (material) =>
-        material instanceof MeshStandardMaterial &&
-        material.transparent &&
-        material.opacity < 0.82,
-    );
-    const hasAlphaCutout = materials.some(
-      (material) =>
-        material instanceof MeshStandardMaterial &&
-        (material.alphaTest > 0 || !!material.alphaMap),
-    );
+    const shadowFlags = getShadowMaterialFlags(materials);
 
-    child.receiveShadow = !isMostlyTransparent || hasAlphaCutout;
+    // Imported props keep cast shadows, but avoid self-receiving shadows by
+    // default. Low-poly imports under dim light were producing bright shadow
+    // halos/acne on their own surfaces.
+    child.receiveShadow =
+      child.userData.forceReceiveShadow === true && !shadowFlags.isMostlyTransparent;
 
     child.geometry.computeBoundingSphere();
     const radius = child.geometry.boundingSphere?.radius ?? 0;
     child.getWorldScale(SCALE);
     const scale = Math.max(SCALE.x, SCALE.y, SCALE.z);
     const forceShadow = child.userData.forceShadow === true;
-    child.castShadow = forceShadow || (!isMostlyTransparent && radius * scale >= 0.22);
+    child.castShadow =
+      forceShadow ||
+      (!shadowFlags.isMostlyTransparent &&
+        !shadowFlags.isStronglyEmissive &&
+        radius * scale >= 0.22);
   });
 }
 
@@ -84,4 +84,38 @@ export function collectEmissiveMaterials(root: Object3D): MeshStandardMaterial[]
   });
 
   return [...materials];
+}
+
+function getShadowMaterialFlags(materials: Material[]): {
+  isMostlyTransparent: boolean;
+  isStronglyEmissive: boolean;
+} {
+  let isMostlyTransparent = false;
+  let isStronglyEmissive = false;
+
+  for (const material of materials) {
+    if (!(material instanceof MeshStandardMaterial)) {
+      continue;
+    }
+
+    if (
+      material.transparent &&
+      material.opacity < 0.88 &&
+      material.alphaTest <= 0
+    ) {
+      isMostlyTransparent = true;
+    }
+
+    if (
+      material.emissiveIntensity >= 0.42 &&
+      material.emissive.getHex() !== 0
+    ) {
+      isStronglyEmissive = true;
+    }
+  }
+
+  return {
+    isMostlyTransparent,
+    isStronglyEmissive,
+  };
 }

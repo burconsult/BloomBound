@@ -1268,7 +1268,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     theme: USER_BATCH_FLAG_THEME,
     allowGlow: false,
   }),
-  entry('review-scenery-heart-icon-user', 'review', 'landmark', 'Quaternius', 'CC0', 14, 'heart-icon', { kind: 'none' }, { kind: 'hover' }, false, {
+  entry('review-scenery-heart-icon-user', 'approved', 'landmark', 'Quaternius', 'CC0', 14, 'heart-icon', { kind: 'none' }, { kind: 'hover' }, true, {
     url: '/models/review-heart-icon-quaternius.glb',
     targetHeight: 0.84,
     yaw: 0,

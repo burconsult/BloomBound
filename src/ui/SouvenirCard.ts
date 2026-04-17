@@ -61,9 +61,18 @@ export function downloadSouvenirCard(data: SouvenirCardData): void {
   const canvas = createSouvenirCard(data);
   const filename = `bloombound-${slugify(data.playerName)}-souvenir.png`;
 
+  try {
+    // Keep the download synchronous with the user's click. Some browsers block
+    // anchor downloads once canvas.toBlob returns on a later task.
+    downloadDataUrl(canvas.toDataURL('image/png'), filename);
+    return;
+  } catch (error) {
+    console.warn('Synchronous souvenir export failed; trying blob fallback.', error);
+  }
+
   canvas.toBlob((blob) => {
     if (!blob) {
-      downloadDataUrl(canvas.toDataURL('image/png'), filename);
+      console.error('Unable to render souvenir card image.');
       return;
     }
 
@@ -358,8 +367,15 @@ function downloadDataUrl(url: string, filename: string): void {
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = filename;
+  anchor.rel = 'noopener';
   document.body.appendChild(anchor);
-  anchor.click();
+  anchor.dispatchEvent(
+    new MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      view: window,
+    }),
+  );
   anchor.remove();
 }
 

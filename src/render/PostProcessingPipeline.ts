@@ -30,6 +30,9 @@ export class PostProcessingPipeline {
     offset: 0.33,
     darkness: 0.54,
   });
+  private healingProgress = 0;
+  private bloomIntensityScale = 1;
+  private bloomThresholdLift = 0;
 
   constructor(
     renderer: WebGLRenderer,
@@ -56,13 +59,37 @@ export class PostProcessingPipeline {
   attachScene(scene: Scene): void {
     this.renderPass.mainScene = scene;
     this.composer.setMainScene(scene);
+    const nextBloomIntensityScale =
+      typeof scene.userData.bloomIntensityScale === 'number'
+        ? scene.userData.bloomIntensityScale
+        : 1;
+    const nextBloomThresholdLift =
+      typeof scene.userData.bloomThresholdLift === 'number'
+        ? scene.userData.bloomThresholdLift
+        : 0;
+    if (
+      nextBloomIntensityScale !== this.bloomIntensityScale ||
+      nextBloomThresholdLift !== this.bloomThresholdLift
+    ) {
+      this.bloomIntensityScale = nextBloomIntensityScale;
+      this.bloomThresholdLift = nextBloomThresholdLift;
+      this.updateEffects();
+    }
   }
 
   setHealingProgress(progress: number): void {
-    const clamped = Math.min(Math.max(progress, 0), 1);
+    this.healingProgress = Math.min(Math.max(progress, 0), 1);
+    this.updateEffects();
+  }
 
-    this.bloomEffect.intensity = 0.2 + clamped * 0.5;
-    this.bloomEffect.luminanceMaterial.threshold = 0.8 - clamped * 0.18;
+  private updateEffects(): void {
+    const clamped = this.healingProgress;
+
+    this.bloomEffect.intensity = (0.2 + clamped * 0.5) * this.bloomIntensityScale;
+    this.bloomEffect.luminanceMaterial.threshold = Math.min(
+      0.96,
+      0.8 - clamped * 0.18 + this.bloomThresholdLift,
+    );
     this.bloomEffect.luminanceMaterial.smoothing = 0.22 - clamped * 0.08;
 
     this.brightnessContrastEffect.brightness = -0.05 + clamped * 0.08;

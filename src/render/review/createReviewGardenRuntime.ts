@@ -2141,13 +2141,17 @@ function applyReviewLightLevel(
   lighting.sky.intensity = level.skyIntensity;
   lighting.sun.color.set(level.sunColor);
   lighting.sun.intensity = level.sunIntensity;
-  lighting.sun.shadow.radius = levelIndex === 0 ? 4.5 : levelIndex === 1 ? 3.8 : 3;
+  lighting.sun.shadow.radius = levelIndex === 0 ? 1.15 : levelIndex === 1 ? 1.35 : 1.65;
   lighting.sun.shadow.bias =
-    levelIndex === 0 ? -0.00008 : levelIndex === 1 ? -0.00012 : levelIndex === 2 ? -0.00018 : -0.00016;
+    levelIndex === 0 ? -0.0003 : levelIndex === 1 ? -0.00034 : levelIndex === 2 ? -0.00038 : -0.00036;
   lighting.sun.shadow.normalBias =
-    levelIndex === 0 ? 0.01 : levelIndex === 1 ? 0.012 : levelIndex === 2 ? 0.018 : 0.022;
+    levelIndex === 0 ? 0.0035 : levelIndex === 1 ? 0.0045 : levelIndex === 2 ? 0.006 : 0.005;
   lighting.heartGlow.intensity = level.glow;
   scene.userData.toneMappingExposure = level.exposure;
+  scene.userData.bloomIntensityScale =
+    levelIndex === 0 ? 0.42 : levelIndex === 1 ? 0.68 : 1;
+  scene.userData.bloomThresholdLift =
+    levelIndex === 0 ? 0.16 : levelIndex === 1 ? 0.08 : 0;
 }
 
 function pushReviewSceneryCollider(
