@@ -38,11 +38,16 @@ export function styleImportedMaterials(
       ? child.material
       : [child.material];
     const styled = materials.map((material) => {
-      const role = resolveImportedMaterialRole(
+      const resolvedRole = resolveImportedMaterialRole(
         materialRoles,
         material.name,
         child.name,
         options.meshRoles,
+      );
+      const role = preserveDarkImportedSurfaceRole(
+        resolvedRole,
+        material.name,
+        child.name,
       );
       const next = material.clone();
       if (!(next instanceof MeshStandardMaterial)) {
@@ -300,6 +305,35 @@ function hasImportedRoleToken(value: string, tokens: string[]): boolean {
 
   const parts = new Set(value.split(/\s+/).filter(Boolean));
   return tokens.some((token) => parts.has(token));
+}
+
+function preserveDarkImportedSurfaceRole(
+  role: ImportedMaterialRole,
+  materialName: string,
+  meshName: string,
+): ImportedMaterialRole {
+  if (role !== 'trim' && role !== 'accent') {
+    return role;
+  }
+
+  const combined = `${normalizeImportedRoleName(materialName)} ${normalizeImportedRoleName(meshName)}`;
+  if (
+    hasImportedRoleToken(combined, [
+      'black',
+      'darkgreen',
+      'dark_green',
+      'ground',
+      'mound',
+      'base',
+      'underside',
+      'shadow',
+    ]) ||
+    /\bdark\s+green\b/.test(combined)
+  ) {
+    return role === 'trim' ? 'secondary' : 'primary';
+  }
+
+  return role;
 }
 
 function getSanitizedImportedColor(

@@ -192,10 +192,10 @@ export const REVIEW_OAK_TREE_ROLES: Record<string, ImportedMaterialRole> = {
   FOLHAS: 'primary',
   rocks: 'secondary',
   TRONCO: 'secondary',
-  ground: 'trim',
-  mound: 'trim',
-  dark_green: 'accent',
-  BASE: 'neutral',
+  ground: 'secondary',
+  mound: 'primary',
+  dark_green: 'primary',
+  BASE: 'secondary',
 };
 
 export const REVIEW_BIRD_ROLES: Record<string, ImportedMaterialRole> = {
