@@ -4,8 +4,24 @@ import path from 'node:path';
 export function readImportedAssetCatalog(root) {
   const catalogPath = path.join(root, 'src/assets/ImportedAssetCatalog.ts');
   const catalogSource = fs.readFileSync(catalogPath, 'utf8');
+  const urlConstants = readUrlConstants(root);
   const entryBlocks = extractEntryBlocks(catalogSource);
-  return entryBlocks.map(parseCatalogEntry);
+  return entryBlocks.map((block) => parseCatalogEntry(block, urlConstants));
+}
+
+function readUrlConstants(root) {
+  const constantsPath = path.join(root, 'src/assets/ImportedAssetUrls.ts');
+  if (!fs.existsSync(constantsPath)) {
+    return new Map();
+  }
+
+  const source = fs.readFileSync(constantsPath, 'utf8');
+  return new Map(
+    Array.from(
+      source.matchAll(/export\s+const\s+([A-Z0-9_]+)\s*=\s*'([^']+)'/g),
+      (match) => [match[1], match[2]],
+    ),
+  );
 }
 
 function extractEntryBlocks(source) {
@@ -62,7 +78,7 @@ function extractEntryBlocks(source) {
   return blocks;
 }
 
-function parseCatalogEntry(block) {
+function parseCatalogEntry(block, urlConstants) {
   const head =
     /^entry\(\s*'([^']+)'\s*,\s*'(review|approved|live|rejected|needs_edit)'\s*,\s*'(character|animal|rock|tree|structure|path|flora|landmark)'\s*,\s*'([^']+)'\s*,\s*'([^']+)'\s*,\s*(\d+(?:\.\d+)?)\s*,\s*'([^']+)'\s*,/s.exec(
       block,
@@ -83,6 +99,9 @@ function parseCatalogEntry(block) {
     ...parseStringArray(block, 'interactionClipMatchers'),
   ];
 
+  const inlineUrl = /url:\s*'([^']+)'/.exec(block)?.[1];
+  const urlConstantName = /url:\s*([A-Z0-9_]+)/.exec(block)?.[1];
+
   return {
     id: head[1],
     status: head[2],
@@ -94,7 +113,7 @@ function parseCatalogEntry(block) {
     colliderKind: kindMatches[0] ?? 'none',
     animationKind: kindMatches[1] ?? 'none',
     liveAllowed: /,\s*(true|false)\s*,\s*\{/.exec(block)?.[1] === 'true',
-    url: /url:\s*'([^']+)'/.exec(block)?.[1] ?? '',
+    url: inlineUrl ?? urlConstants.get(urlConstantName) ?? '',
     stripTextures: /stripTextures:\s*(true|false)/.exec(block)?.[1] === 'true',
     allowGlow:
       /allowGlow:\s*(true|false)/.exec(block)?.[1] === undefined

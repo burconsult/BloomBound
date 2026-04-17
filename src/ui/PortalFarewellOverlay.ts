@@ -3,6 +3,10 @@ interface PortalFarewellConfig {
   copy: string;
   destinationLabel: string;
   continueLabel: string;
+  souvenir?: {
+    label: string;
+    onClick: () => void;
+  };
 }
 
 export class PortalFarewellOverlay {
@@ -14,6 +18,8 @@ export class PortalFarewellOverlay {
   private readonly status = document.createElement('p');
   private readonly continueButton = document.createElement('button');
   private readonly cancelButton = document.createElement('button');
+  private readonly souvenirButton = document.createElement('button');
+  private souvenirHandler: (() => void) | null = null;
   private open = false;
 
   constructor(
@@ -49,7 +55,14 @@ export class PortalFarewellOverlay {
     this.cancelButton.textContent = 'Stay Here';
     this.cancelButton.addEventListener('click', onCancel);
 
-    actions.append(this.cancelButton, this.continueButton);
+    this.souvenirButton.type = 'button';
+    this.souvenirButton.className = 'farewell-souvenir-button';
+    this.souvenirButton.hidden = true;
+    this.souvenirButton.addEventListener('click', () => {
+      this.souvenirHandler?.();
+    });
+
+    actions.append(this.cancelButton, this.souvenirButton, this.continueButton);
     this.panel.append(
       kicker,
       this.title,
@@ -73,6 +86,9 @@ export class PortalFarewellOverlay {
     this.destination.textContent = config.destinationLabel;
     this.status.textContent = 'Preparing the bloom portal...';
     this.continueButton.textContent = config.continueLabel;
+    this.souvenirHandler = config.souvenir?.onClick ?? null;
+    this.souvenirButton.hidden = !config.souvenir;
+    this.souvenirButton.textContent = config.souvenir?.label ?? '';
     this.overlay.classList.remove('is-hidden');
     this.continueButton.focus();
   }

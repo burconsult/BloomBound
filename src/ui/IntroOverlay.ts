@@ -50,31 +50,17 @@ export class IntroOverlay {
 
     const title = document.createElement('h1');
     title.className = 'intro-title';
-    title.textContent = 'Step Into the Valley';
+    title.textContent = 'Enter Heart Grove';
 
     const copy = document.createElement('p');
     copy.className = 'intro-copy';
     copy.textContent =
-      'Choose a gardener name and glow color. These values are reused when entering or leaving through cross-game bloom portals.';
+      'Choose a gardener name and glow color, then arrive through the portal into the central forest clearing.';
 
-    const chips = document.createElement('div');
-    chips.className = 'intro-chip-row';
-    chips.innerHTML = `
-      <span class="intro-chip">Portal-ready profile</span>
-      <span class="intro-chip">Shared color trail</span>
-      <span class="intro-chip">Optional setup</span>
-    `;
-
-    const story = document.createElement('div');
-    story.className = 'intro-story';
-    story.innerHTML = `
-      <div class="intro-story-kicker">Opening Note</div>
-      <p>
-        The valley has dimmed, but it has not forgotten how to answer kindness.
-        Choose your bloom name, carry your glow into Heart Grove, and let each
-        small act of care travel outward.
-      </p>
-    `;
+    const routeNote = document.createElement('div');
+    routeNote.className = 'intro-route-note';
+    routeNote.textContent =
+      'Restore four pocket worlds, collect bloom charms, and return to the grove for the festival.';
 
     const nameLabel = document.createElement('label');
     nameLabel.className = 'intro-field';
@@ -91,6 +77,10 @@ export class IntroOverlay {
     this.colorInput.type = 'color';
     this.colorInput.value = profile.color;
     colorLabel.appendChild(this.colorInput);
+
+    const fieldGrid = document.createElement('div');
+    fieldGrid.className = 'intro-fields';
+    fieldGrid.append(nameLabel, colorLabel);
 
     const swatchRow = document.createElement('div');
     swatchRow.className = 'intro-swatches';
@@ -122,19 +112,14 @@ export class IntroOverlay {
     this.preview.append(this.previewName, previewCaption);
     previewWrap.append(this.preview);
 
-    const tips = document.createElement('p');
-    tips.className = 'intro-tips';
-    tips.textContent =
-      'Tip: brighter colors make your scarf, route glows, and portal carry-over easier to spot during review.';
-
     const narrationControls = document.createElement('div');
     narrationControls.className = 'intro-narration';
     this.narrationStatus.className = 'intro-narration-status';
     this.narrationStatus.setAttribute('role', 'status');
-    this.narrationStatus.textContent = 'Opening voice note ready.';
+    this.narrationStatus.textContent = 'Optional opening voice note ready.';
 
     this.playNarrationButton.type = 'button';
-    this.playNarrationButton.textContent = 'Play Intro';
+    this.playNarrationButton.textContent = 'Play Voice Note';
 
     this.stopNarrationButton.type = 'button';
     this.stopNarrationButton.textContent = 'Skip Voice';
@@ -149,26 +134,23 @@ export class IntroOverlay {
     buttons.className = 'intro-actions';
 
     this.skipButton.type = 'button';
-    this.skipButton.textContent = 'Use Saved Profile';
+    this.skipButton.textContent = 'Use Saved';
     this.reviewButton.type = 'button';
     this.reviewButton.textContent =
-      currentMode === 'review' ? 'Stay In Review Garden' : 'Open Review Garden';
+      currentMode === 'review' ? 'Stay In Review' : 'Review Garden';
     this.reviewButton.className = 'intro-review-button';
     this.startButton.type = 'submit';
-    this.startButton.textContent = 'Enter Grove';
+    this.startButton.textContent = 'Enter Portal';
     buttons.append(this.skipButton, this.reviewButton, this.startButton);
 
     this.form.append(
       eyebrow,
       title,
       copy,
-      chips,
-      story,
-      nameLabel,
-      colorLabel,
+      routeNote,
+      fieldGrid,
       swatchRow,
       previewWrap,
-      tips,
       narrationControls,
       buttons,
     );

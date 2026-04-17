@@ -10,6 +10,8 @@ export interface BloomCharmDefinition {
   position: [number, number, number];
   accent: string;
   unlock?: 'always' | 'all_regions_thriving';
+  displayName?: string;
+  discoveryText?: string;
 }
 
 export const WORLD_HALF_EXTENT = 68;
@@ -58,6 +60,10 @@ function scaleMoundAround(
     position,
     scale: [mound.scale[0] * scale, mound.scale[1], mound.scale[2] * scale],
   };
+}
+
+function offsetPoint(center: LayoutPoint, offset: LayoutPoint): LayoutPoint {
+  return [center[0] + offset[0], offset[1], center[2] + offset[2]];
 }
 
 export const REGION_LAYOUTS = {
@@ -162,6 +168,46 @@ export const BLOOM_CHARMS: readonly BloomCharmDefinition[] = [
   { id: 'charm-cloudmill-sky', regionId: 'cloudmill_ridge', position: scalePointAround(CLOUDMILL_CENTER, [31.8, 1.02, 29.4]), accent: '#b0d6ff' },
   { id: 'charm-cloudmill-rope', regionId: 'cloudmill_ridge', position: scalePointAround(CLOUDMILL_CENTER, [28.7, 1.16, 20.4]), accent: '#b0d6ff' },
   { id: 'charm-heart-finale', regionId: 'heart_grove', position: scalePointAround(HEART_CENTER, [0, 1.1, 8.2]), accent: '#ffdb92', unlock: 'all_regions_thriving' },
+  {
+    id: 'echo-heart-lost-ribbon',
+    regionId: 'heart_grove',
+    position: offsetPoint(HEART_CENTER, [-18.3, 1.06, 17.1]),
+    accent: '#ffd98e',
+    displayName: 'Echo Keepsake: Lost Ribbon',
+    discoveryText: 'A festival ribbon was tucked into the outer roots, still warm with Mira\'s last rehearsal song.',
+  },
+  {
+    id: 'echo-sunken-brass-key',
+    regionId: 'sunken_garden',
+    position: offsetPoint(SUNKEN_CENTER, [-17.8, 1.02, 13.2]),
+    accent: '#8de3d0',
+    displayName: 'Echo Keepsake: Silt Key',
+    discoveryText: 'Ferrin must have hidden this brass key where the old water maps end.',
+  },
+  {
+    id: 'echo-cinder-fox-bell',
+    regionId: 'cinder_meadow',
+    position: offsetPoint(CINDER_CENTER, [16.6, 1.02, 14.6]),
+    accent: '#f3aa63',
+    displayName: 'Echo Keepsake: Fox Bell',
+    discoveryText: 'The tiny bell gives one brave chime, like a fox testing whether the meadow is safe.',
+  },
+  {
+    id: 'echo-hollow-mooncap-vial',
+    regionId: 'mosslight_hollow',
+    position: offsetPoint(MOSSLIGHT_CENTER, [-18.4, 1.04, -5.2]),
+    accent: '#8ff0b2',
+    displayName: 'Echo Keepsake: Mooncap Vial',
+    discoveryText: 'Sleeping spores swirl inside the vial, brightening only when no one rushes them.',
+  },
+  {
+    id: 'echo-cloudmill-blue-pennant',
+    regionId: 'cloudmill_ridge',
+    position: offsetPoint(CLOUDMILL_CENTER, [16.8, 1.18, 13.8]),
+    accent: '#b0d6ff',
+    displayName: 'Echo Keepsake: Blue Pennant',
+    discoveryText: 'A torn skyroute pennant snaps once in a private gust, pointing beyond the ridge.',
+  },
 ] as const;
 
 export const TOTAL_BLOOM_CHARMS = BLOOM_CHARMS.length;

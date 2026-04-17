@@ -3,8 +3,10 @@ import type { PlayerProfile } from '../core/ProfileStore';
 import {
   buildPortalRedirect,
   parsePortalContext,
+  tryParseWebUrl,
   withoutPortalParams,
 } from '../utils/url';
+import { normalizePlayerProfile } from '../core/ProfileStore';
 
 const DEFAULT_PORTAL_URL = 'https://vibej.am/portal/2026';
 
@@ -16,10 +18,7 @@ export class PortalSystem {
 
   constructor(profile: PlayerProfile) {
     this.context = parsePortalContext(window.location.href, profile);
-    this.profile = {
-      username: this.context.username,
-      color: this.context.color,
-    };
+    this.profile = normalizePlayerProfile(this.context);
   }
 
   getSpawnPoint(_defaultSpawn: Vector3, portalSpawn: Vector3): Vector3 {
@@ -44,10 +43,7 @@ export class PortalSystem {
   }
 
   setProfile(profile: PlayerProfile): void {
-    this.profile = {
-      username: profile.username.trim() || 'Gardener',
-      color: profile.color,
-    };
+    this.profile = normalizePlayerProfile(profile);
   }
 
   getGreeting(): string | null {
@@ -57,9 +53,8 @@ export class PortalSystem {
 
     let fromRef = '';
     if (this.context.ref) {
-      try {
-        fromRef = ` from ${new URL(this.context.ref).host}`;
-      } catch { /* malformed ref — omit origin label */ }
+      const refUrl = tryParseWebUrl(this.context.ref);
+      fromRef = refUrl ? ` from ${refUrl.host}` : '';
     }
     return `${this.context.username} arrived through a bloom portal${fromRef}.`;
   }

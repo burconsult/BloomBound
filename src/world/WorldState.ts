@@ -31,6 +31,7 @@ export class WorldState {
   private readonly progress = new Map<string, RegionProgress>();
   private readonly npcStages = new Map<string, RegionStage>();
   private readonly dialogueCursor = new Map<string, number>();
+  private readonly talkedNpcIds = new Set<string>();
   private readonly collectedCharmIds = new Set<string>();
   private readonly unlockFlags = new Set<string>();
   private unspentBloomCharms = 0;
@@ -205,6 +206,27 @@ export class WorldState {
     return [...this.npcs.values()];
   }
 
+  getNpcInteractionSummary(): { talked: number; total: number } {
+    return {
+      talked: this.talkedNpcIds.size,
+      total: this.npcs.size,
+    };
+  }
+
+  recordNpcInteraction(npcId: string): void {
+    const definition = this.getNpcDefinition(npcId);
+    const wasNew = !this.talkedNpcIds.has(npcId);
+    this.talkedNpcIds.add(npcId);
+    if (wasNew) {
+      this.persist();
+    }
+    this.events.emit('npcInteracted', {
+      npcId,
+      displayName: definition.displayName,
+      regionId: definition.regionId,
+    });
+  }
+
   getValleySummary(): ValleySummary {
     const outerSnapshots = this.getOuterRegionIds().map((regionId) =>
       this.getRegionSnapshot(regionId),
@@ -305,6 +327,12 @@ export class WorldState {
     for (const flag of saved?.collectibles?.unlockFlags ?? []) {
       this.unlockFlags.add(flag);
     }
+    this.talkedNpcIds.clear();
+    for (const npcId of saved?.journey?.talkedNpcIds ?? []) {
+      if (this.npcs.has(npcId)) {
+        this.talkedNpcIds.add(npcId);
+      }
+    }
   }
 
   private syncNpcStages(): void {
@@ -336,6 +364,9 @@ export class WorldState {
         unspentBloomCharms: this.unspentBloomCharms,
         lifetimeBloomCharms: this.lifetimeBloomCharms,
         unlockFlags: [...this.unlockFlags],
+      },
+      journey: {
+        talkedNpcIds: [...this.talkedNpcIds],
       },
     });
   }

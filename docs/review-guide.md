@@ -31,6 +31,7 @@ Open the preview URL in Chrome, Safari, or Firefox on a desktop machine with Web
    - After the interaction, confirm the cage opens and the foxes run to the burrow without clipping.
 5. Bloom Charms
    - Collect at least one Bloom Charm off the main path and confirm the HUD counter updates.
+   - Search the edge of each scene for the optional Echo Keepsake charm and confirm its custom story toast appears.
    - Reload the page and confirm collected charms stay gone.
 6. NPC texture
    - Speak with the local NPC in each region before and after progress.

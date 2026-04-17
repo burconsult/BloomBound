@@ -1,6 +1,6 @@
 # Bloombound
 
-Bloombound is an instant-play browser 3D restoration game prototype for the Vibe Coding Game Jam. The current build is a human-reviewable valley prototype with a scalable world-building pass in place: Heart Grove as the hub, four surrounding regions, twelve restorative interactions, a Cinder Meadow vertical slice, persistent Bloom Charms, state-based NPC dialogue, a finale bloom arch, save/load, and portal-aware start and exit behavior.
+Bloombound is an instant-play browser 3D restoration game prototype for the Vibe Coding Game Jam. The current build is a human-reviewable portal-world prototype with Heart Grove as the hub, four compact restoration worlds, twelve restorative interactions, persistent Bloom Charms and Echo Keepsakes, state-based NPC dialogue, a finale bloom arch, save/load, and portal-aware start and exit behavior.
 
 ## Current Build
 
@@ -34,13 +34,14 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 - Eight NPCs with local dialogue that updates by region state
 - Richer NPC lore metadata, story-themed silhouettes, and distinct prompts by role
 - Valley-wide finale unlock when all four outer regions thrive
-- Persistent Bloom Charms: 13 total, saved across reloads, reserved for future unlock gates
+- Persistent Bloom Charms: 18 total, including 5 hidden Echo Keepsakes around scene edges, saved across reloads, reserved for future unlock gates
 - Portal support:
   - spawn from `?portal=true`
   - optional return portal from `?ref=...`
-  - exit portal forwarding params to the jam portal target
+  - exit portal forwarding params to the jam portal target, including an early-leave path before full restoration
   - profile-aware `username`, `color`, `speed`, and `ref` handling with other non-portal params preserved
-- Save data in `localStorage` with non-destructive version 2 migration for collectibles
+- Save data in `localStorage` with version 3 progress reset for the compact portal-world redesign
+- Vercel Web Analytics plus optional Upstash Redis public stats for lightweight visit/completion counters
 - Procedural Web Audio fallback for ambience and SFX
 - Optional ElevenLabs dialogue and task-FX pass with HUD toggles for direct synth-vs-sample review
 - ElevenLabs intro narration and short portal farewell note for the handoff flow
@@ -116,6 +117,23 @@ npm run audit:full
 npm run preview
 ```
 
+## Analytics And Public Stats
+
+Bloombound uses [Vercel Web Analytics](https://vercel.com/docs/analytics) for dashboard-level page views and custom gameplay events. The in-game public counter uses a small `/api/stats` serverless endpoint backed by [Upstash Redis on Vercel](https://vercel.com/marketplace/upstash) so the client does not ship database SDKs or secrets.
+
+Set either of these Vercel environment variable pairs to enable public counters. The Upstash Redis Marketplace may provide the `KV_*` names, while direct Upstash projects commonly provide the `UPSTASH_*` names:
+
+```bash
+UPSTASH_REDIS_REST_URL="..."
+UPSTASH_REDIS_REST_TOKEN="..."
+# or
+KV_REST_API_URL="..."
+KV_REST_API_TOKEN="..."
+BLOOMBOUND_STATS_SALT="optional-stable-secret"
+```
+
+Without those variables, the endpoint returns `{ "available": false }` and the HUD hides the public stats line.
+
 ## Human Review
 
 For the cleanest review pass:
@@ -141,7 +159,7 @@ Suggested review path:
 9. Toggle `Voices` and `FX` in the HUD corner to compare ElevenLabs samples against the synth fallback.
 10. Use `Q` to pulse toward the next unfinished task.
 11. Complete all four regions and return to Heart Grove.
-12. Confirm the bloom arch unlocks only after the whole valley is thriving.
+12. Confirm the bloom arch can leave early before completion, then shows the full celebration and souvenir flow after the whole valley is thriving.
 
 There is also a short checklist in [docs/review-guide.md](/Users/john/Developer/Bloombound/docs/review-guide.md).
 

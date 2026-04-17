@@ -1,7 +1,11 @@
 import { MathUtils, Vector3 } from 'three';
 import { EventBus } from './EventBus';
 import { Input } from './Input';
-import { ProfileStore, type PlayerProfile } from './ProfileStore';
+import {
+  ProfileStore,
+  normalizePlayerProfile,
+  type PlayerProfile,
+} from './ProfileStore';
 import { Time } from './Time';
 import type { GameEvents } from './GameEvents';
 import { Renderer } from '../render/Renderer';
@@ -11,16 +15,28 @@ import { InteractionSensor } from '../player/InteractionSensor';
 import { PlayerController } from '../player/PlayerController';
 import { TraversalCollisionSystem } from '../player/TraversalCollisionSystem';
 import { SettingsStore } from './SettingsStore';
+import {
+  GameAnalytics,
+  type PublicStats,
+} from './Analytics';
 import { AudioManager } from '../audio/AudioManager';
 import { DialoguePanel } from '../ui/DialoguePanel';
 import { Hud } from '../ui/Hud';
 import type { HudPanelState } from '../ui/Hud';
 import { IntroOverlay } from '../ui/IntroOverlay';
 import { PortalFarewellOverlay } from '../ui/PortalFarewellOverlay';
+import {
+  downloadSouvenirCard,
+  type SouvenirCardData,
+} from '../ui/SouvenirCard';
 import { PortalSystem } from '../world/PortalSystem';
 import { RegionController } from '../world/RegionController';
 import { WorldState } from '../world/WorldState';
-import type { Interactable, PortalTransitionKind } from '../entities/Interactable';
+import type {
+  Interactable,
+  PortalTransitionKind,
+  PortalTransitionOptions,
+} from '../entities/Interactable';
 import type { RegionStage } from '../world/types';
 import type { GameWorldMode } from '../render/SceneFactory';
 import type { GameSceneId, SceneRuntime } from '../render/regions/types';
@@ -40,6 +56,12 @@ const INTERACTION_FOCUS_HOLD_SECONDS = 3.2;
 const ACTIVE_SPEAKER_FOCUS_RANGE = 8.5;
 const TASK_INTERACTION_FOCUS_MAX_STRENGTH = 0.72;
 const NPC_SPEAKER_FOCUS_MAX_STRENGTH = 0.86;
+const CREATURE_CARE_TASK_IDS = [
+  'free_pollinators',
+  'guide_foxes_home',
+  'free_forest_spirit',
+  'guide_birds_skyward',
+] as const;
 
 export class Game {
   private readonly time = new Time();
@@ -52,6 +74,7 @@ export class Game {
   private readonly savedProfile = this.profileStore.load();
   private readonly audio = new AudioManager(this.settingsStore);
   private readonly portal = new PortalSystem(this.savedProfile);
+  private readonly analytics = new GameAnalytics(this.portal.context);
   private readonly world = new WorldState(this.events);
   private readonly worldMode: GameWorldMode;
   private readonly sceneRuntimeFactory: SceneRuntimeFactory;
@@ -78,6 +101,8 @@ export class Game {
   private interactionFocusTarget: Vector3 | null = null;
   private interactionFocusStrength = 0;
   private interactionFocusExpiresAt = 0;
+  private pendingPortalTransitionKind: PortalTransitionKind | null = null;
+  private pendingPortalEarlyExit = false;
 
   constructor(root: HTMLDivElement, options: GameOptions) {
     this.root = root;
@@ -171,6 +196,7 @@ export class Game {
       root.classList.add('intro-open');
       this.introOverlay.show();
     }
+    void this.updatePublicStats(this.analytics.recordVisit());
   }
 
   start(): void {
@@ -203,6 +229,7 @@ export class Game {
         ) {
           this.finaleAnnounced = true;
           this.hud.setToast('Night Bloom Festival awakened. Return to Heart Grove.');
+          void this.updatePublicStats(this.analytics.recordGameComplete());
         }
       }),
 
@@ -222,6 +249,10 @@ export class Game {
       }),
 
       this.events.on('collectibleCollected', () => {
+        this.syncHud();
+      }),
+
+      this.events.on('npcInteracted', () => {
         this.syncHud();
       }),
     );
@@ -308,8 +339,8 @@ export class Game {
           hud: this.hud,
           portal: this.portal,
           playerSpeed: this.player.speed || this.portal.context.speed,
-          beginPortalTransition: (kind, speed) => {
-            this.beginPortalTransition(kind, speed);
+          beginPortalTransition: (kind, speed, options) => {
+            this.beginPortalTransition(kind, speed, options);
           },
           beginSceneTransition: (sceneId) => {
             this.beginSceneTransition(sceneId);
@@ -412,6 +443,20 @@ export class Game {
     this.hud.updatePanel(this.buildHudPanel());
     const charmSummary = this.world.getBloomCharmSummary();
     this.hud.setCharmCount(charmSummary.collected, charmSummary.total);
+  }
+
+  private async updatePublicStats(source: Promise<PublicStats | null>): Promise<void> {
+    const stats = await source;
+    if (!stats?.available) {
+      this.hud.setPublicStats(null);
+      return;
+    }
+
+    this.hud.setPublicStats({
+      totalVisitors: stats.totalVisitors ?? 0,
+      portalArrivals: stats.portalArrivals ?? 0,
+      completions: stats.completions ?? 0,
+    });
   }
 
   private syncNpcStates(): void {
@@ -518,6 +563,18 @@ export class Game {
           'Use this isolated scene to check player scale, NPC silhouettes, fox/cage staging, portal readability, and prop proportions before carrying changes back into the valley.',
         progressRatio: 1,
         progressLabel: 'Standalone asset review world',
+        journey: {
+          ratio: 1,
+          label: 'Review pass',
+          stats: [
+            { label: 'Worlds', value: '1/1', detail: 'review scene', tone: 'done' },
+            { label: 'Actions', value: '3/3', detail: 'checks listed', tone: 'done' },
+            { label: 'Charms', value: 'n/a', detail: 'asset mode', tone: 'idle' },
+            { label: 'Guides', value: 'cast', detail: 'silhouettes', tone: 'active' },
+            { label: 'Creatures', value: 'refs', detail: 'scale props', tone: 'active' },
+          ],
+          worlds: [],
+        },
         lines: [
           { text: 'Player avatar at live gameplay scale', tone: 'done' },
           { text: 'Guide NPC silhouettes grouped by role', tone: 'active' },
@@ -553,6 +610,7 @@ export class Game {
         progressRatio:
           summary.totalTasks === 0 ? 0 : summary.completedTasks / summary.totalTasks,
         progressLabel: `${summary.thrivingRegions}/${summary.totalRegions} regions thriving`,
+        journey: this.buildJourneyState(),
         lines: regionLines,
       };
     }
@@ -572,6 +630,7 @@ export class Game {
             : `${snapshot.description} This region is thriving.`,
       progressRatio: snapshot.completionRatio,
       progressLabel: `${snapshot.completedTasks.length}/${snapshot.totalTasks} local tasks completed`,
+      journey: this.buildJourneyState(),
       lines: tasks.map((task) => {
         return {
           text: task.displayName,
@@ -581,6 +640,81 @@ export class Game {
               ? 'active'
               : 'idle',
         } as const;
+      }),
+    };
+  }
+
+  private buildJourneyState(): HudPanelState['journey'] {
+    const summary = this.world.getValleySummary();
+    const charmSummary = this.world.getBloomCharmSummary();
+    const guideSummary = this.world.getNpcInteractionSummary();
+    const guideTotal = guideSummary.total;
+    const guidesHeard = Math.min(guideSummary.talked, guideTotal);
+    const creatureCare = CREATURE_CARE_TASK_IDS.filter((taskId) =>
+      this.world.isTaskComplete(taskId),
+    ).length;
+
+    const taskRatio = ratio(summary.completedTasks, summary.totalTasks);
+    const worldRatio = ratio(summary.thrivingRegions, summary.totalRegions);
+    const charmRatio = ratio(charmSummary.collected, charmSummary.total);
+    const guideRatio = ratio(guidesHeard, guideTotal);
+    const creatureRatio = ratio(creatureCare, CREATURE_CARE_TASK_IDS.length);
+    const journeyRatio =
+      (taskRatio + worldRatio + charmRatio + guideRatio + creatureRatio) / 5;
+
+    return {
+      ratio: journeyRatio,
+      label:
+        summary.thrivingRegions === summary.totalRegions
+          ? 'Festival bloom'
+          : 'Journey bloom',
+      stats: [
+        {
+          label: 'Worlds',
+          value: `${summary.thrivingRegions}/${summary.totalRegions}`,
+          detail: 'portal lanterns',
+          tone: getProgressTone(summary.thrivingRegions, summary.totalRegions),
+        },
+        {
+          label: 'Actions',
+          value: `${summary.completedTasks}/${summary.totalTasks}`,
+          detail: 'healing tasks',
+          tone: getProgressTone(summary.completedTasks, summary.totalTasks),
+        },
+        {
+          label: 'Charms',
+          value: `${charmSummary.collected}/${charmSummary.total}`,
+          detail: 'blooms found',
+          tone: getProgressTone(charmSummary.collected, charmSummary.total),
+        },
+        {
+          label: 'Guides',
+          value: `${guidesHeard}/${guideTotal}`,
+          detail: 'memories heard',
+          tone: getProgressTone(guidesHeard, guideTotal),
+        },
+        {
+          label: 'Creatures',
+          value: `${creatureCare}/${CREATURE_CARE_TASK_IDS.length}`,
+          detail: 'care moments',
+          tone: getProgressTone(creatureCare, CREATURE_CARE_TASK_IDS.length),
+        },
+      ],
+      worlds: this.world.getOuterRegionIds().map((regionId) => {
+        const snapshot = this.world.getRegionSnapshot(regionId);
+        return {
+          id: regionId,
+          label: getWorldShortLabel(regionId, snapshot.displayName),
+          accent: snapshot.accent,
+          ratio: snapshot.completionRatio,
+          stage: snapshot.stage,
+          tone:
+            snapshot.stage === 'thriving'
+              ? 'done'
+              : snapshot.stage === 'awakening'
+                ? 'active'
+                : 'idle',
+        };
       }),
     };
   }
@@ -604,10 +738,11 @@ export class Game {
   }
 
   private applyProfile(profile: PlayerProfile): void {
-    this.profileStore.save(profile);
-    this.portal.setProfile(profile);
-    this.player.setAccent(profile.color);
-    this.hud.setPlayerInfo(profile.username, profile.color);
+    const normalized = normalizePlayerProfile(profile);
+    this.profileStore.save(normalized);
+    this.portal.setProfile(normalized);
+    this.player.setAccent(normalized.color);
+    this.hud.setPlayerInfo(normalized.username, normalized.color);
     const charmSummary = this.world.getBloomCharmSummary();
     this.hud.setCharmCount(charmSummary.collected, charmSummary.total);
   }
@@ -702,7 +837,9 @@ export class Game {
   private beginPortalTransition(
     kind: PortalTransitionKind,
     speed: number,
+    options: PortalTransitionOptions = {},
   ): void {
+    const isEarlyExit = kind === 'exit' && options.early === true;
     const target =
       kind === 'return'
         ? this.portal.buildReturnUrl(speed)
@@ -717,36 +854,59 @@ export class Game {
     try {
       host = new URL(target).host;
     } catch {
-      this.hud.setToast('Portal URL is invalid — cannot open transition.');
+      this.hud.setToast('Portal URL is invalid, cannot open transition.');
       return;
     }
+
+    const title = isEarlyExit
+      ? 'Leave the Valley Early'
+      : kind === 'exit'
+        ? 'Carry the Bloom Forward'
+        : 'Return Through the Bloom';
+    const copy = isEarlyExit
+      ? 'Your progress is saved here. Carry your bloom color onward now, then return later to finish awakening the festival.'
+      : kind === 'exit'
+        ? 'Heart Grove will keep your color in its lanterns. A short note will play before the portal opens onward.'
+        : 'The grove will remember you. A short farewell note will play before the return bloom opens.';
+    const continueLabel = isEarlyExit
+      ? 'Leave Now'
+      : kind === 'exit'
+        ? 'Continue Now'
+        : 'Return Now';
+
     this.pendingPortalUrl = target;
+    this.pendingPortalTransitionKind = kind;
+    this.pendingPortalEarlyExit = isEarlyExit;
     this.root.classList.add('farewell-open');
     this.farewellOverlay.show({
-      title:
-        kind === 'exit'
-          ? 'Carry the Bloom Forward'
-          : 'Return Through the Bloom',
-      copy:
-        kind === 'exit'
-          ? 'Heart Grove will keep your color in its lanterns. A short note will play before the portal opens onward.'
-          : 'The grove will remember you. A short farewell note will play before the return bloom opens.',
+      title,
+      copy,
       destinationLabel:
         kind === 'exit'
           ? `Next stop: ${host}`
           : `Returning to: ${host}`,
-      continueLabel:
-        kind === 'exit' ? 'Continue Now' : 'Return Now',
+      continueLabel,
+      souvenir:
+        kind === 'exit' && !isEarlyExit
+          ? {
+              label: 'Save Souvenir',
+              onClick: () => {
+                downloadSouvenirCard(this.buildSouvenirCardData());
+                this.hud.setToast('Souvenir card saved.');
+              },
+            }
+          : undefined,
     });
 
     this.audio.activate();
     this.audio.preloadUiNarration('farewell');
     this.schedulePortalRedirect(this.audio.muted ? 1200 : 8500);
-    this.farewellOverlay.setStatus(
-      this.audio.muted
+    const status = isEarlyExit
+      ? 'Opening the portal onward. Your valley progress stays saved here.'
+      : this.audio.muted
         ? 'Audio is muted. Opening the portal in a moment.'
-        : 'A short thank-you note is playing. You can continue now or wait for the portal to open.',
-    );
+        : 'A short thank-you note is playing. You can continue now or wait for the portal to open.';
+    this.farewellOverlay.setStatus(status);
 
     void this.audio
       .playUiNarration('farewell', () => {
@@ -765,6 +925,34 @@ export class Game {
       });
   }
 
+  private buildSouvenirCardData(): SouvenirCardData {
+    const profile = this.portal.getProfile();
+    const summary = this.world.getValleySummary();
+    const charmSummary = this.world.getBloomCharmSummary();
+    const guideSummary = this.world.getNpcInteractionSummary();
+    const creatureCare = CREATURE_CARE_TASK_IDS.filter((taskId) =>
+      this.world.isTaskComplete(taskId),
+    ).length;
+
+    return {
+      playerName: profile.username,
+      accentColor: profile.color,
+      achievement: 'Valley Restorer',
+      phrase: getSouvenirPhrase(summary.completedTasks, charmSummary.collected),
+      worldsRestored: summary.thrivingRegions,
+      totalWorlds: summary.totalRegions,
+      actionsCompleted: summary.completedTasks,
+      totalActions: summary.totalTasks,
+      charmsCollected: charmSummary.collected,
+      totalCharms: charmSummary.total,
+      guidesHeard: guideSummary.talked,
+      totalGuides: guideSummary.total,
+      creatureCare,
+      totalCreatureCare: CREATURE_CARE_TASK_IDS.length,
+      completedAt: new Date(),
+    };
+  }
+
   private schedulePortalRedirect(delayMs: number): void {
     window.clearTimeout(this.portalTransitionTimer);
     this.portalTransitionTimer = window.setTimeout(() => {
@@ -780,12 +968,20 @@ export class Game {
     }
 
     this.audio.stopUiNarration();
+    if (this.pendingPortalTransitionKind === 'return') {
+      void this.analytics.recordReturnPortal();
+    } else if (this.pendingPortalTransitionKind === 'exit') {
+      void this.analytics.recordPortalExit(this.pendingPortalEarlyExit);
+    }
+
     window.location.href = target;
   }
 
   private cancelPortalTransition(): void {
     window.clearTimeout(this.portalTransitionTimer);
     this.pendingPortalUrl = null;
+    this.pendingPortalTransitionKind = null;
+    this.pendingPortalEarlyExit = false;
     this.audio.stopUiNarration();
     this.root.classList.remove('farewell-open');
     this.farewellOverlay.hide();
@@ -810,4 +1006,43 @@ export class Game {
     this.introOverlay.dispose();
     this.farewellOverlay.dispose();
   }
+}
+
+function ratio(current: number, total: number): number {
+  if (total <= 0) {
+    return 1;
+  }
+  return Math.max(0, Math.min(1, current / total));
+}
+
+function getProgressTone(current: number, total: number): 'done' | 'active' | 'idle' {
+  if (total > 0 && current >= total) {
+    return 'done';
+  }
+  return current > 0 ? 'active' : 'idle';
+}
+
+function getWorldShortLabel(regionId: string, displayName: string): string {
+  switch (regionId) {
+    case 'sunken_garden':
+      return 'Garden';
+    case 'cinder_meadow':
+      return 'Cinder';
+    case 'mosslight_hollow':
+      return 'Mosslight';
+    case 'cloudmill_ridge':
+      return 'Cloudmill';
+    default:
+      return displayName;
+  }
+}
+
+function getSouvenirPhrase(actionsCompleted: number, charmsCollected: number): string {
+  const phrases = [
+    'You carried kindness through every portal and left the grove in bloom.',
+    'Every restored path now glows with your color.',
+    'The festival lanterns remember the gardener who woke them.',
+    'A pocket of the Vibeverse is brighter because you passed through.',
+  ];
+  return phrases[(actionsCompleted + charmsCollected) % phrases.length];
 }

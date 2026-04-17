@@ -43,6 +43,7 @@ import { USE_IMPORTED_PLAYABLE_ART } from './importedArtMode';
 import { Palette } from './Materials';
 import type { PortalSystem } from '../world/PortalSystem';
 import type { WorldState } from '../world/WorldState';
+import type { NpcDefinition } from '../world/types';
 import { applyShadowPolicy } from '../assets/PrefabFactory';
 import type { ElevationSurface } from '../player/ElevationSurface';
 import type { TraversalCollider } from '../player/TraversalCollisionSystem';
@@ -116,6 +117,17 @@ const HUB_PORTAL_PLACEMENTS: Record<
   cinder_meadow: { position: [-6.8, 0, -9.4], rotation: -2.62 },
   mosslight_hollow: { position: [-11.4, 0, 7.8], rotation: -0.94 },
   cloudmill_ridge: { position: [11.8, 0, 0.4], rotation: 1.52 },
+};
+
+const SCENE_NPC_PLACEMENTS: Record<string, SceneNpcPlacement> = {
+  juniper: { position: [-5.9, 0, 2.7], yaw: 1.14, padColor: '#ffd98e' },
+  rowan: { position: [5.6, 0, -2.6], yaw: -2.05, padColor: '#8de3d0' },
+  mira: { position: [-0.6, 0, 5.8], yaw: Math.PI, padColor: '#8ff0b2' },
+  sable: { position: [2.2, 0, -5.8], yaw: -0.22, padColor: '#b0d6ff' },
+  ferrin: { position: [22.6, 0, -10.8], yaw: 2.34, padColor: '#8de3d0' },
+  ember: { position: [-23.2, 0, -10.4], yaw: -2.34, padColor: '#f3aa63' },
+  lumen: { position: [-20.2, 0, 26.6], yaw: -1.73, padColor: '#8ff0b2' },
+  tavi: { position: [24.0, 0, 24.0], yaw: 1.33, padColor: '#b0d6ff' },
 };
 
 const ORGANIC_GROUND_PROFILES: Record<
@@ -236,6 +248,227 @@ function mountOrganicBoundaryColliders(
   }
 }
 
+function mountHubElevationSurfaces(elevationSurfaces: ElevationSurface[]): void {
+  pushElevationSurface(elevationSurfaces, 0, 0, 6.8, 6.4, 1.15);
+  pushElevationSurface(elevationSurfaces, -17.2, 2.8, 2.8, 2.1, 1.13, 0.18);
+  pushElevationSurface(elevationSurfaces, 7.6, 6.2, 2.7, 2.2, 1.13, -0.36);
+
+  for (const placement of Object.values(HUB_PORTAL_PLACEMENTS)) {
+    pushElevationSurface(
+      elevationSurfaces,
+      placement.position[0],
+      placement.position[2],
+      2.25,
+      2.0,
+      1.12,
+      placement.rotation,
+    );
+  }
+
+  for (const id of ['juniper', 'rowan', 'mira', 'sable']) {
+    const placement = SCENE_NPC_PLACEMENTS[id];
+    pushElevationSurface(
+      elevationSurfaces,
+      placement.position[0],
+      placement.position[2],
+      1.35,
+      1.1,
+      1.12,
+      placement.yaw,
+    );
+  }
+}
+
+function mountPortalWorldElevationSurfaces(
+  elevationSurfaces: ElevationSurface[],
+  sceneId: PortalWorldSceneId,
+  center: Vector3,
+): void {
+  pushElevationSurface(elevationSurfaces, center.x, center.z, 6.4, 5.4, 1.13);
+  pushElevationSurface(elevationSurfaces, center.x, center.z + 10.8, 2.7, 2.1, 1.14);
+
+  const guide = SCENE_NPC_PLACEMENTS[REGION_GUIDES[sceneId]];
+  pushElevationSurface(
+    elevationSurfaces,
+    guide.position[0],
+    guide.position[2],
+    1.6,
+    1.24,
+    1.14,
+    guide.yaw,
+  );
+
+  for (const pad of getPortalWorldTaskPads(sceneId)) {
+    pushElevationSurface(
+      elevationSurfaces,
+      center.x + pad.offset[0],
+      center.z + pad.offset[1],
+      pad.halfX,
+      pad.halfZ,
+      pad.topY,
+      pad.rotation,
+    );
+  }
+}
+
+function getPortalWorldTaskPads(
+  sceneId: PortalWorldSceneId,
+): Array<{
+  offset: [number, number];
+  halfX: number;
+  halfZ: number;
+  topY: number;
+  rotation?: number;
+}> {
+  switch (sceneId) {
+    case 'sunken_garden':
+      return [
+        { offset: [-7.95, 0.75], halfX: 2.2, halfZ: 1.55, topY: 1.13, rotation: 0.06 },
+        { offset: [1.0, 2.6], halfX: 2.45, halfZ: 1.75, topY: 1.13, rotation: -0.1 },
+        { offset: [7.45, -2.75], halfX: 2.5, halfZ: 1.9, topY: 1.13, rotation: 0.24 },
+      ];
+    case 'cinder_meadow':
+      return [
+        { offset: [-2.72, -2.24], halfX: 2.25, halfZ: 1.6, topY: 1.13, rotation: 0.3 },
+        { offset: [2.72, -4.46], halfX: 2.35, halfZ: 1.55, topY: 1.13, rotation: -0.28 },
+        { offset: [-5.7, 1.36], halfX: 2.5, halfZ: 1.8, topY: 1.13, rotation: 0.18 },
+      ];
+    case 'mosslight_hollow':
+      return [
+        { offset: [-3.95, 0.5], halfX: 2.25, halfZ: 1.55, topY: 1.13, rotation: -0.12 },
+        { offset: [4.45, -1.85], halfX: 2.35, halfZ: 1.65, topY: 1.13, rotation: 0.18 },
+        { offset: [-0.25, 7.8], halfX: 2.55, halfZ: 1.9, topY: 1.14 },
+      ];
+    case 'cloudmill_ridge':
+      return [
+        { offset: [1.0, -2.23], halfX: 2.85, halfZ: 2.15, topY: 1.15 },
+        { offset: [-2.48, 2.73], halfX: 3.3, halfZ: 1.55, topY: 1.14, rotation: 0.08 },
+        { offset: [5.7, 1.0], halfX: 2.5, halfZ: 1.75, topY: 1.14, rotation: -0.2 },
+      ];
+  }
+}
+
+function pushElevationSurface(
+  elevationSurfaces: ElevationSurface[],
+  x: number,
+  z: number,
+  halfX: number,
+  halfZ: number,
+  topY: number,
+  rotation?: number,
+): void {
+  elevationSurfaces.push({
+    kind: 'box',
+    x,
+    z,
+    halfX,
+    halfZ,
+    topY,
+    rotation,
+  });
+}
+
+function mountPortalForecourt(
+  scene: Scene,
+  position: [number, number, number],
+  rotation: number,
+  color: string,
+  scale = 1,
+): void {
+  const forecourt = createPortalForecourt(color, scale);
+  forecourt.position.set(position[0], position[1] + 0.01, position[2]);
+  forecourt.rotation.y = rotation;
+  applyShadowPolicy(forecourt);
+  scene.add(forecourt);
+}
+
+function createPortalForecourt(color: string, scale: number): Group {
+  const group = new Group();
+  const baseMaterial = new MeshStandardMaterial({
+    color: '#665d50',
+    roughness: 0.92,
+  });
+  const trimMaterial = new MeshStandardMaterial({
+    color: '#fff2cc',
+    emissive: new Color(color),
+    emissiveIntensity: 0.18,
+    roughness: 0.3,
+    transparent: true,
+    opacity: 0.82,
+  });
+  const pathMaterial = new MeshStandardMaterial({
+    color: '#7b6b55',
+    roughness: 0.88,
+  });
+
+  const base = new Mesh(new CylinderGeometry(1.92 * scale, 2.18 * scale, 0.12, 24), baseMaterial);
+  base.position.y = 0.04;
+  base.receiveShadow = true;
+  group.add(base);
+
+  const ring = new Mesh(new TorusGeometry(1.56 * scale, 0.045 * scale, 8, 36), trimMaterial);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 0.12;
+  group.add(ring);
+
+  const path = new Mesh(new BoxGeometry(1.2 * scale, 0.06, 2.9 * scale), pathMaterial);
+  path.position.set(0, 0.045, -2.05 * scale);
+  path.receiveShadow = true;
+  group.add(path);
+
+  for (let index = 0; index < 5; index += 1) {
+    const stone = new Mesh(
+      new CylinderGeometry(0.34 * scale, 0.42 * scale, 0.055, 9),
+      pathMaterial.clone(),
+    );
+    stone.position.set(
+      (index % 2 === 0 ? -0.25 : 0.25) * scale,
+      0.075,
+      (-3.1 - index * 0.58) * scale,
+    );
+    stone.rotation.y = index * 0.42;
+    stone.receiveShadow = true;
+    group.add(stone);
+  }
+
+  return group;
+}
+
+function mountGuidePad(
+  scene: Scene,
+  placement: SceneNpcPlacement,
+  scale = 1,
+): void {
+  const group = new Group();
+  const base = new Mesh(
+    new CylinderGeometry(1.12 * scale, 1.34 * scale, 0.08, 18),
+    new MeshStandardMaterial({
+      color: '#5f654e',
+      roughness: 0.94,
+    }),
+  );
+  base.position.y = 0.035;
+  base.receiveShadow = true;
+  const ring = new Mesh(
+    new TorusGeometry(0.94 * scale, 0.032 * scale, 8, 28),
+    new MeshStandardMaterial({
+      color: '#fff4d0',
+      emissive: new Color(placement.padColor),
+      emissiveIntensity: 0.16,
+      roughness: 0.35,
+      transparent: true,
+      opacity: 0.74,
+    }),
+  );
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 0.09;
+  group.add(base, ring);
+  group.position.set(placement.position[0], 0.012, placement.position[2]);
+  group.rotation.y = placement.yaw;
+  applyShadowPolicy(group);
+  scene.add(group);
+}
+
 function createHubSceneRuntime(world: WorldState, portal: PortalSystem): SceneRuntime {
   const scene = new Scene();
   const lighting = createLighting(scene);
@@ -257,6 +490,7 @@ function createHubSceneRuntime(world: WorldState, portal: PortalSystem): SceneRu
   const backdrop = createValleyBackdrop(scene, tickers);
 
   mountOrganicGround(scene, 'hub', HUB_SCENERY_HALF_EXTENT, terrainMaterial);
+  mountHubElevationSurfaces(elevationSurfaces);
 
   const heart = buildHeartGrove(
     scene,
@@ -274,6 +508,7 @@ function createHubSceneRuntime(world: WorldState, portal: PortalSystem): SceneRu
   );
   bundles.set('heart_grove', heart.bundle);
   mountHubBoundaryScenery(scene, colliders, importedDisplays, ambientUpdaters);
+  mountHubNpcStaging(scene, colliders, importedDisplays);
   mountHubRegionPortals(
     scene,
     world,
@@ -286,7 +521,7 @@ function createHubSceneRuntime(world: WorldState, portal: PortalSystem): SceneRu
   for (const npcDefinition of world
     .getNpcDefinitions()
     .filter((definition) => definition.regionId === 'heart_grove')) {
-    const npc = new NPC(offsetNpcDefinition(npcDefinition));
+    const npc = createSceneNpc(npcDefinition);
     npcs.push(npc);
     interactables.push(npc);
     scene.add(npc.object);
@@ -306,6 +541,8 @@ function createHubSceneRuntime(world: WorldState, portal: PortalSystem): SceneRu
             return summary.thrivingRegions === summary.totalRegions;
           }
         : undefined,
+      charm.displayName,
+      charm.discoveryText,
     );
     interactables.push(collectible);
     scene.add(collectible.object);
@@ -401,11 +638,12 @@ function createPortalWorldSceneRuntime(
     PORTAL_WORLD_COLORS[sceneId],
     sceneId,
   );
+  mountPortalWorldElevationSurfaces(elevationSurfaces, sceneId, bundle.center);
 
   for (const npcDefinition of world
     .getNpcDefinitions()
     .filter((definition) => definition.regionId === sceneId)) {
-    const npc = new NPC(offsetNpcDefinition(npcDefinition));
+    const npc = createSceneNpc(npcDefinition);
     npcs.push(npc);
     interactables.push(npc);
     scene.add(npc.object);
@@ -414,7 +652,15 @@ function createPortalWorldSceneRuntime(
   for (const charm of BLOOM_CHARMS.filter(
     (definition) => definition.regionId === sceneId,
   )) {
-    const collectible = new BloomCharm(charm.id, charm.position, charm.accent, world);
+    const collectible = new BloomCharm(
+      charm.id,
+      charm.position,
+      charm.accent,
+      world,
+      undefined,
+      charm.displayName,
+      charm.discoveryText,
+    );
     interactables.push(collectible);
     scene.add(collectible.object);
   }
@@ -507,6 +753,7 @@ function mountHubRegionPortals(
   for (const sceneId of PORTAL_WORLD_SCENES) {
     const color = PORTAL_WORLD_COLORS[sceneId];
     const placement = HUB_PORTAL_PLACEMENTS[sceneId];
+    mountPortalForecourt(scene, placement.position, placement.rotation, color, 0.86);
     const portal = buildImportedPortalArch(color, {
       targetHeight: 3.08,
       sparkleCount: 28,
@@ -567,28 +814,28 @@ function mountReturnToHubPortal(
   color: string,
   sceneId: PortalWorldSceneId,
 ): Vector3 {
-  const portalPosition = center.clone().add(new Vector3(0, 0, 10.2));
-  const spawnPoint = center.clone().add(new Vector3(0, 1.1, -1.8));
-  const arch = buildBloomArch(color);
-  arch.position.copy(portalPosition);
-  arch.rotation.y = Math.PI;
-  arch.scale.setScalar(0.92);
-  const surface = createPortalSurface(color);
-  arch.add(surface);
-  const sparkles = new Sparkles({
-    count: 24,
-    scale: [2.4, 3.2, 2.4],
-    size: 5,
-    speed: 0.5,
-    opacity: 0.88,
+  const portalPosition = center.clone().add(new Vector3(0, 0, 10.8));
+  const spawnPoint = center.clone().add(new Vector3(-2.2, 1.1, 6.7));
+  mountPortalForecourt(
+    scene,
+    [portalPosition.x, portalPosition.y, portalPosition.z],
+    0,
     color,
-    noise: [1.3, 1.6, 1.3],
+    0.94,
+  );
+  const portal = buildImportedPortalArch(color, {
+    targetHeight: 3.08,
+    sparkleCount: 26,
+    sparkleScale: [2.5, 3.25, 2.5],
+    surfaceOpacity: 0.42,
   });
-  sparkles.position.set(0, 1.72, 0);
-  arch.add(sparkles);
+  const arch = portal.group;
+  arch.position.copy(portalPosition);
+  arch.rotation.y = 0;
+  arch.scale.setScalar(0.94);
   applyShadowPolicy(arch);
   scene.add(arch);
-  portalSurfaces.push(surface);
+  portalSurfaces.push(portal.surface);
   pushCircleCollider(colliders, portalPosition.x, portalPosition.z, 0.95);
 
   interactables.push({
@@ -603,9 +850,8 @@ function mountReturnToHubPortal(
       context.beginSceneTransition('hub');
     },
     update(elapsed) {
-      arch.rotation.y = Math.PI + Math.sin(elapsed * 0.42) * 0.05;
-      sparkles.update(elapsed);
-      setGroupGlow(arch, 0.96 + Math.sin(elapsed * 1.7) * 0.12);
+      arch.rotation.y = Math.sin(elapsed * 0.42) * 0.05;
+      animateImportedPortalArch(portal, elapsed, 0.94 + Math.sin(elapsed * 1.7) * 0.08);
     },
   });
 
@@ -628,6 +874,12 @@ interface PortalWorldFlyingAccent {
   speed: number;
   phase: number;
   targetHeight: number;
+}
+
+interface SceneNpcPlacement {
+  position: [number, number, number];
+  yaw: number;
+  padColor: string;
 }
 
 function mountPortalWorldScenery(
@@ -656,6 +908,7 @@ function mountPortalWorldScenery(
       mountCloudmillRidgeScenery(scene, colliders, importedDisplays, ambientUpdaters, center);
       break;
   }
+  mountPortalWorldGuideStaging(sceneId, scene, colliders, importedDisplays, center);
 
   tickers.push((delta, elapsed) => {
     for (const imported of importedDisplays) {
@@ -701,11 +954,16 @@ function mountSunkenGardenScenery(
     { sourceId: 'review-scenery-grass-quaternius-alt', position: [7.0, 0.025, 1.8], rotation: -0.18, modelOverride: { targetHeight: 0.46 } },
     { sourceId: 'review-scenery-flowers-creative', position: [-8.6, 0.025, 3.2], rotation: 0.16, modelOverride: { targetHeight: 0.48 } },
     { sourceId: 'review-scenery-flowers-creative', position: [8.4, 0.025, -8.2], rotation: -0.14, modelOverride: { targetHeight: 0.46 } },
+    { sourceId: 'review-scenery-wheelbarrow', position: [3.4, 0.02, -7.0], rotation: -0.34, colliderRadius: 0.42, modelOverride: { targetHeight: 0.58 } },
+    { sourceId: 'review-scenery-grass-quaternius-alt', position: [4.6, 0.025, -6.2], rotation: 0.24, modelOverride: { targetHeight: 0.48 } },
+    { sourceId: 'review-scenery-fence-user', position: [6.8, 0.02, -5.5], rotation: 1.02, colliderRadius: 0.32, modelOverride: { targetHeight: 0.68, rootScale: [0.58, 1, 0.88] } },
+    { sourceId: 'review-scenery-flowers-creative', position: [-13.0, 0.025, -6.8], rotation: -0.18, modelOverride: { targetHeight: 0.42 } },
   ]);
 
   mountPortalWorldFlyingAccents(scene, importedDisplays, ambientUpdaters, center, [
     { sourceId: 'review-animal-hummingbird', center: [-7.4, 1.4, 0.8], radiusX: 1.2, radiusZ: 0.7, speed: 1.0, phase: 0.4, targetHeight: 0.22 },
     { sourceId: 'review-animal-hummingbird-gold', center: [6.8, 1.5, -4.8], radiusX: 1.0, radiusZ: 0.74, speed: 1.12, phase: 1.6, targetHeight: 0.22 },
+    { sourceId: 'review-animal-hummingbird-rose', center: [4.9, 1.2, -6.6], radiusX: 0.72, radiusZ: 0.5, speed: 1.2, phase: 2.1, targetHeight: 0.2 },
   ]);
 }
 
@@ -744,6 +1002,10 @@ function mountCinderMeadowScenery(
     { sourceId: 'review-scenery-grass-rts', position: [-8.8, 0.025, -2.6], rotation: 0.2, modelOverride: { targetHeight: 0.44 } },
     { sourceId: 'review-scenery-grass-quaternius-alt', position: [8.8, 0.025, -1.2], rotation: -0.14, modelOverride: { targetHeight: 0.44 } },
     { sourceId: 'review-scenery-flowers-creative', position: [-5.8, 0.025, 6.4], rotation: 0.16, modelOverride: { targetHeight: 0.42 } },
+    { sourceId: 'review-scenery-cart-user', position: [-7.8, 0.02, 8.0], rotation: 0.62, colliderRadius: 0.46, modelOverride: { targetHeight: 0.72 } },
+    { sourceId: 'review-scenery-wooden-wall-user', position: [4.0, 0.02, -8.8], rotation: 0.26, colliderRadius: 0.52, modelOverride: { targetHeight: 0.78 } },
+    { sourceId: 'review-scenery-gold-rocks-rts', position: [-12.7, 0.02, -2.4], rotation: -0.1, colliderRadius: 0.42, modelOverride: { targetHeight: 0.52 } },
+    { sourceId: 'review-scenery-dead-trees-user', position: [-16.5, 0.02, 4.8], rotation: -0.16, colliderRadius: 0.92, modelOverride: { targetHeight: 3.1 } },
   ]);
 
   mountPortalWorldFlyingAccents(scene, importedDisplays, ambientUpdaters, center, [
@@ -784,6 +1046,10 @@ function mountMosslightHollowScenery(
     { sourceId: 'review-scenery-grass-rts', position: [-8.4, 0.025, 1.2], rotation: 0.16, modelOverride: { targetHeight: 0.48 } },
     { sourceId: 'review-scenery-grass-quaternius-alt', position: [8.0, 0.025, -1.6], rotation: -0.16, modelOverride: { targetHeight: 0.48 } },
     { sourceId: 'review-scenery-flowers-creative', position: [2.6, 0.025, 7.8], rotation: 0.2, modelOverride: { targetHeight: 0.44 } },
+    { sourceId: 'review-scenery-grass-quaternius-alt', position: [-2.6, 0.025, 5.8], rotation: 0.28, modelOverride: { targetHeight: 0.5 } },
+    { sourceId: 'review-scenery-fence-user', position: [-6.2, 0.02, 5.6], rotation: -0.72, colliderRadius: 0.32, modelOverride: { targetHeight: 0.66, rootScale: [0.56, 1, 0.82] } },
+    { sourceId: 'review-scenery-flowers-creative', position: [12.8, 0.025, -4.8], rotation: 0.2, modelOverride: { targetHeight: 0.42 } },
+    { sourceId: 'review-animal-fox', position: [9.6, 0.02, 8.0], rotation: -0.36, colliderRadius: 0.42, modelOverride: { targetHeight: 0.72 } },
   ]);
 
   mountPortalWorldFlyingAccents(scene, importedDisplays, ambientUpdaters, center, [
@@ -825,6 +1091,10 @@ function mountCloudmillRidgeScenery(
     { sourceId: 'review-scenery-grass-rts', position: [-8.2, 0.025, -0.8], rotation: 0.18, modelOverride: { targetHeight: 0.45 } },
     { sourceId: 'review-scenery-grass-quaternius-alt', position: [7.6, 0.025, 2.2], rotation: -0.18, modelOverride: { targetHeight: 0.45 } },
     { sourceId: 'review-scenery-flowers-creative', position: [-2.4, 0.025, 8.2], rotation: 0.16, modelOverride: { targetHeight: 0.42 } },
+    { sourceId: 'review-scenery-watch-tower-rts', position: [-8.8, 0.02, -10.0], rotation: 0.28, colliderRadius: 0.86, modelOverride: { targetHeight: 2.9 } },
+    { sourceId: 'review-scenery-gold-rocks-rts', position: [4.2, 0.02, -9.2], rotation: -0.14, colliderRadius: 0.42, modelOverride: { targetHeight: 0.52 } },
+    { sourceId: 'review-scenery-wood-log-user', position: [10.1, 0.02, 7.4], rotation: -0.5, colliderRadius: 0.34, modelOverride: { targetHeight: 0.34 } },
+    { sourceId: 'review-scenery-flag-user', position: [-4.8, 0.02, 10.8], rotation: 0.2, colliderRadius: 0.28, modelOverride: { targetHeight: 1.25 } },
   ]);
 
   mountPortalWorldFlyingAccents(scene, importedDisplays, ambientUpdaters, center, [
@@ -1032,6 +1302,89 @@ function mountHubBoundaryScenery(
   mountHubFlyingAccents(scene, importedDisplays, ambientUpdaters);
 }
 
+function mountHubNpcStaging(
+  scene: Scene,
+  colliders: TraversalCollider[],
+  importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>>,
+): void {
+  for (const id of ['juniper', 'rowan', 'mira', 'sable']) {
+    mountGuidePad(scene, SCENE_NPC_PLACEMENTS[id], 0.92);
+  }
+
+  mountHubAssetPlacements(scene, colliders, importedDisplays, [
+    { sourceId: 'review-scenery-wheelbarrow', position: [-6.9, 0.02, 3.3], rotation: -0.4, colliderRadius: 0.4, modelOverride: { targetHeight: 0.56 } },
+    { sourceId: 'review-scenery-flowers-creative', position: [-5.4, 0.025, 3.9], rotation: 0.18, modelOverride: { targetHeight: 0.45 } },
+    { sourceId: 'review-scenery-rocks-rts', position: [4.6, 0.02, -3.9], rotation: -0.14, colliderRadius: 0.42, modelOverride: { targetHeight: 0.52 } },
+    { sourceId: 'review-scenery-grass-rts', position: [6.8, 0.025, -1.8], rotation: 0.2, modelOverride: { targetHeight: 0.46 } },
+    { sourceId: 'review-scenery-fence-user', position: [-1.9, 0.02, 6.9], rotation: -0.08, colliderRadius: 0.3, modelOverride: { targetHeight: 0.68, rootScale: [0.58, 1, 0.82] } },
+    { sourceId: 'review-scenery-flowers-creative', position: [0.9, 0.025, 6.8], rotation: -0.2, modelOverride: { targetHeight: 0.44 } },
+    { sourceId: 'review-scenery-wood-log-user', position: [3.4, 0.02, -6.6], rotation: -0.58, colliderRadius: 0.34, modelOverride: { targetHeight: 0.34 } },
+    { sourceId: 'review-scenery-flag-user', position: [0.4, 0.02, -7.1], rotation: 0.16, colliderRadius: 0.26, modelOverride: { targetHeight: 1.18 } },
+  ]);
+}
+
+function mountPortalWorldGuideStaging(
+  sceneId: PortalWorldSceneId,
+  scene: Scene,
+  colliders: TraversalCollider[],
+  importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>>,
+  center: Vector3,
+): void {
+  const guide = SCENE_NPC_PLACEMENTS[REGION_GUIDES[sceneId]];
+  mountGuidePad(scene, guide, 0.95);
+
+  const guideOffset: [number, number, number] = [
+    guide.position[0] - center.x,
+    0,
+    guide.position[2] - center.z,
+  ];
+  const common: HubAssetPlacement[] = [
+    { sourceId: 'review-scenery-cobblestone-path', position: [guideOffset[0] * 0.52, 0.035, guideOffset[2] * 0.52], rotation: guide.yaw + Math.PI * 0.5, modelOverride: { targetHeight: 0.08, rootScale: [1.1, 1, 0.7] } },
+    { sourceId: 'review-scenery-grass-rts', position: [guideOffset[0] - 0.9, 0.025, guideOffset[2] + 0.62], rotation: 0.18, modelOverride: { targetHeight: 0.42 } },
+    { sourceId: 'review-scenery-grass-quaternius-alt', position: [guideOffset[0] + 0.82, 0.025, guideOffset[2] - 0.52], rotation: -0.2, modelOverride: { targetHeight: 0.42 } },
+  ];
+
+  mountPortalWorldAssetPlacements(
+    scene,
+    colliders,
+    importedDisplays,
+    center,
+    [...common, ...getPortalWorldGuideAssets(sceneId, guideOffset)],
+  );
+}
+
+function getPortalWorldGuideAssets(
+  sceneId: PortalWorldSceneId,
+  guideOffset: [number, number, number],
+): HubAssetPlacement[] {
+  switch (sceneId) {
+    case 'sunken_garden':
+      return [
+        { sourceId: 'review-scenery-wheelbarrow', position: [guideOffset[0] - 1.25, 0.02, guideOffset[2] - 0.8], rotation: -0.42, colliderRadius: 0.38, modelOverride: { targetHeight: 0.52 } },
+        { sourceId: 'review-scenery-flowers-creative', position: [guideOffset[0] + 1.25, 0.025, guideOffset[2] + 0.86], rotation: 0.2, modelOverride: { targetHeight: 0.44 } },
+        { sourceId: 'review-scenery-fence-user', position: [guideOffset[0] - 0.25, 0.02, guideOffset[2] + 1.35], rotation: guideOffset[0] > 0 ? -0.2 : 0.2, colliderRadius: 0.3, modelOverride: { targetHeight: 0.64, rootScale: [0.58, 1, 0.82] } },
+      ];
+    case 'cinder_meadow':
+      return [
+        { sourceId: 'review-scenery-wood-log-user', position: [guideOffset[0] - 1.25, 0.02, guideOffset[2] + 0.8], rotation: 1.12, colliderRadius: 0.34, modelOverride: { targetHeight: 0.34 } },
+        { sourceId: 'review-scenery-bonfire-user', position: [guideOffset[0] + 1.35, 0.02, guideOffset[2] + 0.95], rotation: -0.18, colliderRadius: 0.44, modelOverride: { targetHeight: 0.42 } },
+        { sourceId: 'review-scenery-flag-user', position: [guideOffset[0] + 0.95, 0.02, guideOffset[2] - 1.0], rotation: -0.24, colliderRadius: 0.24, modelOverride: { targetHeight: 1.18 } },
+      ];
+    case 'mosslight_hollow':
+      return [
+        { sourceId: 'review-scenery-mushroom-quaternius', position: [guideOffset[0] - 1.18, 0.03, guideOffset[2] + 0.9], rotation: 0.22, modelOverride: { targetHeight: 0.54 } },
+        { sourceId: 'review-scenery-mushroom-quaternius', position: [guideOffset[0] + 1.08, 0.03, guideOffset[2] + 0.68], rotation: -0.2, modelOverride: { targetHeight: 0.42 } },
+        { sourceId: 'review-scenery-grass-quaternius-alt', position: [guideOffset[0] + 0.3, 0.025, guideOffset[2] - 1.18], rotation: 0.14, modelOverride: { targetHeight: 0.46 } },
+      ];
+    case 'cloudmill_ridge':
+      return [
+        { sourceId: 'review-scenery-flag-user', position: [guideOffset[0] - 1.18, 0.02, guideOffset[2] + 0.9], rotation: 0.24, colliderRadius: 0.24, modelOverride: { targetHeight: 1.16 } },
+        { sourceId: 'review-scenery-fence-user', position: [guideOffset[0] + 1.28, 0.02, guideOffset[2] + 0.92], rotation: 0.44, colliderRadius: 0.3, modelOverride: { targetHeight: 0.7 } },
+        { sourceId: 'review-scenery-rock-user', position: [guideOffset[0] + 0.96, 0.02, guideOffset[2] - 1.02], rotation: -0.18, colliderRadius: 0.34, modelOverride: { targetHeight: 0.48 } },
+      ];
+  }
+}
+
 function mountHubAssetPlacements(
   scene: Scene,
   colliders: TraversalCollider[],
@@ -1147,6 +1500,21 @@ function getRegionOffset(regionId: keyof typeof REGION_LAYOUTS): Vector3 {
     0,
     layout.center[2] - layout.legacyCenter[2],
   );
+}
+
+function createSceneNpc(definition: NpcDefinition): NPC {
+  const placement = SCENE_NPC_PLACEMENTS[definition.id];
+  const positionedDefinition = placement
+    ? ({
+        ...definition,
+        position: placement.position,
+      } satisfies NpcDefinition)
+    : offsetNpcDefinition(definition);
+  const npc = new NPC(positionedDefinition);
+  if (placement) {
+    npc.object.userData.baseRotationY = placement.yaw;
+  }
+  return npc;
 }
 
 function offsetNpcDefinition<T extends { regionId: string; position: [number, number, number] }>(
@@ -1673,6 +2041,17 @@ function buildHeartGrove(
   });
   arrivalPortal.group.position.copy(portalSpawn.clone().add(new Vector3(0, 0, -1.6)));
   arrivalPortal.group.rotation.y = 0.18;
+  mountPortalForecourt(
+    scene,
+    [
+      arrivalPortal.group.position.x,
+      arrivalPortal.group.position.y,
+      arrivalPortal.group.position.z,
+    ],
+    arrivalPortal.group.rotation.y,
+    '#9fe6ff',
+    0.9,
+  );
   portalSurfaces.push(arrivalPortal.surface);
   applyShadowPolicy(arrivalPortal.group);
   scene.add(arrivalPortal.group);
@@ -1719,6 +2098,13 @@ function buildHeartGrove(
   });
   exitPortal.group.position.set(7.6, 0, 6.2);
   exitPortal.group.rotation.y = -0.36;
+  mountPortalForecourt(
+    scene,
+    [exitPortal.group.position.x, exitPortal.group.position.y, exitPortal.group.position.z],
+    exitPortal.group.rotation.y,
+    '#ffd98e',
+    0.92,
+  );
   portalSurfaces.push(exitPortal.surface);
   applyShadowPolicy(exitPortal.group);
   scene.add(exitPortal.group);
@@ -1819,7 +2205,7 @@ function buildHeartGrove(
       const summary = world.getValleySummary();
       return summary.thrivingRegions === summary.totalRegions
         ? 'E Enter the Vibeverse bloom arch'
-        : `Restore all four regions (${summary.thrivingRegions}/${summary.totalRegions})`;
+        : `E Leave early through the Vibeverse arch (${summary.thrivingRegions}/${summary.totalRegions} restored)`;
     },
     getFocusTarget: () => exitPortal.group.position.clone().add(new Vector3(0, 1.8, 0)),
     getFocusStrength: () => 0.92,
@@ -1827,8 +2213,10 @@ function buildHeartGrove(
       const summary = context.world.getValleySummary();
       if (summary.thrivingRegions !== summary.totalRegions) {
         context.hud.setToast(
-          `The bloom arch needs the whole valley. ${summary.thrivingRegions}/${summary.totalRegions} regions are thriving.`,
+          `Leaving early. Progress stays saved here: ${summary.thrivingRegions}/${summary.totalRegions} regions thriving.`,
         );
+        context.audio.playReleaseTone();
+        context.beginPortalTransition('exit', context.playerSpeed, { early: true });
         return;
       }
 

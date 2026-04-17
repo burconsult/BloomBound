@@ -9,6 +9,10 @@ import type { GameSceneId } from '../render/regions/types';
 
 export type PortalTransitionKind = 'exit' | 'return';
 
+export interface PortalTransitionOptions {
+  early?: boolean;
+}
+
 export interface InteractionContext {
   world: WorldState;
   bloom: BloomReactionSystem;
@@ -17,7 +21,11 @@ export interface InteractionContext {
   hud: Hud;
   portal: PortalSystem;
   playerSpeed: number;
-  beginPortalTransition(kind: PortalTransitionKind, speed: number): void;
+  beginPortalTransition(
+    kind: PortalTransitionKind,
+    speed: number,
+    options?: PortalTransitionOptions,
+  ): void;
   beginSceneTransition(sceneId: GameSceneId): void;
 }
 

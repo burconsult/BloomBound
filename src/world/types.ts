@@ -57,6 +57,9 @@ export interface SaveData {
     lifetimeBloomCharms: number;
     unlockFlags: string[];
   };
+  journey?: {
+    talkedNpcIds: string[];
+  };
 }
 
 export interface SettingsData {

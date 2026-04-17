@@ -29,9 +29,14 @@ export class NPC implements Interactable {
   }
 
   update(elapsed: number): void {
+    const baseRotationY =
+      typeof this.object.userData.baseRotationY === 'number'
+        ? this.object.userData.baseRotationY
+        : 0;
     this.object.position.y =
       Math.sin(elapsed * this.hoverSpeed + this.hoverOffset) * this.hoverAmplitude;
     this.object.rotation.y =
+      baseRotationY +
       Math.sin(elapsed * (this.hoverSpeed * 0.28) + this.hoverOffset) *
       (this.speaking ? 0.08 : 0.05);
     this.visual.setSpeaking(this.speaking);
@@ -63,6 +68,7 @@ export class NPC implements Interactable {
         ? `${this.definition.displayName} shared a ${this.definition.role.toLowerCase()} memory.`
         : `${this.definition.displayName} shared a memory.`,
     );
+    context.world.recordNpcInteraction(this.id);
   }
 
   applyStage(stage: RegionStage): void {

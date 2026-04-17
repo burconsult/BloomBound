@@ -6,9 +6,8 @@ This document is the living story reference for Bloombound. It tracks the curren
 
 This book is intentionally written to match the current browser-first jam build:
 
-- one main valley
 - Heart Grove hub
-- four restoration regions
+- four compact portal worlds
 - a gentle, non-combat tone
 - immediate environmental feedback
 - portal-aware entry and exit support
@@ -34,9 +33,13 @@ Every task in the game should support at least one of these truths:
 - Melancholy that always leaves room for delight
 - A sense that the world is responding in real time
 
-## The Valley
+## The Valley And The Portal Worlds
 
-The playable valley is called the Bloom Atlas Valley by its current caretakers, though most characters simply call it "the valley" or "the grove roads." It was once known for the Night Bloom Festival, a recurring gathering where light, music, pollinators, ribbons, and travelers moved between every region in a single evening.
+The playable place is called the Bloom Atlas Valley by its current caretakers, though most characters simply call it "the valley" or "the grove roads." In the current build, the valley is not presented as one large continuous map. It has folded inward around Heart Grove: the hub remains physically central, while each outer region is reached as a pocket clearing through a living portal arch.
+
+This is canon, not only a performance compromise. When the valley dimmed, its route network stopped holding distance normally. Roads became memories, and the old regions retreated into small reachable pockets around their strongest remaining landmarks. Heart Grove can still call to each place, but it needs restored vitality before the whole atlas feels connected again.
+
+The valley was once known for the Night Bloom Festival, a recurring gathering where light, music, pollinators, ribbons, and travelers moved between every region in a single evening.
 
 The decline of the valley was gradual. No single disaster destroyed it. Instead, the systems that connected each place began to fail:
 
@@ -50,10 +53,10 @@ Heart Grove did not fall on its own. It weakened because the outer places could 
 
 ## Story Structure
 
-The current game baseline follows a four-part restoration loop:
+The current game baseline follows a four-part portal restoration loop:
 
 1. Arrive in Heart Grove and receive the valley's unspoken invitation.
-2. Travel outward and complete restorative chains in the four surrounding regions.
+2. Enter each portal world and complete its local restorative chain.
 3. Return that vitality to Heart Grove and reactivate the festival state.
 4. Reopen the bloom arch as a symbol that the valley is once again part of a living network.
 
@@ -66,9 +69,10 @@ Heart Grove is the valley's memory center, social anchor, and final celebration 
 ### Current role in gameplay
 
 - player spawn on standard launches
+- compact forest clearing and portal hub
 - final return point after all outer regions thrive
 - bloom arch unlock zone
-- route hub between all biomes
+- portal hub between all pocket worlds
 - place where the NPC ensemble reflects valley-wide progress
 
 ### Emotional identity
@@ -79,11 +83,11 @@ Heart Grove should feel like:
 - a place trying not to forget how to gather people
 - the warmest region in the game once fully restored
 
-## Outer Regions
+## Portal Worlds
 
 ### Sunken Garden
 
-Sunken Garden is the valley's water memory. Its architecture is made of irrigation logic, lotuses, stone channels, and pollinator habitats.
+Sunken Garden is the valley's water memory. Its current portal-world form is a small basin clearing where irrigation logic, lotuses, stone channels, and pollinator habitats are compressed around the strongest remaining water landmark.
 
 What this region means in the story:
 
@@ -101,7 +105,7 @@ When thriving, Sunken Garden should feel reflective, open, and quietly musical.
 
 ### Cinder Meadow
 
-Cinder Meadow is the valley's warmth without destruction. It used to be a slope of wind chimes, fox paths, ember grass, and sheltering burrows.
+Cinder Meadow is the valley's warmth without destruction. Its current portal-world form is an amber meadow pocket where wind chimes, fox paths, ember grass, and sheltering burrows huddle close enough to remember one another.
 
 What this region means in the story:
 
@@ -119,7 +123,7 @@ When thriving, Cinder Meadow should feel safe enough for small creatures to choo
 
 ### Mosslight Hollow
 
-Mosslight Hollow is the valley's secret inner glow. It is where dim things go to recover, where fungi and spores communicate, and where shy magic shelters.
+Mosslight Hollow is the valley's secret inner glow. Its current portal-world form is a bioluminescent edge grove where dim things go to recover, where fungi and spores communicate, and where shy magic shelters.
 
 What this region means in the story:
 
@@ -137,7 +141,7 @@ When thriving, the hollow should feel like breathing, not hiding.
 
 ### Cloudmill Ridge
 
-Cloudmill Ridge is the valley's motion and lift. It was once responsible for opening sky paths, carrying birds, and turning wind into shared energy.
+Cloudmill Ridge is the valley's motion and lift. Its current portal-world form is a high clearing around a stalled wind route, still responsible for opening sky paths, carrying birds, and turning wind into shared energy.
 
 What this region means in the story:
 
@@ -270,10 +274,10 @@ Core image:
 Compass satchel, route notes, quietly observant stance.
 
 Biography:
-Rowan sees the valley through relationships between places. They understand that isolation is not only emotional; it is infrastructural, spatial, and social.
+Rowan sees the valley through relationships between places. They understand that isolation is not only emotional; it is infrastructural, spatial, magical, and social. Since the old roads folded into portal pockets, Rowan has treated each arch like a living footpath that needs care.
 
 What Rowan wants:
-To see all the routes light again so distance stops feeling like separation.
+To see all the routes and portal lanterns light again so distance stops feeling like separation.
 
 Signature keepsake:
 A heavily annotated valley map.
@@ -341,11 +345,27 @@ Current baseline rules:
 
 - 3 charms per outer region
 - 1 final charm in Heart Grove after all regions thrive
+- 5 optional Echo Keepsake charms hidden near the edges of the five current scenes
 - charms are not yet spent
 - future content can use them for gates, favors, archives, or level unlocks
 
 Narrative guidance:
 Charms should feel gifted, not looted.
+
+## Echo Keepsakes
+
+Echo Keepsakes are the current easter egg layer. They use the Bloom Charm interaction language but carry more specific story memory. Each one is tucked near a boundary, behind scenery, or near the edge of a portal world so players who wander instead of beelining tasks feel rewarded with character texture.
+
+Current Echo Keepsakes:
+
+- Heart Grove: Lost Ribbon, a private scrap from Mira's festival archive hidden in the outer roots.
+- Sunken Garden: Silt Key, a brass water key from Ferrin's older channel maps.
+- Cinder Meadow: Fox Bell, a small chime that proves warmth can become safety.
+- Mosslight Hollow: Mooncap Vial, Lumen's sleeping spores waiting in a quiet edge pocket.
+- Cloudmill Ridge: Blue Pennant, Tavi's old skyroute cloth catching a private gust.
+
+Design rule:
+Echo Keepsakes should never gate the main restoration path. They exist to make the edges feel authored and to reward curiosity with lore, not power.
 
 ## The Night Bloom Festival
 
@@ -361,12 +381,14 @@ Signs the festival is returning:
 
 ## Current Canonical Sequence
 
-1. The player arrives in or near Heart Grove.
+1. The player arrives through the Heart Grove arrival portal or begins directly in the grove.
 2. Heart Grove responds faintly but cannot recover alone.
-3. Each outer region offers a small chain of relational tasks.
-4. Every restored system sends vitality back into the hub.
-5. The ensemble in Heart Grove begins to speak like a community again instead of a cluster of worried caretakers.
-6. The bloom arch reopens once the valley can truthfully welcome movement again.
+3. Four portal arches lead to compact restoration worlds.
+4. Each portal world offers a small chain of relational tasks.
+5. Every restored system sends vitality back into the hub.
+6. Curious players can find optional Echo Keepsakes near the edges of the hub and portal worlds.
+7. The ensemble in Heart Grove begins to speak like a community again instead of a cluster of worried caretakers.
+8. The bloom arch reopens once the valley can truthfully welcome movement again.
 
 ## Narrative Rules For Future Levels
 

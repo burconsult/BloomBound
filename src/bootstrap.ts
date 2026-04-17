@@ -68,6 +68,8 @@ export async function bootstrap(): Promise<void> {
 
   try {
     const worldMode = resolveWorldMode();
+    const { initializeVercelAnalytics } = await import('./core/Analytics');
+    initializeVercelAnalytics();
     const { Game } = await import('./core/Game');
     const sceneRuntimeFactory =
       worldMode === 'review'

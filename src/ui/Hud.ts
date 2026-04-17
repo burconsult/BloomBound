@@ -1,28 +1,68 @@
 import type { PortalContext } from '../utils/url';
 
+type HudTone = 'done' | 'active' | 'idle';
+
+export interface HudJourneyStat {
+  label: string;
+  value: string;
+  detail: string;
+  tone: HudTone;
+}
+
+export interface HudWorldProgress {
+  id: string;
+  label: string;
+  accent: string;
+  ratio: number;
+  stage: string;
+  tone: HudTone;
+}
+
+export interface HudJourneyState {
+  ratio: number;
+  label: string;
+  stats: HudJourneyStat[];
+  worlds: HudWorldProgress[];
+}
+
 export interface HudPanelState {
   title: string;
   stageLabel: string;
   copy: string;
   progressRatio: number;
   progressLabel: string;
+  journey: HudJourneyState;
   lines: Array<{
     text: string;
-    tone: 'done' | 'active' | 'idle';
+    tone: HudTone;
   }>;
+}
+
+export interface HudPublicStats {
+  totalVisitors: number;
+  portalArrivals: number;
+  completions: number;
 }
 
 export class Hud {
   private readonly layer = document.createElement('div');
   private readonly playerLine = document.createElement('div');
   private readonly charmLine = document.createElement('div');
+  private readonly valleyStatsLine = document.createElement('div');
   private readonly stageChip = document.createElement('div');
   private readonly regionName = document.createElement('div');
   private readonly regionCopy = document.createElement('div');
   private readonly progressLabel = document.createElement('div');
   private readonly progressFill = document.createElement('span');
+  private readonly journeyRing = document.createElement('div');
+  private readonly journeyPercent = document.createElement('strong');
+  private readonly journeyLabel = document.createElement('span');
+  private readonly journeyStats = document.createElement('div');
+  private readonly worldTrack = document.createElement('div');
   private readonly taskList = document.createElement('ul');
   private readonly prompt = document.createElement('div');
+  private readonly helpToggle = document.createElement('button');
+  private readonly corner = document.createElement('section');
   private readonly portalCopy = document.createElement('div');
   private readonly toastLine = document.createElement('div');
   private readonly musicButton = document.createElement('button');
@@ -31,6 +71,7 @@ export class Hud {
   private readonly muteButton = document.createElement('button');
   private readonly resetButton = document.createElement('button');
   private toastTimer = 0;
+  private helpOpen = false;
 
   constructor(parent: HTMLElement, portal: PortalContext) {
     this.layer.className = 'hud-layer';
@@ -50,6 +91,8 @@ export class Hud {
     this.playerLine.className = 'hud-player';
     this.charmLine.className = 'hud-charm-line';
     this.charmLine.textContent = 'Bloom Charms 0 / 13';
+    this.valleyStatsLine.className = 'hud-valley-stats';
+    this.valleyStatsLine.hidden = true;
 
     this.regionName.className = 'hud-region';
     this.regionCopy.className = 'hud-copy';
@@ -59,6 +102,25 @@ export class Hud {
     progress.className = 'hud-progress';
     progress.appendChild(this.progressFill);
 
+    const journey = document.createElement('section');
+    journey.className = 'hud-journey';
+    journey.setAttribute('aria-label', 'Journey progress');
+
+    this.journeyRing.className = 'hud-journey-ring';
+    this.journeyRing.style.setProperty('--journey-angle', '0deg');
+    this.journeyPercent.className = 'hud-journey-percent';
+    this.journeyPercent.textContent = '0%';
+    this.journeyLabel.className = 'hud-journey-label';
+    this.journeyLabel.textContent = 'Journey wake';
+    this.journeyRing.append(this.journeyPercent, this.journeyLabel);
+
+    const journeyBody = document.createElement('div');
+    journeyBody.className = 'hud-journey-body';
+    this.journeyStats.className = 'hud-journey-stats';
+    this.worldTrack.className = 'hud-world-track';
+    journeyBody.append(this.journeyStats, this.worldTrack);
+    journey.append(this.journeyRing, journeyBody);
+
     this.taskList.className = 'hud-tasks';
     this.toastLine.className = 'toast-line';
 
@@ -66,20 +128,29 @@ export class Hud {
       eyebrowRow,
       this.playerLine,
       this.charmLine,
+      this.valleyStatsLine,
       this.regionName,
       this.regionCopy,
+      journey,
       this.progressLabel,
       progress,
       this.taskList,
       this.toastLine,
     );
 
-    const corner = document.createElement('section');
-    corner.className = 'hud-card hud-corner';
-    corner.innerHTML = `
-      <div class="hud-title">Aureate Wayfinder Kit</div>
+    this.helpToggle.type = 'button';
+    this.helpToggle.className = 'hud-help-toggle';
+    this.helpToggle.setAttribute('aria-controls', 'hud-guide-panel');
+    this.helpToggle.addEventListener('click', () => {
+      this.setGuideOpen(!this.helpOpen);
+    });
+
+    this.corner.id = 'hud-guide-panel';
+    this.corner.className = 'hud-card hud-corner is-collapsed';
+    this.corner.innerHTML = `
+      <div class="hud-title">Guide & Settings</div>
       <div class="hud-corner-copy">
-        The valley responds to motion, color, and sound. Follow the lit routes, listen for speaking blooms, use your pulse when the next task is unclear, and compare layered music, voices, and FX without leaving the scene.
+        Follow the portal arches, listen for guide memories, use your pulse when the next care action is unclear, and compare audio options without leaving the scene.
       </div>
       <div class="hud-controls-grid">
         <span class="hud-control-chip">WASD Move</span>
@@ -94,7 +165,7 @@ export class Hud {
     this.portalCopy.className = 'hud-portal';
     this.portalCopy.textContent = portal.fromPortal
       ? `Portal arrival detected for ${portal.username}.`
-      : 'Review build: Heart Grove and all four outer regions are playable now.';
+      : 'Heart Grove and all four portal worlds are playable in this build.';
     this.portalCopy.setAttribute('role', 'note');
 
     const buttons = document.createElement('div');
@@ -129,7 +200,7 @@ export class Hud {
       this.muteButton,
       this.resetButton,
     );
-    corner.append(this.portalCopy, buttons);
+    this.corner.append(this.portalCopy, buttons);
 
     this.prompt.className = 'hud-card hud-prompt is-hidden';
     this.prompt.setAttribute('role', 'status');
@@ -139,8 +210,9 @@ export class Hud {
     this.toastLine.setAttribute('role', 'status');
     this.toastLine.setAttribute('aria-live', 'polite');
 
-    this.layer.append(header, corner, this.prompt);
+    this.layer.append(header, this.helpToggle, this.corner, this.prompt);
     parent.appendChild(this.layer);
+    this.setGuideOpen(false);
   }
 
   onToggleMute(handler: () => void): void {
@@ -195,24 +267,85 @@ export class Hud {
   setPlayerInfo(name: string, color: string): void {
     const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(color) ? color : '#cccccc';
     this.layer.style.setProperty('--hud-accent', safeColor);
-    this.playerLine.replaceChildren();
     const swatch = document.createElement('span');
     swatch.className = 'hud-player-swatch';
     swatch.style.background = safeColor;
-    this.playerLine.appendChild(swatch);
-    this.playerLine.appendChild(document.createTextNode(name));
+    this.playerLine.replaceChildren(swatch, document.createTextNode(name));
   }
 
   setCharmCount(collected: number, total: number): void {
     this.charmLine.textContent = `Bloom Charms ${collected} / ${total}`;
   }
 
+  setPublicStats(stats: HudPublicStats | null): void {
+    if (!stats) {
+      this.valleyStatsLine.hidden = true;
+      this.valleyStatsLine.textContent = '';
+      return;
+    }
+
+    const visitors = formatCount(stats.totalVisitors);
+    const completions = formatCount(stats.completions);
+    this.valleyStatsLine.hidden = false;
+    this.valleyStatsLine.textContent =
+      `${visitors} players have visited the valley • ${completions} restorations`;
+    this.valleyStatsLine.title = `${stats.portalArrivals.toLocaleString()} portal arrivals recorded`;
+  }
+
   updatePanel(state: HudPanelState): void {
+    const localRatio = clamp01(state.progressRatio);
+    const journeyRatio = clamp01(state.journey.ratio);
+
     this.regionName.textContent = state.title;
     this.stageChip.textContent = state.stageLabel;
     this.regionCopy.textContent = state.copy;
     this.progressLabel.textContent = state.progressLabel;
-    this.progressFill.style.width = `${state.progressRatio * 100}%`;
+    this.progressFill.style.width = `${localRatio * 100}%`;
+
+    this.journeyRing.style.setProperty('--journey-angle', `${journeyRatio * 360}deg`);
+    this.journeyPercent.textContent = `${Math.round(journeyRatio * 100)}%`;
+    this.journeyLabel.textContent = state.journey.label;
+    this.journeyStats.replaceChildren(
+      ...state.journey.stats.map((stat) => {
+        const item = document.createElement('div');
+        item.className = `hud-journey-stat is-${stat.tone}`;
+
+        const value = document.createElement('strong');
+        value.textContent = stat.value;
+        const label = document.createElement('span');
+        label.textContent = stat.label;
+        const detail = document.createElement('small');
+        detail.textContent = stat.detail;
+
+        item.append(value, label, detail);
+        return item;
+      }),
+    );
+    this.worldTrack.replaceChildren(
+      ...state.journey.worlds.map((world) => {
+        const node = document.createElement('div');
+        node.className = `hud-world-node is-${world.tone}`;
+        node.style.setProperty('--world-accent', world.accent);
+
+        const orb = document.createElement('span');
+        orb.className = 'hud-world-orb';
+        const label = document.createElement('span');
+        label.className = 'hud-world-label';
+        label.textContent = world.label;
+        const stage = document.createElement('span');
+        stage.className = 'hud-world-stage';
+        stage.textContent = world.stage;
+        const meter = document.createElement('span');
+        meter.className = 'hud-world-meter';
+        const fill = document.createElement('span');
+        fill.style.width = `${clamp01(world.ratio) * 100}%`;
+        meter.appendChild(fill);
+
+        node.append(orb, label, stage, meter);
+        return node;
+      }),
+    );
+
     this.taskList.replaceChildren(
       ...state.lines.map((line) => {
         const item = document.createElement('li');
@@ -257,4 +390,30 @@ export class Hud {
     window.clearTimeout(this.toastTimer);
     this.layer.remove();
   }
+
+  private setGuideOpen(open: boolean): void {
+    this.helpOpen = open;
+    this.corner.classList.toggle('is-collapsed', !open);
+    this.corner.setAttribute('aria-hidden', String(!open));
+    this.helpToggle.classList.toggle('is-open', open);
+    this.helpToggle.textContent = open ? 'Hide Guide' : 'Guide';
+    this.helpToggle.setAttribute('aria-expanded', String(open));
+  }
+}
+
+function clamp01(value: number): number {
+  return Math.max(0, Math.min(1, value));
+}
+
+function formatCount(value: number): string {
+  if (value >= 1_000_000) {
+    return `${(value / 1_000_000).toFixed(1)}m`;
+  }
+  if (value >= 10_000) {
+    return `${Math.round(value / 1_000)}k`;
+  }
+  if (value >= 1_000) {
+    return `${(value / 1_000).toFixed(1)}k`;
+  }
+  return value.toLocaleString();
 }

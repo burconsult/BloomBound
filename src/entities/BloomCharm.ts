@@ -13,6 +13,8 @@ export class BloomCharm implements Interactable {
     accent: string,
     private readonly world: WorldState,
     private readonly unlocksWhen?: (world: WorldState) => boolean,
+    private readonly displayName = 'Bloom Charm',
+    private readonly discoveryText?: string,
   ) {
     this.object = new Group();
     this.object.position.set(position[0], position[1], position[2]);
@@ -27,7 +29,7 @@ export class BloomCharm implements Interactable {
   }
 
   getPrompt(world: WorldState): string | null {
-    return this.isActive(world) ? 'E Gather Bloom Charm' : null;
+    return this.isActive(world) ? `E Gather ${this.displayName}` : null;
   }
 
   interact(context: InteractionContext): void {
@@ -42,8 +44,11 @@ export class BloomCharm implements Interactable {
 
     context.audio.playPulseTone();
     context.bloom.spawnBurst(this.object.position.clone(), result.accent, 1.15);
+    const countLabel = `${result.collected}/${result.total} found`;
     context.hud.setToast(
-      `Bloom Charm gathered. ${result.collected}/${result.total} found.`,
+      this.discoveryText
+        ? `${this.displayName} found. ${this.discoveryText} (${countLabel})`
+        : `Bloom Charm gathered. ${countLabel}.`,
     );
     this.syncVisibility();
   }

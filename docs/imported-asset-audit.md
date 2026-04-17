@@ -1,6 +1,6 @@
 # Imported Asset Audit
 
-Generated on 2026-04-09 from `src/assets/ImportedAssetCatalog.ts` and the shipped `public/models/*.glb` files.
+Generated on 2026-04-17 from `src/assets/ImportedAssetCatalog.ts` and the shipped `public/models/*.glb` files.
 
 ## Summary
 
@@ -16,9 +16,9 @@ Generated on 2026-04-09 from `src/assets/ImportedAssetCatalog.ts` and the shippe
 | Asset | File | Family | Live | Shipped KB | Declared KB | Recommendation |
 | --- | --- | --- | --- | ---: | ---: | --- |
 | `review-animal-stag` | `review-stag-quaternius.glb` | animal | no | 480.3 | 480 | Keep current runtime treatment. |
-| `review-animal-wolf` | `review-wolf-quaternius.glb` | animal | no | 474.3 | 474 | Keep current runtime treatment. |
+| `review-animal-wolf` | `review-wolf-quaternius.glb` | animal | yes | 474.3 | 474 | Keep current runtime treatment. |
 | `review-animal-deer` | `review-deer-quaternius.glb` | animal | no | 443.4 | 443 | Keep current runtime treatment. |
-| `review-animal-shiba` | `review-shiba-quaternius.glb` | animal | no | 409.1 | 409 | Keep current runtime treatment. |
+| `review-animal-shiba` | `review-shiba-quaternius.glb` | animal | yes | 409.1 | 409 | Keep current runtime treatment. |
 | `player-adventurer` | `review-adventurer.glb` | character | yes | 336.7 | 337 | Keep current runtime treatment. |
 | `review-rowan-adventurer` | `review-adventurer.glb` | character | yes | 336.7 | 337 | Keep current runtime treatment. |
 | `review-ember-adventurer-f` | `review-adventurer-f.glb` | character | yes | 258.6 | 259 | Keep current runtime treatment. |
@@ -53,9 +53,9 @@ Generated on 2026-04-09 from `src/assets/ImportedAssetCatalog.ts` and the shippe
 | `review-animal-hummingbird` | `review-hummingbird.glb` | approved | yes | 8.0 | 8 | 1 | 0 | 0 | hummingbird | Theme-bound solid palette with imported textures stripped for stable grading. | Casts ground shadows when large enough; self-shadow receiving stays disabled to avoid dim-light artifacts. | Dynamic import: skinned or animated clone, culling disabled when motion needs it, per-frame updates kept on. | low |
 | `review-animal-hummingbird-gold` | `review-hummingbird.glb` | approved | yes | 8.0 | 8 | 1 | 0 | 0 | hummingbird-gold | Theme-bound solid palette with imported textures stripped for stable grading. | Casts ground shadows when large enough; self-shadow receiving stays disabled to avoid dim-light artifacts. | Dynamic import: skinned or animated clone, culling disabled when motion needs it, per-frame updates kept on. | low |
 | `review-animal-hummingbird-rose` | `review-hummingbird.glb` | approved | yes | 8.0 | 8 | 1 | 0 | 0 | hummingbird-rose | Theme-bound solid palette with imported textures stripped for stable grading. | Casts ground shadows when large enough; self-shadow receiving stays disabled to avoid dim-light artifacts. | Dynamic import: skinned or animated clone, culling disabled when motion needs it, per-frame updates kept on. | low |
-| `review-animal-shiba` | `review-shiba-quaternius.glb` | review | no | 409.1 | 409 | 6 | 0 | 6 | shiba | Theme-bound material colors without texture baggage. | Casts ground shadows when large enough; self-shadow receiving stays disabled to avoid dim-light artifacts. | Dynamic import: skinned or animated clone, culling disabled when motion needs it, per-frame updates kept on. | low |
+| `review-animal-shiba` | `review-shiba-quaternius.glb` | approved | yes | 409.1 | 409 | 6 | 0 | 6 | shiba | Theme-bound material colors without texture baggage. | Casts ground shadows when large enough; self-shadow receiving stays disabled to avoid dim-light artifacts. | Dynamic import: skinned or animated clone, culling disabled when motion needs it, per-frame updates kept on. | low |
 | `review-animal-stag` | `review-stag-quaternius.glb` | review | no | 480.3 | 480 | 5 | 0 | 5 | stag | Theme-bound material colors without texture baggage. | Casts ground shadows when large enough; self-shadow receiving stays disabled to avoid dim-light artifacts. | Dynamic import: skinned or animated clone, culling disabled when motion needs it, per-frame updates kept on. | low |
-| `review-animal-wolf` | `review-wolf-quaternius.glb` | review | no | 474.3 | 474 | 4 | 0 | 6 | wolf | Theme-bound material colors without texture baggage. | Casts ground shadows when large enough; self-shadow receiving stays disabled to avoid dim-light artifacts. | Dynamic import: skinned or animated clone, culling disabled when motion needs it, per-frame updates kept on. | low |
+| `review-animal-wolf` | `review-wolf-quaternius.glb` | approved | yes | 474.3 | 474 | 4 | 0 | 6 | wolf | Theme-bound material colors without texture baggage. | Casts ground shadows when large enough; self-shadow receiving stays disabled to avoid dim-light artifacts. | Dynamic import: skinned or animated clone, culling disabled when motion needs it, per-frame updates kept on. | low |
 
 ## Structure Assets
 
@@ -117,8 +117,8 @@ Generated on 2026-04-09 from `src/assets/ImportedAssetCatalog.ts` and the shippe
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- | --- | --- |
 | `review-scenery-flower-zoe-user` | `review-flower-zoe.glb` | review | no | 43.4 | 43 | 3 | 0 | 0 | flower-zoe | Theme-bound material colors without texture baggage. | Minimal ground-shadow casting only; self-shadow receiving stays disabled. | Static import: standard clone, frustum culling kept on, no default bob, and no per-frame motion updates. | low |
 | `review-scenery-flowers-creative` | `review-flowers-creative.glb` | approved | yes | 13.1 | 13 | 1 | 0 | 0 | flowers | Theme-bound solid palette with imported textures stripped for stable grading. | Minimal ground-shadow casting only; self-shadow receiving stays disabled. | Static import: standard clone, frustum culling kept on, no default bob, and no per-frame motion updates. | low |
-| `review-scenery-grass-quaternius-alt` | `review-grass-quaternius-alt.glb` | review | no | 11.9 | 12 | 1 | 0 | 0 | grass-alt | Theme-bound solid palette with imported textures stripped for stable grading. | Minimal ground-shadow casting only; self-shadow receiving stays disabled. | Static import: standard clone, frustum culling kept on, no default bob, and no per-frame motion updates. | low |
-| `review-scenery-grass-rts` | `review-grass-rts.glb` | needs_edit | no | 25.4 | 25 | 1 | 1 | 0 | grass | Theme-bound solid palette with imported textures stripped for stable grading. | Minimal ground-shadow casting only; self-shadow receiving stays disabled. | Static import: standard clone, frustum culling kept on, no default bob, and no per-frame motion updates. | medium |
+| `review-scenery-grass-quaternius-alt` | `review-grass-quaternius-alt.glb` | approved | yes | 11.9 | 12 | 1 | 0 | 0 | grass-alt | Theme-bound solid palette with imported textures stripped for stable grading. | Minimal ground-shadow casting only; self-shadow receiving stays disabled. | Static import: standard clone, frustum culling kept on, no default bob, and no per-frame motion updates. | low |
+| `review-scenery-grass-rts` | `review-grass-rts.glb` | approved | yes | 25.4 | 25 | 1 | 1 | 0 | grass | Theme-bound solid palette with imported textures stripped for stable grading. | Minimal ground-shadow casting only; self-shadow receiving stays disabled. | Static import: standard clone, frustum culling kept on, no default bob, and no per-frame motion updates. | medium |
 | `review-scenery-hedge-user` | `review-hedge-quaternius.glb` | review | no | 14.6 | 15 | 1 | 0 | 0 | hedge | Theme-bound solid palette with imported textures stripped for stable grading. | Minimal ground-shadow casting only; self-shadow receiving stays disabled. | Static import: standard clone, frustum culling kept on, no default bob, and no per-frame motion updates. | low |
 | `review-scenery-mushroom-quaternius` | `review-mushroom-quaternius.glb` | approved | yes | 5.8 | 6 | 2 | 0 | 0 | mushroom | Theme-bound material colors without texture baggage. | Minimal ground-shadow casting only; self-shadow receiving stays disabled. | Static import: standard clone, frustum culling kept on, no default bob, and no per-frame motion updates. | low |
 | `review-scenery-plant-big` | `review-plant-big-quaternius.glb` | needs_edit | no | 3.6 | 4 | 1 | 0 | 0 | plant-large | Theme-bound solid palette with imported textures stripped for stable grading. | Minimal ground-shadow casting only; self-shadow receiving stays disabled. | Static import: standard clone, frustum culling kept on, no default bob, and no per-frame motion updates. | low |
