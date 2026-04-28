@@ -56,6 +56,7 @@ const INTERACTION_FOCUS_HOLD_SECONDS = 3.2;
 const ACTIVE_SPEAKER_FOCUS_RANGE = 8.5;
 const TASK_INTERACTION_FOCUS_MAX_STRENGTH = 0.72;
 const NPC_SPEAKER_FOCUS_MAX_STRENGTH = 0.86;
+const WILDLIFE_INTERACTION_GOAL = 8;
 const CREATURE_CARE_TASK_IDS = [
   'free_pollinators',
   'guide_foxes_home',
@@ -128,6 +129,7 @@ export class Game {
       this.traversal,
       this.sceneRuntime.elevationSurfaces,
       this.sceneRuntime.boundsHalfExtent,
+      this.sceneRuntime.spawnFacingYaw,
     );
     this.sceneRuntime.scene.add(this.player.group);
 
@@ -183,7 +185,7 @@ export class Game {
     this.sceneRuntime.setActiveRegion?.(this.activeRegionId);
     this.hud.setPortalMessage(
       this.worldMode === 'review'
-        ? 'Review Garden: greet imported cast candidates, inspect the scenery lane, and compare them against the procedural baseline.'
+        ? 'Reference Garden: greet the cast, inspect the scenery lane, and compare portal displays.'
         : this.portal.getGreeting(),
     );
     this.hud.setMuted(this.audio.muted);
@@ -339,6 +341,10 @@ export class Game {
           hud: this.hud,
           portal: this.portal,
           playerSpeed: this.player.speed || this.portal.context.speed,
+          recordCreatureInteraction: (creatureId) => {
+            this.world.recordCreatureInteraction(creatureId);
+            this.syncHud();
+          },
           beginPortalTransition: (kind, speed, options) => {
             this.beginPortalTransition(kind, speed, options);
           },
@@ -523,7 +529,10 @@ export class Game {
     );
     this.player.setElevationSurfaces(this.sceneRuntime.elevationSurfaces);
     this.player.setBoundsHalfExtent(this.sceneRuntime.boundsHalfExtent);
-    this.player.teleport(this.sceneRuntime.spawnPoint);
+    this.player.teleport(
+      this.sceneRuntime.spawnPoint,
+      this.sceneRuntime.spawnFacingYaw,
+    );
 
     this.bloom.attachScene(this.sceneRuntime.scene);
     this.renderer.attachScene(this.sceneRuntime.scene);
@@ -557,19 +566,19 @@ export class Game {
   private buildHudPanel(): HudPanelState {
     if (this.worldMode === 'review') {
       return {
-        title: 'Review Garden',
-        stageLabel: 'inspection',
+        title: 'Reference Garden',
+        stageLabel: 'reference',
         copy:
-          'Use this isolated scene to check player scale, NPC silhouettes, fox/cage staging, portal readability, and prop proportions before carrying changes back into the valley.',
+          'A quiet reference grove for checking player scale, guide silhouettes, creature staging, portal readability, and prop proportions.',
         progressRatio: 1,
-        progressLabel: 'Standalone asset review world',
+        progressLabel: 'Reference grove ready',
         journey: {
           ratio: 1,
-          label: 'Review pass',
+          label: 'Reference pass',
           stats: [
-            { label: 'Worlds', value: '1/1', detail: 'review scene', tone: 'done' },
+            { label: 'Worlds', value: '1/1', detail: 'reference scene', tone: 'done' },
             { label: 'Actions', value: '3/3', detail: 'checks listed', tone: 'done' },
-            { label: 'Charms', value: 'n/a', detail: 'asset mode', tone: 'idle' },
+            { label: 'Charms', value: 'n/a', detail: 'reference mode', tone: 'idle' },
             { label: 'Guides', value: 'cast', detail: 'silhouettes', tone: 'active' },
             { label: 'Creatures', value: 'refs', detail: 'scale props', tone: 'active' },
           ],
@@ -650,15 +659,19 @@ export class Game {
     const guideSummary = this.world.getNpcInteractionSummary();
     const guideTotal = guideSummary.total;
     const guidesHeard = Math.min(guideSummary.talked, guideTotal);
-    const creatureCare = CREATURE_CARE_TASK_IDS.filter((taskId) =>
+    const creatureCareTasks = CREATURE_CARE_TASK_IDS.filter((taskId) =>
       this.world.isTaskComplete(taskId),
     ).length;
+    const creatureInteractions = this.world.getCreatureInteractionCount();
+    const creatureMoments = creatureCareTasks + creatureInteractions;
+    const creatureGoal =
+      CREATURE_CARE_TASK_IDS.length + WILDLIFE_INTERACTION_GOAL;
 
     const taskRatio = ratio(summary.completedTasks, summary.totalTasks);
     const worldRatio = ratio(summary.thrivingRegions, summary.totalRegions);
     const charmRatio = ratio(charmSummary.collected, charmSummary.total);
     const guideRatio = ratio(guidesHeard, guideTotal);
-    const creatureRatio = ratio(creatureCare, CREATURE_CARE_TASK_IDS.length);
+    const creatureRatio = ratio(creatureMoments, creatureGoal);
     const journeyRatio =
       (taskRatio + worldRatio + charmRatio + guideRatio + creatureRatio) / 5;
 
@@ -695,9 +708,9 @@ export class Game {
         },
         {
           label: 'Creatures',
-          value: `${creatureCare}/${CREATURE_CARE_TASK_IDS.length}`,
-          detail: 'care moments',
-          tone: getProgressTone(creatureCare, CREATURE_CARE_TASK_IDS.length),
+          value: `${creatureMoments}/${creatureGoal}`,
+          detail: 'care & wildlife',
+          tone: getProgressTone(creatureMoments, creatureGoal),
         },
       ],
       worlds: this.world.getOuterRegionIds().map((regionId) => {
@@ -721,7 +734,7 @@ export class Game {
 
   private getAmbientPrompt(): string {
     if (this.worldMode === 'review') {
-      return 'Review Garden: greet the cast, inspect the placards, and compare candidate fit, scale, and style.';
+      return 'Reference Garden: greet the cast, inspect the placards, and compare fit, scale, and style.';
     }
 
     if (this.activeRegionId === 'heart_grove') {
@@ -930,9 +943,10 @@ export class Game {
     const summary = this.world.getValleySummary();
     const charmSummary = this.world.getBloomCharmSummary();
     const guideSummary = this.world.getNpcInteractionSummary();
-    const creatureCare = CREATURE_CARE_TASK_IDS.filter((taskId) =>
-      this.world.isTaskComplete(taskId),
-    ).length;
+    const creatureCare =
+      CREATURE_CARE_TASK_IDS.filter((taskId) =>
+        this.world.isTaskComplete(taskId),
+      ).length + this.world.getCreatureInteractionCount();
 
     return {
       playerName: profile.username,
@@ -948,7 +962,7 @@ export class Game {
       guidesHeard: guideSummary.talked,
       totalGuides: guideSummary.total,
       creatureCare,
-      totalCreatureCare: CREATURE_CARE_TASK_IDS.length,
+      totalCreatureCare: CREATURE_CARE_TASK_IDS.length + WILDLIFE_INTERACTION_GOAL,
       completedAt: new Date(),
     };
   }

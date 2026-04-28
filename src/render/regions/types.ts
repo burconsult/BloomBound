@@ -30,6 +30,7 @@ export interface SceneRuntime {
   spawnPoint: Vector3;
   defaultSpawn: Vector3;
   portalSpawn: Vector3;
+  spawnFacingYaw?: number;
   portalSurfaces: Mesh[];
   colliders: TraversalCollider[];
   elevationSurfaces: ElevationSurface[];

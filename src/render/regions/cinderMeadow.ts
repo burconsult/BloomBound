@@ -350,6 +350,8 @@ export function buildCinderMeadowRegion(
       focusStrength: 0.68,
     }),
     createFoxReleaseInteractable(),
+    createFoxAmbientInteractable(0),
+    createFoxAmbientInteractable(1),
   );
 
   tickers.push((delta, elapsed) => {
@@ -489,6 +491,32 @@ export function buildCinderMeadowRegion(
       },
       getFocusStrength() {
         return 0.64;
+      },
+    };
+  }
+
+  function createFoxAmbientInteractable(index: number): Interactable {
+    const actor = foxActors[index];
+    return {
+      id: `cinder_meadow_fox_${index + 1}`,
+      object: actor.object,
+      isActive() {
+        return foxesReleased;
+      },
+      getPrompt() {
+        return foxesReleased ? 'E Greet the meadow fox' : null;
+      },
+      interact(context) {
+        context.recordCreatureInteraction(`cinder_meadow_fox_${index + 1}`);
+        context.audio.playReviewAnimalCue('fox');
+        context.bloom.spawnBurst(actor.object.position.clone(), '#ffc57b', 0.7);
+        context.hud.setToast('A fox chirped and darted through the warm grass.');
+      },
+      getFocusTarget() {
+        return actor.object.position.clone().add(new Vector3(0, 0.58, 0));
+      },
+      getFocusStrength() {
+        return 0.24;
       },
     };
   }

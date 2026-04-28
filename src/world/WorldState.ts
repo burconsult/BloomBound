@@ -32,6 +32,7 @@ export class WorldState {
   private readonly npcStages = new Map<string, RegionStage>();
   private readonly dialogueCursor = new Map<string, number>();
   private readonly talkedNpcIds = new Set<string>();
+  private readonly interactedCreatureIds = new Set<string>();
   private readonly collectedCharmIds = new Set<string>();
   private readonly unlockFlags = new Set<string>();
   private unspentBloomCharms = 0;
@@ -213,6 +214,10 @@ export class WorldState {
     };
   }
 
+  getCreatureInteractionCount(): number {
+    return this.interactedCreatureIds.size;
+  }
+
   recordNpcInteraction(npcId: string): void {
     const definition = this.getNpcDefinition(npcId);
     const wasNew = !this.talkedNpcIds.has(npcId);
@@ -225,6 +230,15 @@ export class WorldState {
       displayName: definition.displayName,
       regionId: definition.regionId,
     });
+  }
+
+  recordCreatureInteraction(creatureId: string): void {
+    if (this.interactedCreatureIds.has(creatureId)) {
+      return;
+    }
+
+    this.interactedCreatureIds.add(creatureId);
+    this.persist();
   }
 
   getValleySummary(): ValleySummary {
@@ -333,6 +347,10 @@ export class WorldState {
         this.talkedNpcIds.add(npcId);
       }
     }
+    this.interactedCreatureIds.clear();
+    for (const creatureId of saved?.journey?.interactedCreatureIds ?? []) {
+      this.interactedCreatureIds.add(creatureId);
+    }
   }
 
   private syncNpcStages(): void {
@@ -367,6 +385,7 @@ export class WorldState {
       },
       journey: {
         talkedNpcIds: [...this.talkedNpcIds],
+        interactedCreatureIds: [...this.interactedCreatureIds],
       },
     });
   }

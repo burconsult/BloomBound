@@ -25,19 +25,19 @@ todos:
     status: completed
   - id: asset-load-retry
     content: Delete failed load promises from cache to allow retry
-    status: in_progress
+    status: completed
   - id: airborne-animation
     content: Fix player using ground locomotion clips while airborne
-    status: pending
+    status: completed
   - id: frame-allocs
     content: Replace per-frame clone() calls with pre-allocated vectors in CameraRig and TraversalCollisionSystem
-    status: pending
+    status: completed
   - id: mobile-message
     content: Detect mobile and show desktop-only message or add basic touch controls
-    status: pending
+    status: completed
   - id: error-overlay-stack
     content: Prevent stacking error overlays in bootstrap.ts
-    status: pending
+    status: completed
 isProject: false
 ---
 

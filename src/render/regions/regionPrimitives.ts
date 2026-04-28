@@ -110,24 +110,24 @@ export function createTaskAnchor(
   });
 
   const dais = new Mesh(
-    new CylinderGeometry(0.42, 0.56, 0.08, 20),
+    new CylinderGeometry(0.36, 0.46, 0.018, 20),
     stoneMaterial,
   );
-  dais.position.y = 0.04;
+  dais.position.y = 0.006;
 
   const ring = new Mesh(
-    new TorusGeometry(0.5, 0.035, 8, 24),
+    new TorusGeometry(0.47, 0.016, 8, 24),
     trimMaterial,
   );
   ring.rotation.x = Math.PI / 2;
-  ring.position.y = 0.095;
+  ring.position.y = 0.02;
 
   const innerRing = new Mesh(
-    new TorusGeometry(0.27, 0.018, 6, 18),
+    new TorusGeometry(0.26, 0.01, 6, 18),
     trimMaterial.clone(),
   );
   innerRing.rotation.x = Math.PI / 2;
-  innerRing.position.y = 0.13;
+  innerRing.position.y = 0.024;
 
   const core = new Mesh(
     new SphereGeometry(0.08, 10, 10),
@@ -138,8 +138,8 @@ export function createTaskAnchor(
       roughness: 0.22,
     }),
   );
-  core.position.y = 0.22;
-  core.scale.y = 0.82;
+  core.position.y = 0.052;
+  core.scale.y = 0.36;
 
   for (const [x, z, rotation] of [
     [-0.25, 0.07, -0.52],
@@ -151,8 +151,8 @@ export function createTaskAnchor(
       new SphereGeometry(0.055, 8, 8),
       trimMaterial.clone(),
     );
-    petal.scale.set(1.3, 0.24, 0.7);
-    petal.position.set(x, 0.075, z);
+    petal.scale.set(1.3, 0.1, 0.7);
+    petal.position.set(x, 0.018, z);
     petal.rotation.y = rotation;
     anchor.add(petal);
   }
@@ -360,7 +360,7 @@ export function createTerrainRise(
   if (flat) {
     rise.rotation.x = -Math.PI / 2;
     rise.scale.set(scale[0], scale[2], 1);
-    rise.position.y += 0.022;
+    rise.position.y += 0.004;
     rise.receiveShadow = true;
   } else {
     rise.scale.set(scale[0], scale[1], scale[2]);

@@ -59,6 +59,7 @@ export interface SaveData {
   };
   journey?: {
     talkedNpcIds: string[];
+    interactedCreatureIds?: string[];
   };
 }
 

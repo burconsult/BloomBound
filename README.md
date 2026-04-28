@@ -11,7 +11,7 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 - Valley-wide forest zones with diverse whimsical tree silhouettes framing the play space
 - Color-rich HUD and intro presentation pass with stronger portal/profile theming
 - Optional intro screen for player name and accent color on normal launches, now with skippable narration
-- Optional Review Garden launch from the intro for isolated asset and scale inspection
+- Dev-only Reference Garden launch from the intro for isolated asset and scale inspection
 - Heart Grove hub with a reactive central tree, returning portal support, and finale bloom arch
 - Four Heart Grove region lanterns that visually represent the outer biomes and fully ignite when those regions thrive
 - Healing-driven atmosphere pass that shifts the valley from dim and cloudy toward brighter sky and sun
@@ -21,8 +21,8 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 - Curated hybrid art pipeline: imported assets are catalog-governed, while water, VFX, portals, task props, and fallback visuals remain procedural
 - Canonical imported asset catalog plus region decorator specs for promotion status, collider rules, animation profiles, and live/review boundaries
 - Boot-layer + region-decorator layering so Heart Grove mounts immediately and non-critical imported scenery is mounted by active region
-- Review Garden intake lane with curated Quaternius / RTS / Poly Pizza candidates for side-by-side evaluation before promotion
-- Review Garden runtime is lazy-loaded as its own chunk, so the default valley boot path no longer pulls review-only content
+- Reference Garden intake lane with curated Quaternius / RTS / Poly Pizza candidates for side-by-side evaluation before promotion
+- Reference Garden runtime is lazy-loaded as its own chunk, so the default valley boot path no longer pulls review-only content
 - Four compact playable regions:
   - Sunken Garden
   - Cinder Meadow
@@ -150,8 +150,8 @@ Suggested review path:
 
 1. Start in Heart Grove and confirm movement, mouse-look, and HUD updates.
 2. On a normal launch, confirm the optional intro can set the player name and color.
-3. Use `Open Review Garden` from the intro when you want to inspect player/NPC asset scale without the full valley layout.
-4. In the Review Garden, inspect the Quaternius cast plinths first, then walk the north scenery lane for tree, rock, path, and plant candidates.
+3. In development builds, use `Reference Garden` from the intro when you want to inspect player/NPC asset scale without the full valley layout. In production, launch it directly with `?world=review` if an asset-review pass is needed.
+4. In the Reference Garden, inspect the Quaternius cast plinths first, then walk the north scenery lane for tree, rock, path, and plant candidates.
 5. Restore one full region and verify it visibly changes from blighted to thriving.
 6. In Cinder Meadow, verify the fox cage is visible before completion and that two foxes actually run to the burrow when released.
 7. Gather a Bloom Charm and confirm the HUD counter updates and the collectible stays gone after reload.
@@ -168,6 +168,7 @@ Story canon and future narrative hooks are tracked in [docs/lore-book.md](/Users
 Procedural art rules and reference targets are tracked in [docs/procedural-style-bible.md](/Users/john/Developer/Bloombound/docs/procedural-style-bible.md) and [docs/procedural-reference-sheets.md](/Users/john/Developer/Bloombound/docs/procedural-reference-sheets.md).
 
 Imported model attribution is tracked in [docs/credits.md](/Users/john/Developer/Bloombound/docs/credits.md).
+The release checklist is tracked in [docs/release-readiness.md](/Users/john/Developer/Bloombound/docs/release-readiness.md).
 
 The full import and review workflow for Poly Pizza / Quaternius candidates is documented in [docs/imported-asset-pipeline.md](/Users/john/Developer/Bloombound/docs/imported-asset-pipeline.md).
 
@@ -188,10 +189,10 @@ The printable imported asset reference is generated at [public/asset-catalogue.h
 
 ## Portal Notes
 
-- The runtime defaults `VITE_JAM_PORTAL_URL` to `https://vibej.am/portal/2026`, matching the public 2026 Vibe Jam portal rules.
-- The required Vibe Jam widget is loaded from `https://vibej.am/2026/widget.js` in `index.html`.
+- The runtime defaults `VITE_JAM_PORTAL_URL` to `https://vibej.am/portal/2026`, matching the public 2026 Vibe Jam portal rules verified on 2026-04-28.
+- The required Vibe Jam widget is loaded from `https://vibej.am/2026/widget.js` in `index.html`, matching the current public widget requirement.
 - The game spawns both direct starts and `?portal=true` arrivals from the Heart Grove arrival portal; `?ref=` additionally enables the walk-back return portal.
-- The current implementation explicitly uses the planned portal variables:
+- The current implementation explicitly uses the portal variables documented by the jam:
   - `username`: player-facing gardener name
   - `color`: scarf and glow tint
   - `speed`: forwarded exit/return travel speed hint
@@ -206,4 +207,5 @@ VITE_JAM_PORTAL_URL="https://your-confirmed-portal-url" npm run dev
 
 - `npm run audit:full` passes cleanly.
 - The expanded valley build is ready for desktop human review.
+- Touch/mobile players receive a desktop-browser notice instead of an unsupported input path.
 - Headless Chrome in this sandbox still cannot initialize WebGL, so automated screenshot smoke tests fail at renderer creation even though the bundle builds correctly. A normal desktop browser should be used for visual verification.

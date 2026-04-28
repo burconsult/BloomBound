@@ -8,10 +8,14 @@ import {
   SphereGeometry,
 } from 'three';
 import {
+  assertLiveImportedAsset,
+  getImportedAssetModelSpec,
+  type ImportedAssetRenderSpec,
+} from './ImportedAssetCatalog';
+import {
   REVIEW_FOX_ROLES,
   createImportedTheme,
 } from './ImportedCharacterThemes';
-import { getImportedAssetModelSpec } from './ImportedAssetCatalog';
 import { createImportedReviewFigure } from './ImportedReviewFigure';
 import { FOX_RECIPE } from './AnimalRecipes';
 import { applyShadowPolicy } from './PrefabFactory';
@@ -21,6 +25,11 @@ export interface AnimalVisualRig {
   update(elapsed: number): void;
   setMoving(moving: boolean, sprinting: boolean): void;
 }
+
+export type AmbientAnimalAssetId =
+  | 'review-animal-fox'
+  | 'review-animal-wolf'
+  | 'review-animal-shiba';
 
 export function createFoxVisual(accent = '#ffc57b'): AnimalVisualRig {
   const fallback = createProceduralFoxFallback(accent);
@@ -61,6 +70,33 @@ export function createFoxVisual(accent = '#ffc57b'): AnimalVisualRig {
         return;
       }
       imported.triggerInteraction(['eating', 'idle_2_headlow', 'idle_2', 'idle']);
+    },
+  };
+}
+
+export function createImportedAnimalVisual(
+  assetId: AmbientAnimalAssetId,
+  overrides: Partial<ImportedAssetRenderSpec> = {},
+): AnimalVisualRig {
+  assertLiveImportedAsset(assetId);
+  const imported = createImportedReviewFigure({
+    ...getImportedAssetModelSpec(assetId, overrides),
+    bobAmplitude: 0,
+    bobSpeed: 0,
+    yaw: overrides.yaw ?? 0,
+  });
+
+  return {
+    object: imported.group,
+    update(elapsed) {
+      imported.update(elapsed);
+    },
+    setMoving(moving, sprinting) {
+      if (moving) {
+        imported.triggerInteraction([sprinting ? 'gallop' : 'walk', 'walk']);
+        return;
+      }
+      imported.triggerInteraction(['eating', 'idle_headlow', 'idle_2_headlow', 'idle_2', 'idle']);
     },
   };
 }

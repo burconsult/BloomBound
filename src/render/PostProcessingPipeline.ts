@@ -20,15 +20,15 @@ export class PostProcessingPipeline {
     radius: 0.78,
   });
   private readonly brightnessContrastEffect = new BrightnessContrastEffect({
-    brightness: -0.04,
+    brightness: -0.01,
     contrast: 0.08,
   });
   private readonly hueSaturationEffect = new HueSaturationEffect({
-    saturation: -0.08,
+    saturation: -0.03,
   });
   private readonly vignetteEffect = new VignetteEffect({
-    offset: 0.33,
-    darkness: 0.54,
+    offset: 0.36,
+    darkness: 0.34,
   });
   private healingProgress = 0;
   private bloomIntensityScale = 1;
@@ -92,12 +92,12 @@ export class PostProcessingPipeline {
     );
     this.bloomEffect.luminanceMaterial.smoothing = 0.22 - clamped * 0.08;
 
-    this.brightnessContrastEffect.brightness = -0.05 + clamped * 0.08;
-    this.brightnessContrastEffect.contrast = 0.06 + clamped * 0.18;
-    this.hueSaturationEffect.saturation = -0.08 + clamped * 0.16;
+    this.brightnessContrastEffect.brightness = -0.015 + clamped * 0.06;
+    this.brightnessContrastEffect.contrast = 0.08 + clamped * 0.14;
+    this.hueSaturationEffect.saturation = -0.03 + clamped * 0.13;
 
-    this.vignetteEffect.offset = 0.33 + clamped * 0.08;
-    this.vignetteEffect.darkness = 0.54 - clamped * 0.18;
+    this.vignetteEffect.offset = 0.36 + clamped * 0.05;
+    this.vignetteEffect.darkness = 0.34 - clamped * 0.12;
   }
 
   render(delta: number): void {

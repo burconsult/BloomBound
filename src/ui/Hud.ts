@@ -150,7 +150,7 @@ export class Hud {
     this.corner.innerHTML = `
       <div class="hud-title">Guide & Settings</div>
       <div class="hud-corner-copy">
-        Follow the portal arches, listen for guide memories, use your pulse when the next care action is unclear, and compare audio options without leaving the scene.
+        Follow the portal arches, listen for guide memories, and use your pulse when the next care action is unclear.
       </div>
       <div class="hud-controls-grid">
         <span class="hud-control-chip">WASD Move</span>
@@ -165,7 +165,7 @@ export class Hud {
     this.portalCopy.className = 'hud-portal';
     this.portalCopy.textContent = portal.fromPortal
       ? `Portal arrival detected for ${portal.username}.`
-      : 'Heart Grove and all four portal worlds are playable in this build.';
+      : 'Heart Grove and four pocket worlds are waiting beyond the bloom arches.';
     this.portalCopy.setAttribute('role', 'note');
 
     const buttons = document.createElement('div');
@@ -180,11 +180,11 @@ export class Hud {
     this.voiceButton.textContent = 'Voices: Synth';
     this.voiceButton.type = 'button';
     this.voiceButton.className = 'hud-toggle-button';
-    this.voiceButton.setAttribute('aria-label', 'Toggle experimental dialogue voices');
+    this.voiceButton.setAttribute('aria-label', 'Toggle dialogue voices');
     this.fxButton.textContent = 'FX: Synth';
     this.fxButton.type = 'button';
     this.fxButton.className = 'hud-toggle-button';
-    this.fxButton.setAttribute('aria-label', 'Toggle experimental sound effects');
+    this.fxButton.setAttribute('aria-label', 'Toggle sound effects');
     this.muteButton.textContent = 'Mute';
     this.muteButton.type = 'button';
     this.muteButton.className = 'hud-utility-button';

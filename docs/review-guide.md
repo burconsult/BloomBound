@@ -45,9 +45,10 @@ Open the preview URL in Chrome, Safari, or Firefox on a desktop machine with Web
    - Reload the page and confirm the save restores your progress.
    - Use the HUD reset button and confirm the world returns to the initial state.
 
-## Review Garden
+## Reference Garden
 
-From the intro screen, open `Review Garden` instead of `Enter Grove`.
+In development builds, open `Reference Garden` from the intro screen instead of `Enter Portal`.
+In production builds, launch the reference scene directly with `?world=review`.
 
 The review world is lazy-loaded now, so its heavier asset catalog should only download when you explicitly choose it.
 

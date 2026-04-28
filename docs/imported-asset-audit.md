@@ -1,6 +1,6 @@
 # Imported Asset Audit
 
-Generated on 2026-04-17 from `src/assets/ImportedAssetCatalog.ts` and the shipped `public/models/*.glb` files.
+Generated on 2026-04-28 from `src/assets/ImportedAssetCatalog.ts` and the shipped `public/models/*.glb` files.
 
 ## Summary
 

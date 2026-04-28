@@ -21,6 +21,7 @@ export interface InteractionContext {
   hud: Hud;
   portal: PortalSystem;
   playerSpeed: number;
+  recordCreatureInteraction(creatureId: string): void;
   beginPortalTransition(
     kind: PortalTransitionKind,
     speed: number,

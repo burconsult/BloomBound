@@ -15,17 +15,17 @@ export interface LightingRig {
 }
 
 export function createLighting(scene: Scene): LightingRig {
-  scene.background = new Color(Palette.skyBottom);
-  scene.fog = new Fog(Palette.fog, 18, 108);
+  scene.background = new Color('#17324b');
+  scene.fog = new Fog('#284258', 26, 120);
 
   const sky = new HemisphereLight(
-    makeColor('#6d83a8'),
-    makeColor('#253022'),
-    0.95,
+    makeColor('#88a7cf'),
+    makeColor('#43513b'),
+    1.2,
   );
   sky.position.set(0, 30, 0);
 
-  const sun = new DirectionalLight(makeColor('#d8e0ef'), 0.95);
+  const sun = new DirectionalLight(makeColor('#eef4ff'), 1.18);
   sun.position.set(18, 22, 10);
   sun.castShadow = true;
   sun.shadow.mapSize.set(3072, 3072);
@@ -39,14 +39,19 @@ export function createLighting(scene: Scene): LightingRig {
   sun.shadow.normalBias = 0.006;
   sun.shadow.radius = 1.45;
 
-  const heartGlow = new PointLight(makeColor(Palette.heartGlow), 1.25, 24, 2);
+  const heartGlow = new PointLight(makeColor(Palette.heartGlow), 1.38, 24, 2);
   heartGlow.position.set(0, 6, 0);
 
   scene.add(sky, sun, heartGlow);
-
-  return {
+  const rig: LightingRig = {
     sun,
     sky,
     heartGlow,
   };
+  scene.userData.lightingRig = rig;
+  scene.userData.toneMappingExposure = 1.08;
+  scene.userData.bloomIntensityScale = 0.92;
+  scene.userData.bloomThresholdLift = 0.04;
+
+  return rig;
 }

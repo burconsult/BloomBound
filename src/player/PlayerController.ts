@@ -32,9 +32,11 @@ export class PlayerController {
     private readonly collisionSystem: TraversalCollisionSystem,
     private elevationSurfaces: ElevationSurface[] = [],
     private boundsHalfExtent = 52,
+    spawnYaw = 0,
   ) {
     this.group = new Group();
     this.group.position.copy(spawnPoint);
+    this.group.rotation.y = spawnYaw;
     this.avatarVisual = buildPlayerAvatar(accent);
     this.group.add(this.avatarVisual.group);
   }
@@ -85,8 +87,9 @@ export class PlayerController {
     this.boundsHalfExtent = boundsHalfExtent;
   }
 
-  teleport(position: Vector3): void {
+  teleport(position: Vector3, yaw = this.group.rotation.y): void {
     this.group.position.copy(position);
+    this.group.rotation.y = yaw;
     this.verticalVelocity = 0;
     this.grounded = true;
     this.moveSpeed = 0;

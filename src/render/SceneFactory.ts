@@ -29,6 +29,11 @@ import {
   createPathBeaconProp,
 } from '../assets/PropFactory';
 import {
+  createFoxVisual,
+  createImportedAnimalVisual,
+  type AmbientAnimalAssetId,
+} from '../assets/AnimalFactory';
+import {
   assertLiveImportedAsset,
   getImportedAssetModelSpec,
   type ImportedAssetRenderSpec,
@@ -37,13 +42,14 @@ import { createImportedTheme } from '../assets/ImportedCharacterThemes';
 import { createImportedReviewFigure } from '../assets/ImportedReviewFigure';
 import { BloomCharm } from '../entities/BloomCharm';
 import { NPC } from '../entities/NPC';
+import { AnimalActor } from '../entities/AnimalActor';
 import type { Interactable } from '../entities/Interactable';
 import { createLighting, type LightingRig } from './Lighting';
 import { USE_IMPORTED_PLAYABLE_ART } from './importedArtMode';
 import { Palette } from './Materials';
 import type { PortalSystem } from '../world/PortalSystem';
 import type { WorldState } from '../world/WorldState';
-import type { NpcDefinition } from '../world/types';
+import type { NpcDefinition, RegionStage } from '../world/types';
 import { applyShadowPolicy } from '../assets/PrefabFactory';
 import type { ElevationSurface } from '../player/ElevationSurface';
 import type { TraversalCollider } from '../player/TraversalCollisionSystem';
@@ -88,6 +94,7 @@ const REGION_GUIDES: Record<string, string> = {
 };
 
 const ACTION_COLLIDER_SCALE = 1.12;
+const WALKABLE_PLANE_Y = 1.1;
 const HUB_BOUNDS_HALF_EXTENT = 22;
 const PORTAL_WORLD_BOUNDS_HALF_EXTENT = 46;
 const HUB_SCENERY_HALF_EXTENT = 30;
@@ -121,7 +128,7 @@ const HUB_PORTAL_PLACEMENTS: Record<
 
 const SCENE_NPC_PLACEMENTS: Record<string, SceneNpcPlacement> = {
   juniper: { position: [-5.9, 0, 2.7], yaw: -1.14, padColor: '#ffd98e' },
-  rowan: { position: [5.6, 0, -2.6], yaw: 2.71, padColor: '#8de3d0' },
+  rowan: { position: [5.6, 0, -2.6], yaw: 2.01, padColor: '#8de3d0' },
   mira: { position: [-0.6, 0, 5.8], yaw: -0.1, padColor: '#8ff0b2' },
   sable: { position: [2.2, 0, -5.8], yaw: 2.78, padColor: '#b0d6ff' },
   ferrin: { position: [22.6, 0, -10.8], yaw: 2.34, padColor: '#8de3d0' },
@@ -341,9 +348,9 @@ function getPortalWorldTaskPads(
       ];
     case 'cloudmill_ridge':
       return [
-        { offset: [1.0, -2.23], halfX: 2.85, halfZ: 2.15, topY: 1.15 },
-        { offset: [-2.48, 2.73], halfX: 3.3, halfZ: 1.55, topY: 1.14, rotation: 0.08 },
-        { offset: [5.7, 1.0], halfX: 2.5, halfZ: 1.75, topY: 1.14, rotation: -0.2 },
+        { offset: [1.0, -2.85], halfX: 2.85, halfZ: 2.15, topY: 1.15 },
+        { offset: [-4.1, 4.2], halfX: 3.35, halfZ: 1.7, topY: 1.14, rotation: 0.08 },
+        { offset: [6.0, 2.9], halfX: 2.7, halfZ: 1.9, topY: 1.14, rotation: -0.18 },
       ];
   }
 }
@@ -354,7 +361,7 @@ function pushElevationSurface(
   z: number,
   halfX: number,
   halfZ: number,
-  topY: number,
+  _topY: number,
   rotation?: number,
 ): void {
   elevationSurfaces.push({
@@ -363,7 +370,9 @@ function pushElevationSurface(
     z,
     halfX,
     halfZ,
-    topY,
+    // Decorative pads and paths are visual decals. Keep player movement on one
+    // consistent plane so feet do not sink behind raised markers.
+    topY: WALKABLE_PLANE_Y,
     rotation,
   });
 }
@@ -376,7 +385,7 @@ function mountPortalForecourt(
   scale = 1,
 ): void {
   const forecourt = createPortalForecourt(color, scale);
-  forecourt.position.set(position[0], position[1] + 0.01, position[2]);
+  forecourt.position.set(position[0], 0, position[2]);
   forecourt.rotation.y = rotation;
   applyShadowPolicy(forecourt);
   scene.add(forecourt);
@@ -401,29 +410,29 @@ function createPortalForecourt(color: string, scale: number): Group {
     roughness: 0.88,
   });
 
-  const base = new Mesh(new CylinderGeometry(1.92 * scale, 2.18 * scale, 0.12, 24), baseMaterial);
-  base.position.y = 0.04;
+  const base = new Mesh(new CylinderGeometry(1.92 * scale, 2.18 * scale, 0.012, 24), baseMaterial);
+  base.position.y = 0.003;
   base.receiveShadow = true;
   group.add(base);
 
-  const ring = new Mesh(new TorusGeometry(1.56 * scale, 0.045 * scale, 8, 36), trimMaterial);
+  const ring = new Mesh(new TorusGeometry(1.56 * scale, 0.018 * scale, 8, 36), trimMaterial);
   ring.rotation.x = Math.PI / 2;
-  ring.position.y = 0.12;
+  ring.position.y = 0.01;
   group.add(ring);
 
-  const path = new Mesh(new BoxGeometry(1.2 * scale, 0.06, 2.9 * scale), pathMaterial);
-  path.position.set(0, 0.045, -2.05 * scale);
+  const path = new Mesh(new BoxGeometry(1.2 * scale, 0.012, 2.9 * scale), pathMaterial);
+  path.position.set(0, 0.003, -2.05 * scale);
   path.receiveShadow = true;
   group.add(path);
 
   for (let index = 0; index < 5; index += 1) {
     const stone = new Mesh(
-      new CylinderGeometry(0.34 * scale, 0.42 * scale, 0.055, 9),
+      new CylinderGeometry(0.34 * scale, 0.42 * scale, 0.014, 9),
       pathMaterial.clone(),
     );
     stone.position.set(
       (index % 2 === 0 ? -0.25 : 0.25) * scale,
-      0.075,
+      0.006,
       (-3.1 - index * 0.58) * scale,
     );
     stone.rotation.y = index * 0.42;
@@ -441,16 +450,16 @@ function mountGuidePad(
 ): void {
   const group = new Group();
   const base = new Mesh(
-    new CylinderGeometry(1.12 * scale, 1.34 * scale, 0.08, 18),
+    new CylinderGeometry(1.12 * scale, 1.34 * scale, 0.018, 18),
     new MeshStandardMaterial({
       color: '#5f654e',
       roughness: 0.94,
     }),
   );
-  base.position.y = 0.035;
+  base.position.y = 0.006;
   base.receiveShadow = true;
   const ring = new Mesh(
-    new TorusGeometry(0.94 * scale, 0.032 * scale, 8, 28),
+    new TorusGeometry(0.94 * scale, 0.014 * scale, 8, 28),
     new MeshStandardMaterial({
       color: '#fff4d0',
       emissive: new Color(placement.padColor),
@@ -461,9 +470,9 @@ function mountGuidePad(
     }),
   );
   ring.rotation.x = Math.PI / 2;
-  ring.position.y = 0.09;
+  ring.position.y = 0.02;
   group.add(base, ring);
-  group.position.set(placement.position[0], 0.012, placement.position[2]);
+  group.position.set(placement.position[0], 0, placement.position[2]);
   group.rotation.y = placement.yaw;
   applyShadowPolicy(group);
   scene.add(group);
@@ -549,6 +558,12 @@ function createHubSceneRuntime(world: WorldState, portal: PortalSystem): SceneRu
   }
 
   const defaultSpawn = new Vector3(0, 1.1, 13.6);
+  const spawnFacingYaw = getSpawnFacingYaw(heart.portalSpawn, [0, 0, 0]);
+  applySceneStageMood(
+    scene,
+    world.getRegionStage('heart_grove'),
+    world.getRegionSnapshot('heart_grove').completionRatio,
+  );
 
   return {
     id: 'hub',
@@ -559,11 +574,15 @@ function createHubSceneRuntime(world: WorldState, portal: PortalSystem): SceneRu
     spawnPoint: defaultSpawn.clone(),
     defaultSpawn,
     portalSpawn: heart.portalSpawn,
+    spawnFacingYaw,
     portalSurfaces: heart.portalSurfaces,
     colliders,
     elevationSurfaces,
     applyRegion(regionId, snapshot) {
       bundles.get(regionId)?.apply(snapshot);
+      if (regionId === 'heart_grove') {
+        applySceneStageMood(scene, snapshot.stage, snapshot.completionRatio);
+      }
     },
     getActiveRegionId() {
       return 'heart_grove';
@@ -592,6 +611,7 @@ function createPortalWorldSceneRuntime(
 ): SceneRuntime {
   const scene = new Scene();
   createLighting(scene);
+  scene.userData.portalWorldAccent = PORTAL_WORLD_COLORS[sceneId];
   const interactables: Interactable[] = [];
   const npcs: NPC[] = [];
   const colliders: TraversalCollider[] = [];
@@ -627,7 +647,14 @@ function createPortalWorldSceneRuntime(
     bundle.center,
     PORTAL_WORLD_SCENERY_HALF_EXTENT * 0.88,
   );
-  mountPortalWorldScenery(sceneId, scene, colliders, tickers, bundle.center);
+  mountPortalWorldScenery(
+    sceneId,
+    scene,
+    interactables,
+    colliders,
+    tickers,
+    bundle.center,
+  );
   const portalSurfaces: Mesh[] = [];
   const spawnPoint = mountReturnToHubPortal(
     scene,
@@ -639,6 +666,8 @@ function createPortalWorldSceneRuntime(
     sceneId,
   );
   mountPortalWorldElevationSurfaces(elevationSurfaces, sceneId, bundle.center);
+  const guidePlacement = SCENE_NPC_PLACEMENTS[REGION_GUIDES[sceneId]];
+  const spawnFacingYaw = getSpawnFacingYaw(spawnPoint, guidePlacement.position);
 
   for (const npcDefinition of world
     .getNpcDefinitions()
@@ -665,6 +694,12 @@ function createPortalWorldSceneRuntime(
     scene.add(collectible.object);
   }
 
+  applySceneStageMood(
+    scene,
+    world.getRegionStage(sceneId),
+    world.getRegionSnapshot(sceneId).completionRatio,
+  );
+
   return {
     id: sceneId,
     scene,
@@ -674,12 +709,14 @@ function createPortalWorldSceneRuntime(
     spawnPoint,
     defaultSpawn: spawnPoint.clone(),
     portalSpawn: spawnPoint.clone(),
+    spawnFacingYaw,
     portalSurfaces,
     colliders,
     elevationSurfaces,
     applyRegion(regionId, snapshot) {
       if (regionId === sceneId) {
         bundle.apply(snapshot);
+        applySceneStageMood(scene, snapshot.stage, snapshot.completionRatio);
       }
     },
     getActiveRegionId() {
@@ -882,9 +919,141 @@ interface SceneNpcPlacement {
   padColor: string;
 }
 
+type WildlifeCueId = 'fox' | 'deer' | 'wolf';
+
+interface PortalWorldRoamingAnimalSpec {
+  id: string;
+  label: string;
+  toast: string;
+  cue: WildlifeCueId;
+  assetId: AmbientAnimalAssetId;
+  accent?: string;
+  moveSpeed?: number;
+  bobAmplitude?: number;
+  initialDelay?: number;
+  loopDelay?: number;
+  targetHeight?: number;
+  rootScale?: [number, number, number];
+  path: Array<[number, number, number]>;
+}
+
+function applySceneStageMood(
+  scene: Scene,
+  stage: RegionStage,
+  completionRatio: number,
+): void {
+  const ratio = Math.min(Math.max(completionRatio, 0), 1);
+  const stageLift =
+    stage === 'blighted' ? 0 : stage === 'awakening' ? 0.05 : 0.1;
+  scene.userData.toneMappingExposure = 1.08 + stageLift + ratio * 0.05;
+  scene.userData.bloomIntensityScale = 0.9 + stageLift * 1.3 + ratio * 0.18;
+  scene.userData.bloomThresholdLift =
+    stage === 'blighted' ? 0.05 : stage === 'awakening' ? 0.01 : -0.04;
+
+  const lighting = scene.userData.lightingRig as LightingRig | undefined;
+  const accentHex =
+    typeof scene.userData.portalWorldAccent === 'string'
+      ? scene.userData.portalWorldAccent
+      : null;
+  if (!lighting || !accentHex) {
+    return;
+  }
+
+  const accent = new Color(accentHex);
+  const stageSky =
+    stage === 'blighted'
+      ? new Color('#85a0b2')
+      : stage === 'awakening'
+        ? new Color('#9fbbcf')
+        : new Color('#c6deef');
+  const stageGround =
+    stage === 'blighted'
+      ? new Color('#586652')
+      : stage === 'awakening'
+        ? new Color('#69785d')
+        : new Color('#7b8e6b');
+  const stageSun =
+    stage === 'blighted'
+      ? new Color('#fff0cf')
+      : stage === 'awakening'
+        ? new Color('#fff4d7')
+        : new Color('#fff9e4');
+  const stageBackdrop =
+    stage === 'blighted'
+      ? new Color('#28465a')
+      : stage === 'awakening'
+        ? new Color('#3c6076')
+        : new Color('#537d95');
+  const stageFog =
+    stage === 'blighted'
+      ? new Color('#3d5968')
+      : stage === 'awakening'
+        ? new Color('#567684')
+        : new Color('#71919c');
+
+  lighting.sky.color.copy(
+    stageSky.lerp(accent.clone().lerp(new Color('#f5fbff'), 0.36), 0.1 + ratio * 0.18),
+  );
+  lighting.sky.groundColor.copy(
+    stageGround.lerp(new Color('#90aa79'), 0.08 + ratio * 0.2),
+  );
+  lighting.sky.intensity =
+    stage === 'blighted'
+      ? 1.16 + ratio * 0.12
+      : stage === 'awakening'
+        ? 1.28 + ratio * 0.16
+        : 1.42 + ratio * 0.18;
+
+  lighting.sun.color.copy(
+    stageSun.lerp(accent.clone().lerp(new Color('#fff6dd'), 0.14), 0.04 + ratio * 0.06),
+  );
+  lighting.sun.intensity =
+    stage === 'blighted'
+      ? 1.12 + ratio * 0.1
+      : stage === 'awakening'
+        ? 1.24 + ratio * 0.14
+        : 1.4 + ratio * 0.18;
+  lighting.sun.position.set(16 - ratio * 1.4, 20 + ratio * 5.5, 9 + ratio * 2.8);
+  lighting.heartGlow.color.copy(
+    new Color(Palette.heartGlow).lerp(accent, 0.24 + ratio * 0.2),
+  );
+  lighting.heartGlow.intensity =
+    stage === 'blighted'
+      ? 1.04 + ratio * 0.16
+      : stage === 'awakening'
+        ? 1.22 + ratio * 0.2
+        : 1.44 + ratio * 0.22;
+
+  const background = scene.background as Color | null;
+  if (background) {
+    background.copy(
+      stageBackdrop.lerp(accent.clone().lerp(new Color('#eefaff'), 0.24), 0.06 + ratio * 0.1),
+    );
+  }
+
+  const fog = scene.fog as { color: Color; near: number; far: number } | null;
+  if (fog) {
+    fog.color.copy(
+      stageFog.lerp(accent.clone().lerp(new Color('#d9eff4'), 0.18), 0.08 + ratio * 0.14),
+    );
+    fog.near = 24 - ratio * 2;
+    fog.far = 118 + ratio * 8;
+  }
+}
+
+function getSpawnFacingYaw(
+  from: Vector3,
+  target: [number, number, number] | Vector3,
+): number {
+  const targetX = target instanceof Vector3 ? target.x : target[0];
+  const targetZ = target instanceof Vector3 ? target.z : target[2];
+  return Math.atan2(targetX - from.x, targetZ - from.z);
+}
+
 function mountPortalWorldScenery(
   sceneId: PortalWorldSceneId,
   scene: Scene,
+  interactables: Interactable[],
   colliders: TraversalCollider[],
   tickers: Array<
     (delta: number, elapsed: number, camera: PerspectiveCamera) => void
@@ -896,16 +1065,16 @@ function mountPortalWorldScenery(
 
   switch (sceneId) {
     case 'sunken_garden':
-      mountSunkenGardenScenery(scene, colliders, importedDisplays, ambientUpdaters, center);
+      mountSunkenGardenScenery(scene, interactables, colliders, importedDisplays, ambientUpdaters, center);
       break;
     case 'cinder_meadow':
       mountCinderMeadowScenery(scene, colliders, importedDisplays, ambientUpdaters, center);
       break;
     case 'mosslight_hollow':
-      mountMosslightHollowScenery(scene, colliders, importedDisplays, ambientUpdaters, center);
+      mountMosslightHollowScenery(scene, interactables, colliders, importedDisplays, ambientUpdaters, center);
       break;
     case 'cloudmill_ridge':
-      mountCloudmillRidgeScenery(scene, colliders, importedDisplays, ambientUpdaters, center);
+      mountCloudmillRidgeScenery(scene, interactables, colliders, importedDisplays, ambientUpdaters, center);
       break;
   }
   mountPortalWorldGuideStaging(sceneId, scene, colliders, importedDisplays, center);
@@ -922,6 +1091,7 @@ function mountPortalWorldScenery(
 
 function mountSunkenGardenScenery(
   scene: Scene,
+  interactables: Interactable[],
   colliders: TraversalCollider[],
   importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>>,
   ambientUpdaters: Array<(delta: number, elapsed: number) => void>,
@@ -959,12 +1129,54 @@ function mountSunkenGardenScenery(
     { sourceId: 'review-scenery-fence-user', position: [6.8, 0.02, -5.5], rotation: 1.02, colliderRadius: 0.32, modelOverride: { targetHeight: 0.68, rootScale: [0.58, 1, 0.88] } },
     { sourceId: 'review-scenery-flowers-creative', position: [-13.0, 0.025, -6.8], rotation: -0.18, modelOverride: { targetHeight: 0.42 } },
     { sourceId: 'review-scenery-hut-rts', position: [-12.2, 0.02, 12.4], rotation: 0.54, colliderRadius: 0.82, modelOverride: { targetHeight: 1.36 } },
+    { sourceId: 'review-scenery-grass-rts', position: [-12.2, 0.025, 10.8], rotation: 0.16, modelOverride: { targetHeight: 0.48 } },
+    { sourceId: 'review-scenery-grass-quaternius-alt', position: [11.1, 0.025, 10.4], rotation: -0.12, modelOverride: { targetHeight: 0.46 } },
+    { sourceId: 'review-scenery-flowers-creative', position: [-3.6, 0.025, -7.9], rotation: 0.22, modelOverride: { targetHeight: 0.44 } },
+    { sourceId: 'review-scenery-flowers-creative', position: [7.8, 0.025, 5.6], rotation: -0.16, modelOverride: { targetHeight: 0.46 } },
+    { sourceId: 'review-scenery-mushroom-quaternius', position: [10.2, 0.03, -9.6], rotation: 0.18, modelOverride: { targetHeight: 0.34 } },
+    { sourceId: 'review-scenery-grass-rts', position: [-5.8, 0.025, 8.6], rotation: -0.2, modelOverride: { targetHeight: 0.5 } },
   ]);
 
   mountPortalWorldFlyingAccents(scene, importedDisplays, ambientUpdaters, center, [
     { sourceId: 'review-animal-hummingbird', center: [-7.4, 1.4, 0.8], radiusX: 1.2, radiusZ: 0.7, speed: 1.0, phase: 0.4, targetHeight: 0.22 },
     { sourceId: 'review-animal-hummingbird-gold', center: [6.8, 1.5, -4.8], radiusX: 1.0, radiusZ: 0.74, speed: 1.12, phase: 1.6, targetHeight: 0.22 },
     { sourceId: 'review-animal-hummingbird-rose', center: [4.9, 1.2, -6.6], radiusX: 0.72, radiusZ: 0.5, speed: 1.2, phase: 2.1, targetHeight: 0.2 },
+  ]);
+
+  mountPortalWorldRoamingFauna(scene, interactables, ambientUpdaters, center, [
+    {
+      id: 'sunken_garden_hound',
+      assetId: 'review-animal-shiba',
+      cue: 'fox',
+      label: 'Greet the garden hound',
+      toast: 'The little hound answered with a bright bark and trotted on.',
+      targetHeight: 0.9,
+      moveSpeed: 0.74,
+      path: [
+        [-11.8, 0.02, 7.2],
+        [-9.4, 0.02, 10.8],
+        [-5.4, 0.02, 11.6],
+        [-3.2, 0.02, 8.6],
+        [-5.8, 0.02, 5.4],
+        [-11.8, 0.02, 7.2],
+      ],
+    },
+    {
+      id: 'sunken_garden_fox',
+      assetId: 'review-animal-fox',
+      cue: 'fox',
+      label: 'Greet the reed fox',
+      toast: 'The fox chirped and slipped through the reeds.',
+      moveSpeed: 0.82,
+      path: [
+        [8.8, 0.02, -8.6],
+        [12.4, 0.02, -7.2],
+        [14.6, 0.02, -3.8],
+        [11.2, 0.02, -1.6],
+        [8.1, 0.02, -4.8],
+        [8.8, 0.02, -8.6],
+      ],
+    },
   ]);
 }
 
@@ -1008,6 +1220,12 @@ function mountCinderMeadowScenery(
     { sourceId: 'review-scenery-gold-rocks-rts', position: [-12.7, 0.02, -2.4], rotation: -0.1, colliderRadius: 0.42, modelOverride: { targetHeight: 0.52 } },
     { sourceId: 'review-scenery-dead-trees-user', position: [-16.5, 0.02, 4.8], rotation: -0.16, colliderRadius: 0.92, modelOverride: { targetHeight: 3.1 } },
     { sourceId: 'review-scenery-storage-shed-rts', position: [-13.6, 0.02, 6.6], rotation: 0.48, colliderRadius: 0.9, modelOverride: { targetHeight: 1.58, rootScale: [0.92, 1, 0.92] } },
+    { sourceId: 'review-scenery-grass-rts', position: [-10.8, 0.025, 10.8], rotation: 0.18, modelOverride: { targetHeight: 0.46 } },
+    { sourceId: 'review-scenery-grass-quaternius-alt', position: [9.8, 0.025, 10.2], rotation: -0.16, modelOverride: { targetHeight: 0.44 } },
+    { sourceId: 'review-scenery-flowers-creative', position: [-3.2, 0.025, 7.8], rotation: 0.2, modelOverride: { targetHeight: 0.42 } },
+    { sourceId: 'review-scenery-flowers-creative', position: [7.1, 0.025, 8.6], rotation: -0.18, modelOverride: { targetHeight: 0.42 } },
+    { sourceId: 'review-scenery-mushroom-quaternius', position: [-9.8, 0.03, 8.2], rotation: 0.16, modelOverride: { targetHeight: 0.3 } },
+    { sourceId: 'review-scenery-grass-rts', position: [4.6, 0.025, -7.2], rotation: -0.14, modelOverride: { targetHeight: 0.44 } },
   ]);
 
   mountPortalWorldFlyingAccents(scene, importedDisplays, ambientUpdaters, center, [
@@ -1017,6 +1235,7 @@ function mountCinderMeadowScenery(
 
 function mountMosslightHollowScenery(
   scene: Scene,
+  interactables: Interactable[],
   colliders: TraversalCollider[],
   importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>>,
   ambientUpdaters: Array<(delta: number, elapsed: number) => void>,
@@ -1051,18 +1270,61 @@ function mountMosslightHollowScenery(
     { sourceId: 'review-scenery-grass-quaternius-alt', position: [-2.6, 0.025, 5.8], rotation: 0.28, modelOverride: { targetHeight: 0.5 } },
     { sourceId: 'review-scenery-fence-user', position: [-6.2, 0.02, 5.6], rotation: -0.72, colliderRadius: 0.32, modelOverride: { targetHeight: 0.66, rootScale: [0.56, 1, 0.82] } },
     { sourceId: 'review-scenery-flowers-creative', position: [12.8, 0.025, -4.8], rotation: 0.2, modelOverride: { targetHeight: 0.42 } },
-    { sourceId: 'review-animal-fox', position: [9.6, 0.02, 8.0], rotation: -0.36, colliderRadius: 0.42, modelOverride: { targetHeight: 0.72 } },
     { sourceId: 'review-scenery-wooden-fortress-rts', position: [12.0, 0.02, -11.0], rotation: -0.48, colliderRadius: 1.1, modelOverride: { targetHeight: 2.2, rootScale: [0.82, 1, 0.78] } },
+    { sourceId: 'review-scenery-mushroom-quaternius', position: [-10.6, 0.03, 8.6], rotation: 0.14, modelOverride: { targetHeight: 0.42 } },
+    { sourceId: 'review-scenery-mushroom-quaternius', position: [-12.3, 0.03, 10.1], rotation: -0.22, modelOverride: { targetHeight: 0.34 } },
+    { sourceId: 'review-scenery-grass-rts', position: [-8.8, 0.025, 9.6], rotation: 0.2, modelOverride: { targetHeight: 0.5 } },
+    { sourceId: 'review-scenery-grass-quaternius-alt', position: [10.4, 0.025, 10.6], rotation: -0.14, modelOverride: { targetHeight: 0.48 } },
+    { sourceId: 'review-scenery-flowers-creative', position: [-3.8, 0.025, -7.8], rotation: 0.18, modelOverride: { targetHeight: 0.44 } },
+    { sourceId: 'review-scenery-flowers-creative', position: [8.6, 0.025, 8.2], rotation: -0.18, modelOverride: { targetHeight: 0.42 } },
   ]);
 
   mountPortalWorldFlyingAccents(scene, importedDisplays, ambientUpdaters, center, [
     { sourceId: 'review-animal-hummingbird-rose', center: [-5.6, 1.42, 2.8], radiusX: 1.0, radiusZ: 0.72, speed: 1.08, phase: 0.8, targetHeight: 0.2 },
     { sourceId: 'review-animal-crow', center: [12.0, 3.2, -6.6], radiusX: 2.6, radiusZ: 1.3, speed: 0.36, phase: 2.4, targetHeight: 0.38 },
   ]);
+
+  mountPortalWorldRoamingFauna(scene, interactables, ambientUpdaters, center, [
+    {
+      id: 'mosslight_hollow_wolf',
+      assetId: 'review-animal-wolf',
+      cue: 'wolf',
+      label: 'Listen to the mist wolf',
+      toast: 'The wolf answered with a soft, distant howl.',
+      targetHeight: 0.94,
+      moveSpeed: 0.78,
+      path: [
+        [9.4, 0.02, 7.8],
+        [12.6, 0.02, 10.6],
+        [14.2, 0.02, 14.1],
+        [10.9, 0.02, 16.4],
+        [7.6, 0.02, 13.2],
+        [9.4, 0.02, 7.8],
+      ],
+    },
+    {
+      id: 'mosslight_hollow_fox',
+      assetId: 'review-animal-fox',
+      cue: 'fox',
+      label: 'Greet the moss fox',
+      toast: 'The fox circled once and vanished into the lantern grass.',
+      targetHeight: 0.86,
+      moveSpeed: 0.8,
+      path: [
+        [-13.4, 0.02, 9.8],
+        [-15.8, 0.02, 12.9],
+        [-13.2, 0.02, 16.5],
+        [-9.4, 0.02, 15.2],
+        [-9.8, 0.02, 11.2],
+        [-13.4, 0.02, 9.8],
+      ],
+    },
+  ]);
 }
 
 function mountCloudmillRidgeScenery(
   scene: Scene,
+  interactables: Interactable[],
   colliders: TraversalCollider[],
   importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>>,
   ambientUpdaters: Array<(delta: number, elapsed: number) => void>,
@@ -1099,11 +1361,53 @@ function mountCloudmillRidgeScenery(
     { sourceId: 'review-scenery-wood-log-user', position: [10.1, 0.02, 7.4], rotation: -0.5, colliderRadius: 0.34, modelOverride: { targetHeight: 0.34 } },
     { sourceId: 'review-scenery-flag-user', position: [-4.8, 0.02, 10.8], rotation: 0.2, colliderRadius: 0.28, modelOverride: { targetHeight: 1.25 } },
     { sourceId: 'review-scenery-sail-ship-user', position: [14.6, 0.06, 13.4], rotation: -0.72, colliderRadius: 0.72, modelOverride: { targetHeight: 1.26, rootScale: [0.82, 0.82, 0.82] } },
+    { sourceId: 'review-scenery-grass-rts', position: [-10.1, 0.025, 11.6], rotation: 0.18, modelOverride: { targetHeight: 0.48 } },
+    { sourceId: 'review-scenery-grass-quaternius-alt', position: [11.4, 0.025, 10.8], rotation: -0.12, modelOverride: { targetHeight: 0.46 } },
+    { sourceId: 'review-scenery-flowers-creative', position: [6.8, 0.025, 9.8], rotation: 0.18, modelOverride: { targetHeight: 0.44 } },
+    { sourceId: 'review-scenery-flowers-creative', position: [-6.6, 0.025, 8.4], rotation: -0.18, modelOverride: { targetHeight: 0.42 } },
+    { sourceId: 'review-scenery-mushroom-quaternius', position: [9.6, 0.03, 8.8], rotation: 0.14, modelOverride: { targetHeight: 0.32 } },
+    { sourceId: 'review-scenery-grass-rts', position: [3.6, 0.025, -8.2], rotation: -0.18, modelOverride: { targetHeight: 0.46 } },
   ]);
 
   mountPortalWorldFlyingAccents(scene, importedDisplays, ambientUpdaters, center, [
     { sourceId: 'review-animal-hummingbird-gold', center: [-5.4, 2.0, -2.8], radiusX: 1.3, radiusZ: 0.9, speed: 0.98, phase: 0.6, targetHeight: 0.22 },
     { sourceId: 'review-animal-crow', center: [8.8, 4.1, 4.4], radiusX: 3.3, radiusZ: 1.8, speed: 0.42, phase: 2.0, targetHeight: 0.4 },
+  ]);
+
+  mountPortalWorldRoamingFauna(scene, interactables, ambientUpdaters, center, [
+    {
+      id: 'cloudmill_ridge_hound',
+      assetId: 'review-animal-shiba',
+      cue: 'fox',
+      label: 'Greet the ridge hound',
+      toast: 'The ridge hound barked into the wind and bounded onward.',
+      targetHeight: 0.94,
+      moveSpeed: 0.76,
+      path: [
+        [-12.2, 0.02, 8.2],
+        [-14.6, 0.02, 11.8],
+        [-12.4, 0.02, 15.3],
+        [-8.4, 0.02, 14.6],
+        [-8.8, 0.02, 10.1],
+        [-12.2, 0.02, 8.2],
+      ],
+    },
+    {
+      id: 'cloudmill_ridge_fox',
+      assetId: 'review-animal-fox',
+      cue: 'fox',
+      label: 'Greet the cliff fox',
+      toast: 'The fox barked softly and bounded along the ridge path.',
+      moveSpeed: 0.84,
+      path: [
+        [9.4, 0.02, 8.2],
+        [13.2, 0.02, 8.8],
+        [15.8, 0.02, 12.2],
+        [13.6, 0.02, 15.2],
+        [10.0, 0.02, 13.8],
+        [9.4, 0.02, 8.2],
+      ],
+    },
   ]);
 }
 
@@ -1213,6 +1517,77 @@ function mountPortalWorldFlyingAccents(
   });
 }
 
+function mountPortalWorldRoamingFauna(
+  scene: Scene,
+  interactables: Interactable[],
+  ambientUpdaters: Array<(delta: number, elapsed: number) => void>,
+  center: Vector3,
+  fauna: PortalWorldRoamingAnimalSpec[],
+): void {
+  const animals = fauna.map((spec, index) => {
+    const visual =
+      spec.assetId === 'review-animal-fox'
+        ? createFoxVisual(spec.accent ?? '#ffc57b')
+        : createImportedAnimalVisual(spec.assetId, {
+            targetHeight: spec.targetHeight,
+            rootScale: spec.rootScale,
+          });
+    applyShadowPolicy(visual.object);
+
+    const actor = new AnimalActor(
+      visual,
+      spec.moveSpeed ?? 0.82,
+      spec.bobAmplitude ?? 0.022,
+    );
+    const path = spec.path.map(
+      ([x, y, z]) => new Vector3(center.x + x, y, center.z + z),
+    );
+    actor.setPosition(path[0]);
+    actor.object.rotation.y = getSpawnFacingYaw(path[0], path[1] ?? path[0]);
+    scene.add(actor.object);
+    actor.startPath(path, spec.initialDelay ?? index * 0.7);
+    interactables.push(createWildlifeInteractable(spec, actor.object));
+    return {
+      actor,
+      path,
+      loopDelay: spec.loopDelay ?? 3.2 + index * 0.6,
+    };
+  });
+
+  ambientUpdaters.push((delta, elapsed) => {
+    animals.forEach((animal) => {
+      animal.actor.update(delta, elapsed);
+      if (!animal.actor.isActive) {
+        animal.actor.startPath(animal.path, animal.loopDelay);
+      }
+    });
+  });
+}
+
+function createWildlifeInteractable(
+  spec: Pick<PortalWorldRoamingAnimalSpec, 'id' | 'label' | 'toast' | 'cue'>,
+  object: Group,
+): Interactable {
+  return {
+    id: spec.id,
+    object,
+    isActive: () => true,
+    getPrompt: () => `E ${spec.label}`,
+    interact(context) {
+      context.recordCreatureInteraction(spec.id);
+      context.audio.playReviewAnimalCue(spec.cue);
+      context.bloom.spawnBurst(object.position.clone(), '#f8f3de', 0.7);
+      context.hud.setToast(spec.toast);
+    },
+    getFocusTarget() {
+      return object.position.clone().add(new Vector3(0, 0.72, 0));
+    },
+    getFocusStrength() {
+      return 0.24;
+    },
+  };
+}
+
 function mountHubBoundaryScenery(
   scene: Scene,
   colliders: TraversalCollider[],
@@ -1265,18 +1640,18 @@ function mountHubBoundaryScenery(
   ]);
 
   mountHubAssetPlacements(scene, colliders, importedDisplays, [
-    { sourceId: 'review-scenery-cobblestone-path-long', position: [0, 0.035, -5.5], rotation: 0.02, modelOverride: { targetHeight: 0.1, rootScale: [1.7, 1, 0.86] } },
-    { sourceId: 'review-scenery-cobblestone-path-long', position: [4.2, 0.035, -7.6], rotation: -0.72, modelOverride: { targetHeight: 0.1, rootScale: [1.42, 1, 0.78] } },
-    { sourceId: 'review-scenery-cobblestone-path-long', position: [-4.2, 0.035, -7.6], rotation: 0.72, modelOverride: { targetHeight: 0.1, rootScale: [1.42, 1, 0.78] } },
-    { sourceId: 'review-scenery-path-straight-user', position: [-6.6, 0.034, 4.8], rotation: -0.78, modelOverride: { targetHeight: 0.1, rootScale: [1.3, 1, 0.7] } },
-    { sourceId: 'review-scenery-path-straight-user', position: [6.7, 0.034, 3.0], rotation: 0.82, modelOverride: { targetHeight: 0.1, rootScale: [1.26, 1, 0.7] } },
-    { sourceId: 'review-scenery-cobblestone-path', position: [0, 0.035, 7.1], rotation: 0.0, modelOverride: { targetHeight: 0.09, rootScale: [1.18, 1, 0.8] } },
+    { sourceId: 'review-scenery-cobblestone-path-long', position: [0, 0.012, -5.5], rotation: 0.02, modelOverride: { targetHeight: 0.1, rootScale: [1.7, 1, 0.86] } },
+    { sourceId: 'review-scenery-cobblestone-path-long', position: [4.2, 0.012, -7.6], rotation: -0.72, modelOverride: { targetHeight: 0.1, rootScale: [1.42, 1, 0.78] } },
+    { sourceId: 'review-scenery-cobblestone-path-long', position: [-4.2, 0.012, -7.6], rotation: 0.72, modelOverride: { targetHeight: 0.1, rootScale: [1.42, 1, 0.78] } },
+    { sourceId: 'review-scenery-path-straight-user', position: [-6.6, 0.012, 4.8], rotation: -0.78, modelOverride: { targetHeight: 0.1, rootScale: [1.3, 1, 0.7] } },
+    { sourceId: 'review-scenery-path-straight-user', position: [6.7, 0.012, 3.0], rotation: 0.82, modelOverride: { targetHeight: 0.1, rootScale: [1.26, 1, 0.7] } },
+    { sourceId: 'review-scenery-cobblestone-path', position: [0, 0.012, 7.1], rotation: 0.0, modelOverride: { targetHeight: 0.09, rootScale: [1.18, 1, 0.8] } },
   ]);
 
   mountHubAssetPlacements(scene, colliders, importedDisplays, [
-    { sourceId: 'review-scenery-hut-rts', position: [-8.6, 0.02, 3.8], rotation: 1.16, colliderRadius: 0.74, modelOverride: { targetHeight: 1.28, rootScale: [0.86, 1, 0.86] } },
+    { sourceId: 'review-scenery-hut-rts', position: [-9.2, 0.02, 4.2], rotation: 1.1, colliderRadius: 0.7, modelOverride: { targetHeight: 1.08, rootScale: [0.76, 1, 0.76] } },
     { sourceId: 'review-scenery-well-user', position: [-14.1, 0.02, 11.4], rotation: -0.36, colliderRadius: 0.9, modelOverride: { targetHeight: 1.42 } },
-    { sourceId: 'review-scenery-cart-user', position: [14.0, 0.02, 11.6], rotation: -0.62, colliderRadius: 0.86, modelOverride: { targetHeight: 1.04 } },
+    { sourceId: 'review-scenery-cart-user', position: [13.3, 0.02, 11.1], rotation: -0.58, colliderRadius: 0.72, modelOverride: { targetHeight: 0.84, rootScale: [0.76, 1, 0.8] } },
     { sourceId: 'review-scenery-house', position: [11.4, 0.02, -12.8], rotation: -0.52, colliderRadius: 0.92, modelOverride: { targetHeight: 1.56, rootScale: [0.82, 1, 0.82] } },
     { sourceId: 'review-scenery-bonfire-user', position: [15.3, 0.02, -6.8], rotation: 0.24, colliderRadius: 0.7, modelOverride: { targetHeight: 0.54 } },
     { sourceId: 'review-scenery-wood-log-user', position: [13.6, 0.02, -7.7], rotation: 1.18, colliderRadius: 0.52, modelOverride: { targetHeight: 0.44 } },
@@ -1302,9 +1677,28 @@ function mountHubBoundaryScenery(
     { sourceId: 'review-scenery-grass-quaternius-alt', position: [-6.9, 0.025, -11.8], rotation: -0.22, modelOverride: { targetHeight: 0.52 } },
     { sourceId: 'review-scenery-mushroom-quaternius', position: [-12.1, 0.03, 12.7], rotation: 0.3, modelOverride: { targetHeight: 0.44 } },
     { sourceId: 'review-scenery-mushroom-quaternius', position: [-13.0, 0.03, 13.4], rotation: -0.18, modelOverride: { targetHeight: 0.34 } },
+    { sourceId: 'review-scenery-grass-rts', position: [-3.6, 0.025, 1.6], rotation: 0.12, modelOverride: { targetHeight: 0.52 } },
+    { sourceId: 'review-scenery-grass-quaternius-alt', position: [3.5, 0.025, 1.8], rotation: -0.18, modelOverride: { targetHeight: 0.5 } },
+    { sourceId: 'review-scenery-flowers-creative', position: [-2.8, 0.025, -2.8], rotation: 0.24, modelOverride: { targetHeight: 0.46 } },
+    { sourceId: 'review-scenery-flowers-creative', position: [2.9, 0.025, -2.9], rotation: -0.22, modelOverride: { targetHeight: 0.46 } },
+    { sourceId: 'review-scenery-grass-rts', position: [-1.7, 0.025, 6.4], rotation: 0.18, modelOverride: { targetHeight: 0.5 } },
+    { sourceId: 'review-scenery-grass-quaternius-alt', position: [1.8, 0.025, 6.5], rotation: -0.14, modelOverride: { targetHeight: 0.5 } },
+    { sourceId: 'review-scenery-flowers-creative', position: [6.2, 0.025, 6.8], rotation: 0.16, modelOverride: { targetHeight: 0.44 } },
+    { sourceId: 'review-scenery-flowers-creative', position: [-6.4, 0.025, 6.5], rotation: -0.16, modelOverride: { targetHeight: 0.44 } },
+    { sourceId: 'review-scenery-grass-rts', position: [9.2, 0.025, -8.4], rotation: 0.18, modelOverride: { targetHeight: 0.52 } },
+    { sourceId: 'review-scenery-grass-quaternius-alt', position: [-9.4, 0.025, -8.2], rotation: -0.18, modelOverride: { targetHeight: 0.5 } },
+    { sourceId: 'review-scenery-mushroom-quaternius', position: [11.4, 0.03, 10.2], rotation: 0.22, modelOverride: { targetHeight: 0.36 } },
+    { sourceId: 'review-scenery-mushroom-quaternius', position: [-10.6, 0.03, -10.4], rotation: -0.2, modelOverride: { targetHeight: 0.34 } },
+    { sourceId: 'review-scenery-grass-rts', position: [-10.8, 0.025, 5.4], rotation: 0.22, modelOverride: { targetHeight: 0.54 } },
+    { sourceId: 'review-scenery-flowers-creative', position: [-8.4, 0.025, 5.8], rotation: -0.18, modelOverride: { targetHeight: 0.46 } },
+    { sourceId: 'review-scenery-grass-quaternius-alt', position: [-11.6, 0.025, 3.3], rotation: 0.14, modelOverride: { targetHeight: 0.48 } },
+    { sourceId: 'review-scenery-grass-rts', position: [12.1, 0.025, 12.2], rotation: -0.12, modelOverride: { targetHeight: 0.5 } },
+    { sourceId: 'review-scenery-flowers-creative', position: [14.8, 0.025, 9.6], rotation: 0.18, modelOverride: { targetHeight: 0.44 } },
+    { sourceId: 'review-scenery-grass-quaternius-alt', position: [12.9, 0.025, 9.9], rotation: -0.2, modelOverride: { targetHeight: 0.48 } },
   ]);
 
   mountHubFlyingAccents(scene, importedDisplays, ambientUpdaters);
+  mountHubRoamingFauna(scene, ambientUpdaters);
 }
 
 function mountHubNpcStaging(
@@ -1490,6 +1884,76 @@ function mountHubFlyingAccents(
   });
 }
 
+function mountHubRoamingFauna(
+  scene: Scene,
+  ambientUpdaters: Array<(delta: number, elapsed: number) => void>,
+): void {
+  const foxes = [
+    {
+      accent: '#ffd58e',
+      speed: 0.76,
+      bobAmplitude: 0.024,
+      loopDelay: 3.6,
+      path: [
+        [-14.6, 0.02, 9.2],
+        [-16.2, 0.02, 12.0],
+        [-13.2, 0.02, 14.2],
+        [-9.8, 0.02, 11.8],
+        [-11.4, 0.02, 8.7],
+        [-14.6, 0.02, 9.2],
+      ] as Array<[number, number, number]>,
+    },
+    {
+      accent: '#9fe6ff',
+      speed: 0.82,
+      bobAmplitude: 0.026,
+      loopDelay: 4.2,
+      path: [
+        [13.8, 0.02, -8.6],
+        [16.8, 0.02, -6.1],
+        [17.6, 0.02, -2.0],
+        [14.1, 0.02, 0.8],
+        [11.4, 0.02, -2.6],
+        [13.8, 0.02, -8.6],
+      ] as Array<[number, number, number]>,
+    },
+    {
+      accent: '#c8f2a4',
+      speed: 0.72,
+      bobAmplitude: 0.022,
+      loopDelay: 4.8,
+      path: [
+        [-4.8, 0.02, -14.6],
+        [-0.8, 0.02, -16.4],
+        [4.6, 0.02, -15.0],
+        [6.2, 0.02, -11.8],
+        [1.2, 0.02, -10.2],
+        [-4.8, 0.02, -14.6],
+      ] as Array<[number, number, number]>,
+    },
+  ].map((spec, index) => {
+    const visual = createFoxVisual(spec.accent);
+    visual.object.scale.setScalar(0.98 - index * 0.04);
+    applyShadowPolicy(visual.object);
+    const actor = new AnimalActor(visual, spec.speed, spec.bobAmplitude);
+    const path = spec.path.map(([x, y, z]) => new Vector3(x, y, z));
+    actor.setPosition(path[0]);
+    actor.object.rotation.y = index === 1 ? -1.2 : 0.8;
+    scene.add(actor.object);
+    actor.startPath(path, 1.1 + index * 0.7);
+    return { actor, path, loopDelay: spec.loopDelay };
+  });
+
+  ambientUpdaters.push((delta, elapsed) => {
+    foxes.forEach((entry) => {
+      entry.actor.update(delta, elapsed);
+      if (!entry.actor.isActive) {
+        entry.actor.startPath(entry.path, entry.loopDelay);
+      }
+    });
+  });
+}
+
 function getLiveImportedAssetModelSpec(
   assetId: string,
   overrides: Partial<ImportedAssetRenderSpec> = {},
@@ -1632,11 +2096,9 @@ function buildHeartGrove(
     color: '#375d3d',
     roughness: 0.94,
   });
-  const mound = new Mesh(
-    new CylinderGeometry(10.5 * ACTION_AREA_SCALE, 12.5 * ACTION_AREA_SCALE, 1.8, 32),
-    moundMaterial,
-  );
-  mound.position.set(0, -0.45, 0);
+  const mound = new Mesh(new CircleGeometry(12.2 * ACTION_AREA_SCALE, 48), moundMaterial);
+  mound.rotation.x = -Math.PI / 2;
+  mound.position.set(0, 0.006, 0);
   mound.receiveShadow = true;
   scene.add(mound);
 
@@ -1693,7 +2155,7 @@ function buildHeartGrove(
       bobSpeed: 0,
       yaw: -0.08,
     });
-    heartTree.group.position.set(0, 0.02, -0.2);
+    heartTree.group.position.set(0, 0, -0.2);
     applyShadowPolicy(heartTree.group);
     scene.add(heartTree.group);
     pushCircleCollider(colliders, center.x, center.z, 2.35);
@@ -2044,7 +2506,8 @@ function buildHeartGrove(
     sparkleScale: [2.4, 3.2, 2.4],
     surfaceOpacity: 0.48,
   });
-  arrivalPortal.group.position.copy(portalSpawn.clone().add(new Vector3(0, 0, -1.6)));
+  const arrivalPortalPosition = new Vector3(portalSpawn.x, -0.08, portalSpawn.z - 1.6);
+  arrivalPortal.group.position.copy(arrivalPortalPosition);
   arrivalPortal.group.rotation.y = 0.18;
   mountPortalForecourt(
     scene,
@@ -2101,7 +2564,7 @@ function buildHeartGrove(
     sparkleScale: [2.6, 3.4, 2.6],
     surfaceOpacity: 0.42,
   });
-  exitPortal.group.position.set(7.6, 0, 6.2);
+  exitPortal.group.position.set(7.6, -0.06, 6.2);
   exitPortal.group.rotation.y = -0.36;
   mountPortalForecourt(
     scene,
@@ -3487,7 +3950,8 @@ function buildMosslightHollow(
   const myceliumBeds: Group[] = [];
   const groundPatchBaseMaterials: MeshStandardMaterial[] = [];
   const groundPatchAccentMaterials: MeshStandardMaterial[] = [];
-  const mushroomCaps: Mesh[] = [];
+  const lanternFungiSprouts: Group[] = [];
+  const awakenedFungiDisplays: Array<ReturnType<typeof createImportedReviewFigure>> = [];
 
   for (const rise of [
     { position: [-22.1, 0, 20.6] as [number, number, number], scale: [2.1, 0.52, 1.8] as [number, number, number], color: '#355046' },
@@ -3564,6 +4028,8 @@ function buildMosslightHollow(
         0.12,
         center.z + Math.sin(angle) * radius,
       );
+      mushroom.visible = false;
+      lanternFungiSprouts.push(mushroom);
       scene.add(mushroom);
     }
 
@@ -3575,6 +4041,7 @@ function buildMosslightHollow(
     ]) {
       const cluster = createLanternMushroom('#9cf6c3', '#57d89d', scale);
       cluster.position.set(x, 0, z);
+      cluster.visible = false;
       scene.add(cluster);
       lanternMushrooms.push(cluster);
       pushCircleCollider(colliders, x, z, 0.48 * scale + 0.2);
@@ -3640,6 +4107,7 @@ function buildMosslightHollow(
     ]) {
       const cluster = createLanternMushroom('#9cf6c3', '#57d89d', scale);
       cluster.position.set(x, 0, z);
+      cluster.visible = false;
       scene.add(cluster);
       lanternMushrooms.push(cluster);
     }
@@ -3661,6 +4129,28 @@ function buildMosslightHollow(
   lanternAnchor.add(lanternShrine.group);
   scene.add(lanternAnchor);
   shrineGlowMaterials.push(...lanternShrine.glowMaterials);
+  if (USE_IMPORTED_PLAYABLE_ART) {
+    for (const [index, [x, z, rotation, height]] of [
+      [-22.6, 18.0, 0.18, 0.58],
+      [-21.7, 19.4, -0.12, 0.64],
+      [-20.1, 18.8, 0.32, 0.54],
+      [-22.4, 20.1, -0.24, 0.48],
+      [-19.7, 17.6, 0.16, 0.44],
+    ].entries()) {
+      const fungi = createImportedReviewFigure({
+        ...getLiveImportedAssetModelSpec('review-scenery-mushroom-quaternius', {
+          targetHeight: height,
+        }),
+        bobAmplitude: 0,
+        bobSpeed: 0,
+        yaw: rotation + index * 0.08,
+      });
+      fungi.group.position.set(x, 0.03, z);
+      fungi.group.visible = false;
+      scene.add(fungi.group);
+      awakenedFungiDisplays.push(fungi);
+    }
+  }
   pushCircleCollider(
     colliders,
     landmarks.lanternShrine[0],
@@ -3763,6 +4253,7 @@ function buildMosslightHollow(
     center,
     apply(snapshot) {
       const ratio = snapshot.completionRatio;
+      const lanternsAwakened = world.isTaskComplete('awaken_fungi_lanterns');
       baseMaterial.color.copy(
         new Color('#28443e').lerp(new Color('#3f7a58'), ratio),
       );
@@ -3793,15 +4284,17 @@ function buildMosslightHollow(
       groundPatchAccentMaterials.forEach((material, index) => {
         material.emissiveIntensity = 0.08 + ratio * 0.56 + (index % 3) * 0.03;
       });
-      mushroomCaps.forEach((cap, index) => {
-        const material = cap.material as MeshStandardMaterial;
-        material.emissiveIntensity = 0.08 + ratio * 1.05;
-        cap.visible = index < Math.round(mushroomCaps.length * Math.max(ratio, 0.2));
-      });
+      setVisibleFraction(
+        lanternFungiSprouts,
+        lanternsAwakened ? lanternFungiSprouts.length : 0,
+      );
       setVisibleFraction(
         lanternMushrooms,
-        Math.round(lanternMushrooms.length * Math.max(ratio, 0.25)),
+        lanternsAwakened ? lanternMushrooms.length : 0,
       );
+      awakenedFungiDisplays.forEach((fungi) => {
+        fungi.group.visible = lanternsAwakened;
+      });
       setVisibleFraction(
         myceliumBeds,
         Math.round(myceliumBeds.length * Math.max(ratio, 0.34)),
@@ -3847,10 +4340,10 @@ function buildCloudmillRidge(
   }> = [];
   const regionGuide = REGION_GUIDES.cloudmill_ridge;
   const landmarks = {
-    windmill: expandAroundCenter(center, [20.8, 0, 16.2]),
-    ropeRoute: expandAroundCenter(center, [18, 0, 20.2]),
-    birds: expandAroundCenter(center, [24.6, 0, 18.8]),
-    lookout: expandAroundCenter(center, [25.6, 0, 17]),
+    windmill: expandAroundCenter(center, [20.8, 0, 15.6]),
+    ropeRoute: expandAroundCenter(center, [15.8, 0, 22.2]),
+    birds: expandAroundCenter(center, [25.8, 0, 20.8]),
+    lookout: expandAroundCenter(center, [25.8, 0, 14.7]),
   };
 
   const baseMaterial = new MeshStandardMaterial({
@@ -3878,6 +4371,7 @@ function buildCloudmillRidge(
   const lookoutPennants: Mesh[] = [];
   const ropeAccentMaterials: MeshStandardMaterial[] = [];
   const ropeLanterns: Mesh[] = [];
+  const ropeWaterMaterials: MeshStandardMaterial[] = [];
   const birdDaisMaterials: MeshStandardMaterial[] = [];
   const birdDaisLanterns: Mesh[] = [];
   const groundPatchBaseMaterials: MeshStandardMaterial[] = [];
@@ -4106,6 +4600,36 @@ function buildCloudmillRidge(
     1.92 * ACTION_COLLIDER_SCALE,
   );
 
+  const ropeWaterMaterial = new MeshStandardMaterial({
+    color: '#6f9fc1',
+    emissive: new Color('#cdeefe'),
+    emissiveIntensity: 0.08,
+    roughness: 0.18,
+    metalness: 0.04,
+    transparent: true,
+    opacity: 0.86,
+  });
+  ropeWaterMaterials.push(ropeWaterMaterial);
+  const ropeWater = new Mesh(new CircleGeometry(2.2, 36), ropeWaterMaterial);
+  ropeWater.rotation.x = -Math.PI / 2;
+  ropeWater.scale.set(1.84, 0.76, 1);
+  ropeWater.position.set(landmarks.ropeRoute[0] + 2.24, 0.01, landmarks.ropeRoute[2]);
+  scene.add(ropeWater);
+
+  const ropeFoamMaterial = new MeshStandardMaterial({
+    color: '#f2fcff',
+    emissive: new Color('#dcf7ff'),
+    emissiveIntensity: 0.06,
+    roughness: 0.22,
+    transparent: true,
+    opacity: 0.58,
+  });
+  ropeWaterMaterials.push(ropeFoamMaterial);
+  const ropeFoam = new Mesh(new TorusGeometry(1.92, 0.12, 10, 42), ropeFoamMaterial);
+  ropeFoam.rotation.x = Math.PI / 2;
+  ropeFoam.position.set(landmarks.ropeRoute[0] + 2.24, 0.026, landmarks.ropeRoute[2]);
+  scene.add(ropeFoam);
+
   const ropeAnchor = createTaskAnchor(landmarks.ropeRoute, '#cce4ff');
   const ropePosts: Mesh[] = [];
   for (const x of [0, 4.6]) {
@@ -4198,6 +4722,39 @@ function buildCloudmillRidge(
     landmarks.ropeRoute[2],
     2.92 * ACTION_COLLIDER_SCALE,
     0.86 * ACTION_COLLIDER_SCALE,
+  );
+
+  const ropeBridge = createImportedReviewFigure({
+    ...getLiveImportedAssetModelSpec('review-scenery-small-bridge-user', {
+      targetHeight: 1.16,
+      rootScale: [1.34, 1, 0.96],
+    }),
+    bobAmplitude: 0,
+    bobSpeed: 0,
+    yaw: 0,
+  });
+  applyShadowPolicy(ropeBridge.group);
+  scene.add(ropeBridge.group);
+  const brokenBridgePosition = new Vector3(
+    landmarks.ropeRoute[0] + 2.24,
+    -0.16,
+    landmarks.ropeRoute[2] + 0.12,
+  );
+  const restoredBridgePosition = new Vector3(
+    landmarks.ropeRoute[0] + 2.24,
+    0.02,
+    landmarks.ropeRoute[2],
+  );
+  const ropeBridgeState = {
+    restore: world.isTaskComplete('mend_rope_route') ? 1 : 0,
+  };
+  ropeBridge.group.position.copy(
+    ropeBridgeState.restore > 0.5 ? restoredBridgePosition : brokenBridgePosition,
+  );
+  ropeBridge.group.rotation.set(
+    ropeBridgeState.restore > 0.5 ? 0 : -0.08,
+    0,
+    ropeBridgeState.restore > 0.5 ? 0 : 0.24,
   );
 
   const birdsAnchor = createTaskAnchor(landmarks.birds, '#d7f1ff');
@@ -4294,6 +4851,15 @@ function buildCloudmillRidge(
     ridgeLanterns.forEach((lantern, index) => {
       lantern.position.y = 1.64 + Math.sin(elapsed * 1.9 + index * 0.7) * 0.05;
     });
+    ropeBridgeState.restore +=
+      ((world.isTaskComplete('mend_rope_route') ? 1 : 0) - ropeBridgeState.restore) * 0.08;
+    ropeBridge.group.position.lerpVectors(
+      brokenBridgePosition,
+      restoredBridgePosition,
+      ropeBridgeState.restore,
+    );
+    ropeBridge.group.rotation.x = -0.08 * (1 - ropeBridgeState.restore);
+    ropeBridge.group.rotation.z = 0.24 * (1 - ropeBridgeState.restore);
     ropeLanterns.forEach((lantern, index) => {
       lantern.position.y =
         (lantern.userData.baseY as number) + Math.sin(elapsed * 1.8 + index) * 0.05;
@@ -4376,6 +4942,10 @@ function buildCloudmillRidge(
       ropeAccentMaterials.forEach((material, index) => {
         material.emissiveIntensity = 0.12 + ratio * 0.58 + (index % 2) * 0.04;
       });
+      ropeWaterMaterials.forEach((material, index) => {
+        material.emissiveIntensity = 0.06 + ratio * 0.34 + index * 0.03;
+        material.opacity = index === 0 ? 0.82 + ratio * 0.08 : 0.52 + ratio * 0.1;
+      });
       lookoutAccentMaterials.forEach((material, index) => {
         material.color.lerp(new Color('#ffffff'), ratio * 0.08);
         material.emissiveIntensity = 0.14 + ratio * 0.62 + (index % 3) * 0.03;
@@ -4397,8 +4967,8 @@ function buildCloudmillRidge(
         material.opacity = 0.82 - ratio * 0.35;
         material.emissiveIntensity = 0.06 + ratio * 0.32;
       });
-      bridgePlanks.forEach((plank, index) => {
-        plank.visible = index < Math.round(bridgePlanks.length * Math.max(ratio, 0.15));
+      bridgePlanks.forEach((plank) => {
+        plank.visible = !world.isTaskComplete('mend_rope_route');
       });
       windmill.roofMaterial.emissiveIntensity = 0.06 + ratio * 0.18;
       windmill.windowMaterial.emissiveIntensity = 0.2 + ratio * 0.85;
@@ -6227,10 +6797,10 @@ function createTravelRoute(
     });
     const pathWidth = 3.8 - index * 0.1;
     const pathPiece = new Mesh(
-      new BoxGeometry(length + 0.82, 0.12, pathWidth),
+      new BoxGeometry(length + 0.82, 0.018, pathWidth),
       pathPieceMaterial,
     );
-    pathPiece.position.set(midX, 0.03, midZ);
+    pathPiece.position.set(midX, 0.006, midZ);
     pathPiece.rotation.y = angle;
     pathPiece.receiveShadow = true;
     scene.add(pathPiece);
@@ -6241,10 +6811,10 @@ function createTravelRoute(
       roughness: 0.9,
     });
     const packedTrack = new Mesh(
-      new BoxGeometry(Math.max(length - 0.18, 1.2), 0.04, pathWidth * 0.62),
+      new BoxGeometry(Math.max(length - 0.18, 1.2), 0.012, pathWidth * 0.62),
       packedMaterial,
     );
-    packedTrack.position.set(midX, 0.09, midZ);
+    packedTrack.position.set(midX, 0.014, midZ);
     packedTrack.rotation.y = angle;
     packedTrack.receiveShadow = true;
     scene.add(packedTrack);
@@ -6260,12 +6830,12 @@ function createTravelRoute(
         opacity: 0.58,
       });
       const trim = new Mesh(
-        new BoxGeometry(Math.max(length - 0.22, 1.1), 0.03, 0.28),
+        new BoxGeometry(Math.max(length - 0.22, 1.1), 0.012, 0.28),
         trimMaterial,
       );
       trim.position.set(
         midX + Math.cos(angle) * side * (pathWidth * 0.42),
-        0.1,
+        0.018,
         midZ - Math.sin(angle) * side * (pathWidth * 0.42),
       );
       trim.rotation.y = angle;
@@ -6282,10 +6852,10 @@ function createTravelRoute(
         new SphereGeometry(0.18 + (index % 2) * 0.03, 10, 10),
         stoneMaterial,
       );
-      stone.scale.set(1.5, 0.28, 1.1);
+      stone.scale.set(1.5, 0.08, 1.1);
       stone.position.set(
         startX + deltaX * t,
-        0.08,
+        0.014,
         startZ + deltaZ * t,
       );
       stone.receiveShadow = true;
@@ -7481,10 +8051,10 @@ function createWindingPath(
     });
     const segmentWidth = width - index * 0.08;
     const pathPiece = new Mesh(
-      new BoxGeometry(length + 0.68, 0.1, segmentWidth),
+      new BoxGeometry(length + 0.68, 0.018, segmentWidth),
       pathMaterial,
     );
-    pathPiece.position.set(midX, 0.04, midZ);
+    pathPiece.position.set(midX, 0.006, midZ);
     pathPiece.rotation.y = angle;
     pathPiece.receiveShadow = true;
     scene.add(pathPiece);
@@ -7495,10 +8065,10 @@ function createWindingPath(
       roughness: 0.9,
     });
     const track = new Mesh(
-      new BoxGeometry(Math.max(length - 0.12, 0.9), 0.03, segmentWidth * 0.56),
+      new BoxGeometry(Math.max(length - 0.12, 0.9), 0.012, segmentWidth * 0.56),
       trackMaterial,
     );
-    track.position.set(midX, 0.09, midZ);
+    track.position.set(midX, 0.014, midZ);
     track.rotation.y = angle;
     track.receiveShadow = true;
     scene.add(track);
@@ -7514,12 +8084,12 @@ function createWindingPath(
         opacity: 0.7,
       });
       const trim = new Mesh(
-        new BoxGeometry(Math.max(length - 0.12, 0.9), 0.03, 0.22),
+        new BoxGeometry(Math.max(length - 0.12, 0.9), 0.012, 0.22),
         trimMaterial,
       );
       trim.position.set(
         midX + Math.cos(angle) * side * (segmentWidth * 0.42),
-        0.09,
+        0.018,
         midZ - Math.sin(angle) * side * (segmentWidth * 0.42),
       );
       trim.rotation.y = angle;
@@ -7533,8 +8103,8 @@ function createWindingPath(
         roughness: 0.95,
       });
       const step = new Mesh(new SphereGeometry(0.16, 10, 10), stepMaterial);
-      step.scale.set(1.4, 0.24, 1.08);
-      step.position.set(startX + deltaX * t, 0.08, startZ + deltaZ * t);
+      step.scale.set(1.4, 0.08, 1.08);
+      step.position.set(startX + deltaX * t, 0.014, startZ + deltaZ * t);
       step.receiveShadow = true;
       scene.add(step);
       pathMaterials.push(stepMaterial);
@@ -7644,24 +8214,24 @@ function createTaskAnchor(
   });
 
   const dais = new Mesh(
-    new CylinderGeometry(0.42, 0.56, 0.08, 20),
+    new CylinderGeometry(0.36, 0.46, 0.018, 20),
     stoneMaterial,
   );
-  dais.position.y = 0.04;
+  dais.position.y = 0.006;
 
   const ring = new Mesh(
-    new TorusGeometry(0.5, 0.035, 8, 24),
+    new TorusGeometry(0.47, 0.016, 8, 24),
     trimMaterial,
   );
   ring.rotation.x = Math.PI / 2;
-  ring.position.y = 0.095;
+  ring.position.y = 0.02;
 
   const innerRing = new Mesh(
-    new TorusGeometry(0.27, 0.018, 6, 18),
+    new TorusGeometry(0.26, 0.01, 6, 18),
     trimMaterial.clone(),
   );
   innerRing.rotation.x = Math.PI / 2;
-  innerRing.position.y = 0.13;
+  innerRing.position.y = 0.024;
 
   const core = new Mesh(
     new SphereGeometry(0.08, 10, 10),
@@ -7672,8 +8242,8 @@ function createTaskAnchor(
       roughness: 0.22,
     }),
   );
-  core.position.y = 0.22;
-  core.scale.y = 0.82;
+  core.position.y = 0.052;
+  core.scale.y = 0.36;
 
   for (const [x, z, rotation] of [
     [-0.25, 0.07, -0.52],
@@ -7685,8 +8255,8 @@ function createTaskAnchor(
       new SphereGeometry(0.055, 8, 8),
       trimMaterial.clone(),
     );
-    petal.scale.set(1.3, 0.24, 0.7);
-    petal.position.set(x, 0.075, z);
+    petal.scale.set(1.3, 0.1, 0.7);
+    petal.position.set(x, 0.018, z);
     petal.rotation.y = rotation;
     anchor.add(petal);
   }

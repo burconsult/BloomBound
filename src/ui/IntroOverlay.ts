@@ -135,13 +135,17 @@ export class IntroOverlay {
 
     this.skipButton.type = 'button';
     this.skipButton.textContent = 'Use Saved';
-    this.reviewButton.type = 'button';
-    this.reviewButton.textContent =
-      currentMode === 'review' ? 'Stay In Review' : 'Review Garden';
-    this.reviewButton.className = 'intro-review-button';
     this.startButton.type = 'submit';
     this.startButton.textContent = 'Enter Portal';
-    buttons.append(this.skipButton, this.reviewButton, this.startButton);
+    buttons.append(this.skipButton, this.startButton);
+
+    if (import.meta.env.DEV) {
+      this.reviewButton.type = 'button';
+      this.reviewButton.textContent =
+        currentMode === 'review' ? 'Stay In Reference' : 'Reference Garden';
+      this.reviewButton.className = 'intro-review-button';
+      buttons.insertBefore(this.reviewButton, this.startButton);
+    }
 
     this.form.append(
       eyebrow,
@@ -183,11 +187,13 @@ export class IntroOverlay {
       this.hide();
     });
 
-    this.reviewButton.addEventListener('click', () => {
-      this.stopNarration();
-      onStart(this.readProfile(), 'review');
-      this.hide();
-    });
+    if (import.meta.env.DEV) {
+      this.reviewButton.addEventListener('click', () => {
+        this.stopNarration();
+        onStart(this.readProfile(), 'review');
+        this.hide();
+      });
+    }
 
     this.form.addEventListener('submit', (event) => {
       event.preventDefault();
