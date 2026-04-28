@@ -1960,11 +1960,11 @@ function mountReviewRoamingAnimals(
         roamer.sprinting = Math.random() < 0.24;
         roamer.speed = roamer.sprinting ? roamer.runSpeed : roamer.walkSpeed;
         roamer.moving = true;
-        roamer.imported.triggerInteraction([
+        roamer.imported.setLoop([
           roamer.sprinting ? 'gallop' : 'walk',
           'walk',
         ]);
-        roamer.nextAnimationAt = elapsed + (roamer.sprinting ? 0.72 : 1.1);
+        roamer.nextAnimationAt = elapsed + 1.6 + Math.random() * 2.4;
       }
 
       if (!roamer.moving) {
@@ -1972,11 +1972,11 @@ function mountReviewRoamingAnimals(
       }
 
       if (elapsed >= roamer.nextAnimationAt) {
-        roamer.imported.triggerInteraction([
-          roamer.sprinting ? 'gallop' : 'walk',
-          'walk',
-        ]);
-        roamer.nextAnimationAt = elapsed + (roamer.sprinting ? 0.72 : 1.1);
+        roamer.moving = false;
+        roamer.imported.setLoop(['idle_headlow', 'idle_2', 'idle']);
+        roamer.imported.triggerInteraction(['eating', 'idle_headlow', 'idle_2', 'idle']);
+        roamer.nextStateAt = elapsed + 1.2 + Math.random() * 2.4;
+        return;
       }
 
       const offset = roamer.target.clone().sub(roamer.imported.group.position);
@@ -1984,6 +1984,7 @@ function mountReviewRoamingAnimals(
       const distance = offset.length();
       if (distance < 0.12) {
         roamer.moving = false;
+        roamer.imported.setLoop(['idle_headlow', 'idle_2', 'idle']);
         roamer.imported.triggerInteraction(['eating', 'idle_headlow', 'idle_2', 'idle']);
         roamer.nextStateAt =
           elapsed + 1.8 + Math.random() * 3.2 + index * 0.18;

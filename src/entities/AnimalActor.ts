@@ -7,6 +7,7 @@ interface AnimalVisualHandle {
   object: Group;
   update?(elapsed: number): void;
   setMoving?(moving: boolean, sprinting: boolean): void;
+  triggerIdleGesture?(): void;
 }
 
 export class AnimalActor {
@@ -29,13 +30,17 @@ export class AnimalActor {
   private earRightBaseRotation = new Vector3();
   private readonly visualUpdate: ((elapsed: number) => void) | null = null;
   private readonly motionSetter: ((moving: boolean, sprinting: boolean) => void) | null = null;
+  private readonly idleGestureTrigger: (() => void) | null = null;
   private lastMoving = false;
   private lastSprinting = false;
+  private pauseRemaining = 0;
+  private nextPauseIn = 2.5 + Math.random() * 3.5;
+  private pauseGesturePlayed = false;
 
   constructor(
     object: Group | AnimalVisualHandle,
     private readonly moveSpeed = 1.6,
-    private readonly bobAmplitude = 0.06,
+    _bobAmplitude = 0.06,
   ) {
     if (object instanceof Group) {
       this.object = object;
@@ -43,6 +48,7 @@ export class AnimalActor {
       this.object = object.object;
       this.visualUpdate = object.update ?? null;
       this.motionSetter = object.setMoving ?? null;
+      this.idleGestureTrigger = object.triggerIdleGesture ?? null;
     }
   }
 
@@ -60,6 +66,9 @@ export class AnimalActor {
     this.currentIndex = 0;
     this.active = this.path.length > 0;
     this.delay = delaySeconds;
+    this.pauseRemaining = 0;
+    this.nextPauseIn = 2.2 + Math.random() * 4.2;
+    this.pauseGesturePlayed = false;
     this.syncMotionState(this.active && this.delay <= 0, false);
   }
 
@@ -68,17 +77,14 @@ export class AnimalActor {
     this.path = [];
     this.currentIndex = 0;
     this.delay = 0;
+    this.pauseRemaining = 0;
     this.syncMotionState(false, false);
   }
 
   update(delta: number, elapsed: number): void {
-    const moving = this.active && this.delay <= 0;
-    this.syncMotionState(moving, moving);
-    const gaitPhase = elapsed * (moving ? 12 : 4.2) + this.currentIndex * 0.8;
-    const bobScale = moving ? 1.45 : 0.55;
-    this.object.position.y =
-      this.baseHeight +
-      Math.sin(gaitPhase) * this.bobAmplitude * bobScale;
+    const moving = this.active && this.delay <= 0 && this.pauseRemaining <= 0;
+    this.syncMotionState(moving, false);
+    this.object.position.y = this.baseHeight;
 
     if (!this.active) {
       this.animateRig(elapsed, false);
@@ -90,6 +96,25 @@ export class AnimalActor {
       this.delay = Math.max(0, this.delay - delta);
       this.animateRig(elapsed, false);
       this.syncMotionState(false, false);
+      this.visualUpdate?.(elapsed);
+      return;
+    }
+
+    this.nextPauseIn = Math.max(0, this.nextPauseIn - delta);
+    if (this.pauseRemaining <= 0 && this.nextPauseIn <= 0) {
+      this.pauseRemaining = 1.15 + Math.random() * 2.15;
+      this.nextPauseIn = this.pauseRemaining + 3.2 + Math.random() * 5.2;
+      this.pauseGesturePlayed = false;
+    }
+
+    if (this.pauseRemaining > 0) {
+      this.pauseRemaining = Math.max(0, this.pauseRemaining - delta);
+      this.syncMotionState(false, false);
+      if (!this.pauseGesturePlayed) {
+        this.pauseGesturePlayed = true;
+        this.idleGestureTrigger?.();
+      }
+      this.animateRig(elapsed, false);
       this.visualUpdate?.(elapsed);
       return;
     }
@@ -143,6 +168,11 @@ export class AnimalActor {
 
   private animateRig(elapsed: number, moving: boolean): void {
     this.resolveRig();
+    if (this.motionSetter && moving) {
+      this.object.scale.setScalar(1);
+      return;
+    }
+
     const idlePhase = elapsed * 2.3 + this.currentIndex * 0.6;
     const gaitPhase = elapsed * (moving ? 12 : 4.2) + this.currentIndex * 0.8;
     const sway = moving ? 1 : 0.45;

@@ -24,6 +24,7 @@ export interface AnimalVisualRig {
   object: Group;
   update(elapsed: number): void;
   setMoving(moving: boolean, sprinting: boolean): void;
+  triggerIdleGesture?(): void;
 }
 
 export type AmbientAnimalAssetId =
@@ -66,9 +67,12 @@ export function createFoxVisual(accent = '#ffc57b'): AnimalVisualRig {
     },
     setMoving(moving, sprinting) {
       if (moving) {
-        imported.triggerInteraction([sprinting ? 'gallop' : 'walk', 'walk']);
+        imported.setLoop([sprinting ? 'gallop' : 'walk', 'walk']);
         return;
       }
+      imported.setLoop(['idle_2_headlow', 'idle_2', 'idle']);
+    },
+    triggerIdleGesture() {
       imported.triggerInteraction(['eating', 'idle_2_headlow', 'idle_2', 'idle']);
     },
   };
@@ -93,9 +97,12 @@ export function createImportedAnimalVisual(
     },
     setMoving(moving, sprinting) {
       if (moving) {
-        imported.triggerInteraction([sprinting ? 'gallop' : 'walk', 'walk']);
+        imported.setLoop([sprinting ? 'gallop' : 'walk', 'walk']);
         return;
       }
+      imported.setLoop(['idle_headlow', 'idle_2_headlow', 'idle_2', 'idle']);
+    },
+    triggerIdleGesture() {
       imported.triggerInteraction(['eating', 'idle_headlow', 'idle_2_headlow', 'idle_2', 'idle']);
     },
   };

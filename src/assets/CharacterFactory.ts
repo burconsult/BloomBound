@@ -22,6 +22,7 @@ import {
   type ImportedReviewFigure,
 } from './ImportedReviewFigure';
 import { getLiveCharacterImportModel } from './LiveCharacterImports';
+import type { ImportedAssetRenderSpec } from './ImportedAssetCatalog';
 import type { RegionStage } from '../world/types';
 
 interface CharacterOptions {
@@ -93,7 +94,7 @@ export function createGardenerCharacter({
 
   if (importedModel) {
     importedFigure = createImportedReviewFigure({
-      ...importedModel,
+      ...withStationaryNpcAnimation(importedModel),
       bobAmplitude: 0,
       bobSpeed: 0,
       fallback: fallback.group,
@@ -190,11 +191,9 @@ export function createGardenerCharacter({
 
       const profile = getNpcMotionProfile(variant);
       const swayPhase = elapsed * profile.swaySpeed;
-      const breath = Math.sin(swayPhase) * profile.bodyLift;
-      const talkPulse = speaking ? Math.sin(elapsed * profile.talkSpeed) * profile.talkLift : 0;
 
       if (npcRig.bodyRoot) {
-        npcRig.bodyRoot.node.position.y = npcRig.bodyRoot.position.y + breath + talkPulse;
+        npcRig.bodyRoot.node.position.y = npcRig.bodyRoot.position.y;
         npcRig.bodyRoot.node.rotation.z =
           npcRig.bodyRoot.rotation.z + Math.sin(swayPhase * 0.7) * profile.bodyTilt;
         npcRig.bodyRoot.node.rotation.y =
@@ -207,13 +206,12 @@ export function createGardenerCharacter({
             (speaking ? 0.12 : 0.05);
         npcRig.head.node.rotation.y =
           npcRig.head.rotation.y + Math.sin(swayPhase * 0.8) * (speaking ? 0.12 : 0.06);
-        npcRig.head.node.position.y = npcRig.head.position.y + (speaking ? 0.03 : 0);
+        npcRig.head.node.position.y = npcRig.head.position.y;
       }
       if (npcRig.faceRoot) {
         npcRig.faceRoot.node.position.x =
           npcRig.faceRoot.position.x + Math.sin(elapsed * 0.8 + blinkOffset) * 0.008;
-        npcRig.faceRoot.node.position.y =
-          npcRig.faceRoot.position.y + (speaking ? 0.01 : 0);
+        npcRig.faceRoot.node.position.y = npcRig.faceRoot.position.y;
       }
       applyBlinkToEyes(
         npcRig.eyes,
@@ -222,8 +220,7 @@ export function createGardenerCharacter({
       if (npcRig.accessoryRoot) {
         npcRig.accessoryRoot.node.rotation.z =
           npcRig.accessoryRoot.rotation.z + Math.sin(swayPhase * 1.1) * profile.accessoryTilt;
-        npcRig.accessoryRoot.node.position.y =
-          npcRig.accessoryRoot.position.y + Math.sin(swayPhase * 0.9) * (profile.bodyLift * 0.5);
+        npcRig.accessoryRoot.node.position.y = npcRig.accessoryRoot.position.y;
       }
       npcRig.accessoryNodes.forEach((node, index) => {
         node.node.rotation.z =
@@ -231,9 +228,7 @@ export function createGardenerCharacter({
           Math.sin(elapsed * (profile.swaySpeed * 1.2 + index * 0.14)) *
             (profile.accessoryTilt * 0.8 + (speaking ? 0.04 : 0));
         node.node.position.y =
-          node.position.y +
-          Math.sin(elapsed * (profile.swaySpeed * 1.4 + index * 0.4)) *
-            (0.015 + (speaking ? 0.012 : 0));
+          node.position.y;
       });
       if (npcRig.speakerRoot) {
         npcRig.speakerRoot.node.position.y =
@@ -405,6 +400,69 @@ function createFallbackBody(variant: Exclude<CharacterVariant, 'player'>): Chara
     accentMaterials,
     glowMaterials,
   };
+}
+
+const STATIONARY_GESTURE_FALLBACKS = [
+  'interact',
+  'wave',
+  'clapping',
+  'female_clapping',
+  'man_clapping',
+  'idle_neutral',
+  'female_standing',
+  'man_standing',
+  'idle',
+];
+
+function withStationaryNpcAnimation(
+  spec: ImportedAssetRenderSpec,
+): ImportedAssetRenderSpec {
+  const ambientClipMatchers = filterStationaryClipMatchers(
+    spec.ambientClipMatchers,
+  );
+  const interactionClipMatchers = filterStationaryClipMatchers(
+    spec.interactionClipMatchers,
+  );
+
+  return {
+    ...spec,
+    ambientClipMatchers:
+      ambientClipMatchers.length > 0
+        ? ambientClipMatchers
+        : STATIONARY_GESTURE_FALLBACKS,
+    interactionClipMatchers:
+      interactionClipMatchers.length > 0
+        ? interactionClipMatchers
+        : STATIONARY_GESTURE_FALLBACKS,
+  };
+}
+
+function filterStationaryClipMatchers(matchers?: string[]): string[] {
+  return (matchers ?? [])
+    .filter((matcher) => {
+      const normalized = matcher.toLowerCase();
+      return !(
+        normalized.includes('walk') ||
+        normalized.includes('run') ||
+        normalized.includes('gallop')
+      );
+    })
+    .sort((a, b) => stationaryGesturePriority(a) - stationaryGesturePriority(b));
+}
+
+function stationaryGesturePriority(matcher: string): number {
+  const normalized = matcher.toLowerCase();
+  if (
+    normalized.includes('interact') ||
+    normalized.includes('wave') ||
+    normalized.includes('clapping')
+  ) {
+    return 0;
+  }
+  if (normalized.includes('standing') || normalized.includes('idle')) {
+    return 1;
+  }
+  return 2;
 }
 
 function createFallbackFairyBody(): CharacterFallback {

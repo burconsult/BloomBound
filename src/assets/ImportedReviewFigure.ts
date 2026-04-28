@@ -55,6 +55,7 @@ interface ImportedReviewFigureOptions {
 export interface ImportedReviewFigure {
   group: Group;
   update(elapsed: number): void;
+  setLoop(matchers?: string[]): void;
   triggerInteraction(matchers?: string[]): void;
 }
 
@@ -86,6 +87,8 @@ export function createImportedReviewFigure(
   let basePositionZ = 0;
   let queuedGesture = false;
   let queuedGestureMatchers: string[] | null = null;
+  let queuedLoopMatchers: string[] | null = null;
+  let currentLoopAction: AnimationAction | null = null;
   let gestureEndsAt = 0;
   let nextAmbientAt = 4 + Math.random() * 3.5;
   let hasDynamicMotion = false;
@@ -174,6 +177,9 @@ export function createImportedReviewFigure(
 
   return {
     group,
+    setLoop(matchers) {
+      queuedLoopMatchers = matchers ?? null;
+    },
     triggerInteraction(matchers) {
       queuedGesture = true;
       queuedGestureMatchers = matchers ?? null;
@@ -184,6 +190,12 @@ export function createImportedReviewFigure(
       }
 
       if (mixer) {
+        if (queuedLoopMatchers) {
+          activateLoopByMatchers(queuedLoopMatchers, 0.2);
+          queuedLoopMatchers = null;
+          gestureEndsAt = 0;
+        }
+
         if (queuedGesture) {
           queuedGesture = false;
           playGesture(
@@ -197,10 +209,10 @@ export function createImportedReviewFigure(
         } else if (
           gestureEndsAt > 0 &&
           elapsed >= gestureEndsAt &&
-          idleAction &&
-          activeAction !== idleAction
+          currentLoopAction &&
+          activeAction !== currentLoopAction
         ) {
-          activateLoopAction(idleAction, 0.2);
+          activateLoopAction(currentLoopAction, 0.2);
           gestureEndsAt = 0;
         } else if (
           gestureEndsAt === 0 &&
@@ -292,7 +304,24 @@ export function createImportedReviewFigure(
     gestureEndsAt = elapsed + next.getClip().duration;
   }
 
+  function activateLoopByMatchers(matchers: string[], fadeDuration: number): boolean {
+    if (!mixer || clips.length === 0) {
+      return false;
+    }
+
+    const next = findImportedAction(actions, clips, matchers);
+    if (!next) {
+      return false;
+    }
+
+    activateLoopAction(next, fadeDuration);
+    return true;
+  }
+
   function activateLoopAction(action: AnimationAction, fadeDuration: number): void {
+    if (activeAction === action && currentLoopAction === action) {
+      return;
+    }
     action.reset();
     action.enabled = true;
     action.clampWhenFinished = false;
@@ -303,6 +332,7 @@ export function createImportedReviewFigure(
       activeAction.fadeOut(fadeDuration);
     }
     activeAction = action;
+    currentLoopAction = action;
   }
 }
 

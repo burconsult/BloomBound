@@ -9,9 +9,7 @@ export class NPC implements Interactable {
   readonly id: string;
   readonly object: Group;
   private readonly visual: GardenerCharacterVisual;
-  private hoverOffset = Math.random() * Math.PI * 2;
-  private readonly hoverSpeed: number;
-  private readonly hoverAmplitude: number;
+  private readonly gestureOffset = Math.random() * Math.PI * 2;
   private speaking = false;
 
   constructor(private readonly definition: NpcDefinition) {
@@ -23,9 +21,6 @@ export class NPC implements Interactable {
       variant: mapNpcVariant(definition.id),
     });
     this.object.add(this.visual.group);
-    const idle = getNpcIdle(definition.visualTheme);
-    this.hoverSpeed = idle.speed;
-    this.hoverAmplitude = idle.amplitude;
   }
 
   update(elapsed: number): void {
@@ -33,11 +28,10 @@ export class NPC implements Interactable {
       typeof this.object.userData.baseRotationY === 'number'
         ? this.object.userData.baseRotationY
         : 0;
-    this.object.position.y =
-      Math.sin(elapsed * this.hoverSpeed + this.hoverOffset) * this.hoverAmplitude;
+    this.object.position.y = this.definition.position[1];
     this.object.rotation.y =
       baseRotationY +
-      Math.sin(elapsed * (this.hoverSpeed * 0.28) + this.hoverOffset) *
+      Math.sin(elapsed * 0.38 + this.gestureOffset) *
       (this.speaking ? 0.08 : 0.05);
     this.visual.setSpeaking(this.speaking);
     this.visual.updateMotion(elapsed, 0, true, false);
@@ -86,29 +80,6 @@ export class NPC implements Interactable {
   setSpeaking(active: boolean): void {
     this.speaking = active;
     this.visual.setSpeaking(active);
-  }
-}
-
-function getNpcIdle(theme: string | undefined): { speed: number; amplitude: number } {
-  switch (theme) {
-    case 'waterkeeper':
-      return { speed: 1.2, amplitude: 0.06 };
-    case 'songtender':
-      return { speed: 1.9, amplitude: 0.09 };
-    case 'glowkeeper':
-      return { speed: 1.4, amplitude: 0.07 };
-    case 'skyroute':
-      return { speed: 2.1, amplitude: 0.1 };
-    case 'festival-gardener':
-      return { speed: 1.6, amplitude: 0.08 };
-    case 'wayfinder':
-      return { speed: 1.3, amplitude: 0.06 };
-    case 'ribbon-archivist':
-      return { speed: 1.8, amplitude: 0.08 };
-    case 'portal-warden':
-      return { speed: 1.1, amplitude: 0.05 };
-    default:
-      return { speed: 1.7, amplitude: 0.08 };
   }
 }
 
