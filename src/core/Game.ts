@@ -25,6 +25,7 @@ import { Hud } from '../ui/Hud';
 import type { HudPanelState } from '../ui/Hud';
 import { IntroOverlay } from '../ui/IntroOverlay';
 import { PortalFarewellOverlay } from '../ui/PortalFarewellOverlay';
+import { CompletionNotice } from '../ui/CompletionNotice';
 import {
   downloadSouvenirCard,
   type SouvenirCardData,
@@ -86,6 +87,7 @@ export class Game {
   private readonly dialogue: DialoguePanel;
   private readonly introOverlay: IntroOverlay;
   private readonly farewellOverlay: PortalFarewellOverlay;
+  private readonly completionNotice: CompletionNotice;
   private readonly regionControllers: RegionController[];
   private currentInteractable: Interactable | null = null;
   private activeRegionId = 'heart_grove';
@@ -164,6 +166,19 @@ export class Game {
         this.cancelPortalTransition();
       },
     );
+    this.completionNotice = new CompletionNotice(root, {
+      onStay: () => {
+        this.hideCompletionNotice();
+        this.hud.setToast('Stay as long as you like: collect charms, keepsakes, guide memories, and creature greetings.');
+      },
+      onPortal: () => {
+        this.hideCompletionNotice();
+        this.beginPortalTransition('exit', this.player.speed || this.portal.context.speed);
+      },
+      onReset: () => {
+        this.resetGame();
+      },
+    });
 
     this.regionControllers = this.world.getRegionIds().map(
       (regionId) =>
@@ -224,7 +239,7 @@ export class Game {
           summary.thrivingRegions === summary.totalRegions
         ) {
           this.finaleAnnounced = true;
-          this.hud.setToast('Night Bloom Festival awakened. Return to Heart Grove.');
+          this.showCompletionNotice();
           void this.updatePublicStats(this.analytics.recordGameComplete());
         }
       }),
@@ -261,8 +276,7 @@ export class Game {
     });
 
     this.hud.onReset(() => {
-      this.world.reset();
-      window.location.reload();
+      this.resetGame();
     });
   }
 
@@ -277,6 +291,16 @@ export class Game {
       if (event.code === 'Escape') {
         this.cancelPortalTransition();
         return;
+      }
+
+      if (event.code !== 'KeyM') {
+        return;
+      }
+    }
+
+    if (this.completionNotice.isOpen) {
+      if (event.code === 'Escape') {
+        this.hideCompletionNotice();
       }
 
       if (event.code !== 'KeyM') {
@@ -334,14 +358,9 @@ export class Game {
       }
 
       case 'KeyQ': {
-        const nextTask = this.world.getNextIncompleteTask(this.activeRegionId);
         this.bloom.spawnBurst(this.player.position.clone(), '#b6ffd7', 1.8);
         this.audio.playPulseTone();
-        this.hud.setToast(
-          nextTask
-            ? `Life pulse: ${nextTask.displayName} in ${this.world.getRegionDefinition(nextTask.regionId).displayName}.`
-            : 'Life pulse: the whole valley is already thriving.',
-        );
+        this.hud.setToast(this.buildPulseHint());
         break;
       }
 
@@ -358,7 +377,11 @@ export class Game {
   private loop = (): void => {
     this.time.tick();
 
-    if (this.introOverlay.isOpen || this.farewellOverlay.isOpen) {
+    if (
+      this.introOverlay.isOpen ||
+      this.farewellOverlay.isOpen ||
+      this.completionNotice.isOpen
+    ) {
       this.sceneRuntime.tick(
         this.time.delta,
         this.time.elapsed,
@@ -592,7 +615,7 @@ export class Game {
         stageLabel: heart.stage,
         copy:
           summary.thrivingRegions === summary.totalRegions
-            ? `The valley is restored. ${charmSummary.collected}/${charmSummary.total} Bloom Charms are gathered. Follow the bloom arch or inspect the dormant route seal.`
+            ? `The valley is restored. ${charmSummary.collected}/${charmSummary.total} Bloom Charms are gathered. Stay for extras, reset from the Guide, or use the Vibeverse arch to leave.`
             : `Heart Grove brightens as the outer regions recover. ${summary.completedTasks}/${summary.totalTasks} restorative tasks are complete, and ${charmSummary.collected}/${charmSummary.total} Bloom Charms have been found.`,
         progressRatio:
           summary.totalTasks === 0 ? 0 : summary.completedTasks / summary.totalTasks,
@@ -830,6 +853,7 @@ export class Game {
     speed: number,
     options: PortalTransitionOptions = {},
   ): void {
+    this.input.releasePointerLock();
     const isEarlyExit = kind === 'exit' && options.early === true;
     const target =
       kind === 'return'
@@ -984,6 +1008,51 @@ export class Game {
     this.hud.setToast('Stayed in Heart Grove.');
   }
 
+  private showCompletionNotice(): void {
+    this.input.releasePointerLock();
+    this.root.classList.add('completion-open');
+    this.completionNotice.show();
+  }
+
+  private hideCompletionNotice(): void {
+    this.root.classList.remove('completion-open');
+    this.completionNotice.hide();
+  }
+
+  private resetGame(): void {
+    this.world.reset();
+    window.location.reload();
+  }
+
+  private buildPulseHint(): string {
+    const activeRegion = this.world.getRegionDefinition(this.activeRegionId);
+    const activeRegionTask = this.world
+      .getTasksForRegion(this.activeRegionId)
+      .find(
+        (task) =>
+          !this.world.isTaskComplete(task.id) &&
+          this.world.areTaskPrerequisitesMet(task.id),
+      );
+
+    if (activeRegionTask) {
+      return `Life pulse: ${activeRegionTask.displayName} in ${activeRegion.displayName}.`;
+    }
+
+    if (this.activeRegionId !== 'heart_grove') {
+      const summary = this.world.getValleySummary();
+      return summary.thrivingRegions === summary.totalRegions
+        ? 'Life pulse: main restoration is complete. Return to Heart Grove for extras or the Vibeverse arch.'
+        : `Life pulse: ${activeRegion.displayName} is complete. Return to Heart Grove through the portal to choose another world.`;
+    }
+
+    const nextTask = this.world.getNextIncompleteTask(this.activeRegionId);
+    if (nextTask) {
+      return `Life pulse: take a portal to ${this.world.getRegionDefinition(nextTask.regionId).displayName} for ${nextTask.displayName}.`;
+    }
+
+    return 'Life pulse: main restoration is complete. Stay for charms and creatures, reset from the Guide, or use the Vibeverse arch to leave.';
+  }
+
   destroy(): void {
     window.cancelAnimationFrame(this.rafId);
     window.clearTimeout(this.portalTransitionTimer);
@@ -1001,6 +1070,7 @@ export class Game {
     this.dialogue.dispose();
     this.introOverlay.dispose();
     this.farewellOverlay.dispose();
+    this.completionNotice.dispose();
   }
 }
 

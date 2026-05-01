@@ -16,6 +16,15 @@ export class Input {
     return this.pointerLocked;
   }
 
+  releasePointerLock(): void {
+    if (document.pointerLockElement === this.target) {
+      document.exitPointerLock();
+    }
+    this.pointerLocked = false;
+    this.pressed.clear();
+    this.lookDelta = { x: 0, y: 0 };
+  }
+
   isDown(code: string): boolean {
     return this.pressed.has(code);
   }

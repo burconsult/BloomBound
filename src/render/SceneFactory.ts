@@ -2747,19 +2747,6 @@ function buildHeartGrove(
     }
   }
 
-  const futureGate = buildBloomArch('#a8f1d1');
-  futureGate.position.fromArray(REGION_LAYOUTS.heart_grove.futureGate);
-  futureGate.scale.set(0.86, 0.94, 0.86);
-  futureGate.userData.glowBoost = 0.68;
-  futureGate.visible = true;
-  scene.add(futureGate);
-  pushCircleCollider(
-    colliders,
-    REGION_LAYOUTS.heart_grove.futureGate[0],
-    REGION_LAYOUTS.heart_grove.futureGate[2],
-    1.48,
-  );
-
   const finaleOrbs: Mesh[] = [];
   const finaleGroup = new Group();
   for (let index = 0; index < 18; index += 1) {
@@ -2972,25 +2959,6 @@ function buildHeartGrove(
     },
   });
 
-  interactables.push({
-    id: 'future_gate_hook',
-    object: futureGate,
-    isActive: (currentWorld) => {
-      const summary = currentWorld.getValleySummary();
-      return summary.thrivingRegions === summary.totalRegions;
-    },
-    getPrompt: () => 'E Inspect the celebration route',
-    getFocusTarget: () => futureGate.position.clone().add(new Vector3(0, 1.8, 0)),
-    getFocusStrength: () => 0.88,
-    interact(context) {
-      const charms = context.world.getBloomCharmSummary();
-      context.hud.setToast(
-        `The sealed route hums softly. Bloom Charms ${charms.collected}/${charms.total} are ready for a future path.`,
-      );
-      context.audio.playPulseTone();
-    },
-  });
-
   tickers.push((_delta, elapsed) => {
     lanterns.forEach((lantern, index) => {
       lantern.position.y = 1.22 + Math.sin(elapsed * 1.45 + index) * 0.12;
@@ -2999,7 +2967,6 @@ function buildHeartGrove(
     const summary = world.getValleySummary();
     arrivalPortal.group.rotation.y = 0.18 + Math.sin(elapsed * 0.38) * 0.03;
     exitPortal.group.rotation.y = -0.36 + Math.sin(elapsed * 0.34 + 0.8) * 0.03;
-    futureGate.rotation.y += 0.005;
     animateImportedPortalArch(
       arrivalPortal,
       elapsed,
@@ -3010,7 +2977,6 @@ function buildHeartGrove(
       elapsed,
       summary.thrivingRegions === summary.totalRegions ? 1.24 : 0.44,
     );
-    animateGroupGlow(futureGate, elapsed * 2.4 + 1.2, 0.12);
 
     regionLanternDisplays.forEach((display, index) => {
       const body = display.holder;
@@ -8659,28 +8625,6 @@ function setMeshGlowBase(mesh: Mesh, intensity: number): void {
 
   mesh.userData.emissiveBase = intensity;
   mesh.material.emissiveIntensity = intensity;
-}
-
-function animateGroupGlow(group: Group, elapsed: number, amplitude = 0.16): void {
-  let glowIndex = 0;
-  const boost = (group.userData.glowBoost as number | undefined) ?? 1;
-
-  group.traverse((child) => {
-    if (!(child instanceof Mesh) || !(child.material instanceof MeshStandardMaterial)) {
-      return;
-    }
-
-    const base = child.userData.emissiveBase as number | undefined;
-    if (typeof base !== 'number') {
-      return;
-    }
-
-    child.material.emissiveIntensity = Math.max(
-      0,
-      base * boost + Math.sin(elapsed + glowIndex * 0.55) * amplitude * boost,
-    );
-    glowIndex += 1;
-  });
 }
 
 function setGroupGlow(group: Group, intensity: number): void {
