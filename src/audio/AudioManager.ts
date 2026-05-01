@@ -72,6 +72,7 @@ export class AudioManager {
   private lastFootstepRight = false;
   private readonly uiNarrationPlayers = new Map<UiNarrationId, HTMLAudioElement>();
   private activeUiNarration: HTMLAudioElement | null = null;
+  private interactionAudioLockedUntil = 0;
 
   constructor(private readonly settingsStore: SettingsStore) {
     this.settings = this.settingsStore.load();
@@ -237,15 +238,15 @@ export class AudioManager {
   }
 
   playPlantTone(): void {
-    this.playSample(taskFxSamples.plant, 0.86);
+    this.playSample(taskFxSamples.plant, 0.86, 'fx', true);
   }
 
   playRepairTone(): void {
-    this.playSample(taskFxSamples.repair, 0.98);
+    this.playSample(taskFxSamples.repair, 0.98, 'fx', true);
   }
 
   playReleaseTone(): void {
-    this.playSample(taskFxSamples.release, 1.08);
+    this.playSample(taskFxSamples.release, 1.08, 'fx', true);
   }
 
   playVoiceTone(): void {
@@ -253,25 +254,38 @@ export class AudioManager {
   }
 
   playPulseTone(): void {
-    this.playSample(taskFxSamples.pulse, 1.12);
+    this.playSample(taskFxSamples.pulse, 1.12, 'fx', true);
   }
 
-  playDialogueVoice(speakerId: string, line: string): boolean {
-    const played = this.playSample(dialogueVoiceSamples[speakerId]?.[line], 0.9, 'voice');
-    if (played) {
+  playDialogueVoice(speakerId: string, line: string): number {
+    const duration = this.playSample(
+      dialogueVoiceSamples[speakerId]?.[line],
+      0.9,
+      'voice',
+      true,
+    );
+    if (duration > 0) {
       this.duckAmbience();
     }
-    return played;
+    return duration;
   }
 
-  playDialogueLine(speakerId: string, line: string): void {
-    if (!this.playDialogueVoice(speakerId, line)) {
+  playDialogueLine(speakerId: string, line: string): number {
+    const duration = this.playDialogueVoice(speakerId, line);
+    if (duration > 0) {
+      return duration;
+    }
+    if (!this.settings.muted) {
       this.playVoiceTone();
     }
+    return 0;
   }
 
   playTaskCue(kind: TaskKind, taskId?: string): void {
-    if (taskId === 'awaken_fungi_lanterns' && this.playSample(taskFxSamples.lanternAwaken, 0.94)) {
+    if (
+      taskId === 'awaken_fungi_lanterns' &&
+      this.playSample(taskFxSamples.lanternAwaken, 0.94, 'fx', true) > 0
+    ) {
       return;
     }
 
@@ -293,7 +307,7 @@ export class AudioManager {
   }
 
   playRegionBloomCue(): void {
-    if (this.playSample(taskFxSamples.restorationCue, 0.92)) {
+    if (this.playSample(taskFxSamples.restorationCue, 0.92, 'fx', true) > 0) {
       return;
     }
     this.playPulseTone();
@@ -301,8 +315,22 @@ export class AudioManager {
 
   playReviewAnimalCue(
     animalId: keyof typeof reviewAnimalFxSamples,
-  ): void {
-    this.playSample(reviewAnimalFxSamples[animalId], 0.9);
+  ): number {
+    return this.playSample(reviewAnimalFxSamples[animalId], 0.9, 'fx', true);
+  }
+
+  isInteractionAudioBusy(): boolean {
+    if (!this.context) {
+      return false;
+    }
+    return this.context.currentTime < this.interactionAudioLockedUntil;
+  }
+
+  getInteractionAudioRemaining(): number {
+    if (!this.context) {
+      return 0;
+    }
+    return Math.max(0, this.interactionAudioLockedUntil - this.context.currentTime);
   }
 
   preloadUiNarration(kind: UiNarrationId): void {
@@ -361,7 +389,12 @@ export class AudioManager {
     this.playSample(movementFxSamples[kind], movementGain(kind));
   }
 
-  private playSample(url: string | undefined, gainValue: number, bus: 'fx' | 'voice' = 'fx'): boolean {
+  private playSample(
+    url: string | undefined,
+    gainValue: number,
+    bus: 'fx' | 'voice' = 'fx',
+    lockInteraction = false,
+  ): number {
     this.activate();
     if (
       !url ||
@@ -370,13 +403,13 @@ export class AudioManager {
       (bus === 'fx' && !this.fxBus) ||
       (bus === 'voice' && !this.voiceBus)
     ) {
-      return false;
+      return 0;
     }
 
     const buffer = this.sampleBuffers.get(url);
     if (!buffer) {
       void this.ensureSampleLoaded(url);
-      return false;
+      return 0;
     }
 
     const source = this.context.createBufferSource();
@@ -388,7 +421,13 @@ export class AudioManager {
     source.connect(gain);
     gain.connect(bus === 'voice' ? this.voiceBus! : this.fxBus!);
     source.start();
-    return true;
+    if (lockInteraction) {
+      this.interactionAudioLockedUntil = Math.max(
+        this.interactionAudioLockedUntil,
+        this.context.currentTime + buffer.duration + 0.08,
+      );
+    }
+    return buffer.duration;
   }
 
   private duckAmbience(): void {

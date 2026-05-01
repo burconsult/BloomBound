@@ -30,7 +30,9 @@ export interface AnimalVisualRig {
 export type AmbientAnimalAssetId =
   | 'review-animal-fox'
   | 'review-animal-wolf'
-  | 'review-animal-shiba';
+  | 'review-animal-shiba'
+  | 'review-animal-deer'
+  | 'review-animal-stag';
 
 export function createFoxVisual(accent = '#ffc57b'): AnimalVisualRig {
   const fallback = createProceduralFoxFallback(accent);

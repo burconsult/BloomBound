@@ -9,7 +9,10 @@ import {
   SphereGeometry,
   Vector3,
 } from 'three';
-import { createFoxVisual } from '../../assets/AnimalFactory';
+import {
+  createFoxVisual,
+  createImportedAnimalVisual,
+} from '../../assets/AnimalFactory';
 import { createMeadowCageProp } from '../../assets/PropFactory';
 import { AnimalActor } from '../../entities/AnimalActor';
 import type { Interactable } from '../../entities/Interactable';
@@ -299,6 +302,50 @@ export function buildCinderMeadowRegion(
     scene.add(actor.object);
     return actor;
   });
+  const deerActors = [
+    {
+      id: 'cinder_meadow_deer_1',
+      path: [
+        [-35.6, 0.02, -18.2],
+        [-32.8, 0.02, -21.0],
+        [-28.4, 0.02, -20.4],
+        [-26.4, 0.02, -16.8],
+        [-30.8, 0.02, -14.2],
+        [-35.6, 0.02, -18.2],
+      ],
+    },
+    {
+      id: 'cinder_meadow_deer_2',
+      path: [
+        [-22.8, 0.02, -13.0],
+        [-19.8, 0.02, -15.8],
+        [-20.6, 0.02, -20.4],
+        [-24.6, 0.02, -22.0],
+        [-26.1, 0.02, -17.4],
+        [-22.8, 0.02, -13.0],
+      ],
+    },
+  ].map((spec, index) => {
+    const actor = new AnimalActor(
+      createImportedAnimalVisual('review-animal-deer', {
+        targetHeight: 0.9,
+      }),
+      0.72,
+      0.018,
+    );
+    const path = spec.path.map(([x, y, z]) => (
+      new Vector3(
+        center.x + (x - center.x) * ACTION_AREA_SCALE,
+        y,
+        center.z + (z - center.z) * ACTION_AREA_SCALE,
+      )
+    ));
+    actor.setPosition(path[0]);
+    actor.object.rotation.y = index === 0 ? 0.8 : -1.1;
+    scene.add(actor.object);
+    actor.startPath(path, 1.7 + index * 1.1);
+    return { id: spec.id, actor, path, loopDelay: 4.0 + index * 0.8 };
+  });
 
   const foxPathWorld = layout.landmarks.foxPath.map(
     ([x, z]) => new Vector3(x, 0.28, z),
@@ -352,6 +399,8 @@ export function buildCinderMeadowRegion(
     createFoxReleaseInteractable(),
     createFoxAmbientInteractable(0),
     createFoxAmbientInteractable(1),
+    createDeerAmbientInteractable(0),
+    createDeerAmbientInteractable(1),
   );
 
   tickers.push((delta, elapsed) => {
@@ -392,6 +441,12 @@ export function buildCinderMeadowRegion(
         ];
         fox.startPath(loopPath, 0.6 + index * 0.4);
         foxRoamStarted[index] = true;
+      }
+    });
+    deerActors.forEach((deer) => {
+      deer.actor.update(delta, elapsed);
+      if (!deer.actor.isActive) {
+        deer.actor.startPath(deer.path, deer.loopDelay);
       }
     });
 
@@ -514,6 +569,32 @@ export function buildCinderMeadowRegion(
       },
       getFocusTarget() {
         return actor.object.position.clone().add(new Vector3(0, 0.58, 0));
+      },
+      getFocusStrength() {
+        return 0.24;
+      },
+    };
+  }
+
+  function createDeerAmbientInteractable(index: number): Interactable {
+    const deer = deerActors[index];
+    return {
+      id: deer.id,
+      object: deer.actor.object,
+      isActive() {
+        return true;
+      },
+      getPrompt() {
+        return 'E Greet the meadow deer';
+      },
+      interact(context) {
+        context.recordCreatureInteraction(deer.id);
+        context.audio.playReviewAnimalCue('deer');
+        context.bloom.spawnBurst(deer.actor.object.position.clone(), '#f3aa63', 0.7);
+        context.hud.setToast('The meadow deer snorted softly and kept to the warm grass.');
+      },
+      getFocusTarget() {
+        return deer.actor.object.position.clone().add(new Vector3(0, 0.72, 0));
       },
       getFocusStrength() {
         return 0.24;

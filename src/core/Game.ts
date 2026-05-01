@@ -303,6 +303,16 @@ export class Game {
           break;
         }
 
+        if (this.audio.isInteractionAudioBusy()) {
+          const remaining = this.audio.getInteractionAudioRemaining();
+          this.hud.setToast(
+            remaining > 1
+              ? 'Let the current voice or creature sound finish first.'
+              : 'Almost ready for the next interaction.',
+          );
+          break;
+        }
+
         this.captureInteractionFocus(interactable);
         interactable.interact({
           world: this.world,
@@ -607,7 +617,7 @@ export class Game {
           ? `${snapshot.description} Start the first chain reaction here.`
           : snapshot.stage === 'awakening'
             ? `${snapshot.description} The region is answering back. Keep the momentum going.`
-            : `${snapshot.description} This region is thriving.`,
+            : `${snapshot.description} This region is thriving. Return to Bloom Valley / Heart Grove through the portal to choose another world.`,
       progressRatio: snapshot.completionRatio,
       progressLabel: `${snapshot.completedTasks.length}/${snapshot.totalTasks} local tasks completed`,
       journey: this.buildJourneyState(),
@@ -718,7 +728,7 @@ export class Game {
     const nextTask = this.world.getNextIncompleteTask(this.activeRegionId);
     return nextTask
       ? `Explore ${this.world.getRegionDefinition(this.activeRegionId).displayName}. Next: ${nextTask.displayName}.`
-      : `${this.world.getRegionDefinition(this.activeRegionId).displayName} is complete. Return to Heart Grove or head to another path.`;
+      : `${this.world.getRegionDefinition(this.activeRegionId).displayName} is complete. Return to Bloom Valley / Heart Grove through the portal to choose another world.`;
   }
 
   private applyProfile(profile: PlayerProfile): void {

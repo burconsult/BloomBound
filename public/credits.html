@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bloombound Credits</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23081320'/%3E%3Ccircle cx='32' cy='34' r='18' fill='%238ff0b2'/%3E%3Cpath d='M32 12c8 6 12 13 12 22 0 6-5 11-12 11S20 40 20 34c0-9 4-16 12-22z' fill='%23fff2bd' fill-opacity='.72'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: 'Nunito Sans', 'Avenir Next', 'Trebuchet MS', sans-serif;
+        background: #081320;
+        color: #fff4df;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          radial-gradient(circle at 18% 12%, rgba(141, 227, 208, 0.18), transparent 28%),
+          radial-gradient(circle at 82% 8%, rgba(240, 197, 107, 0.16), transparent 24%),
+          linear-gradient(180deg, #132b36 0%, #081320 100%);
+      }
+
+      main {
+        width: min(760px, calc(100vw - 32px));
+        margin: 0 auto;
+        padding: 40px 0 56px;
+      }
+
+      h1,
+      h2 {
+        font-family: Georgia, 'Times New Roman', serif;
+        line-height: 1;
+      }
+
+      h1 {
+        margin: 0 0 12px;
+        font-size: clamp(2rem, 7vw, 3.2rem);
+      }
+
+      h2 {
+        margin: 28px 0 10px;
+        font-size: 1.25rem;
+      }
+
+      p,
+      li {
+        line-height: 1.65;
+        color: rgba(255, 244, 223, 0.86);
+      }
+
+      a {
+        color: #9de6d7;
+      }
+
+      ul {
+        padding-left: 1.2rem;
+      }
+
+      .panel {
+        padding: 22px;
+        border: 1px solid rgba(244, 219, 168, 0.2);
+        border-radius: 18px;
+        background: rgba(8, 19, 32, 0.72);
+        box-shadow: 0 24px 56px rgba(0, 0, 0, 0.28);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="panel">
+        <h1>Bloombound Credits</h1>
+        <p>
+          Made by <a href="https://x.com/burconsult" rel="noreferrer">burconsult</a>
+          for Vibe Jam 2026.
+        </p>
+
+        <h2>Stack</h2>
+        <ul>
+          <li>TypeScript, Vite, Three.js, and @pmndrs/vanilla.</li>
+          <li>Generated music, ambience, voice-over, dialogue, and gameplay FX.</li>
+          <li>Vercel Analytics and optional Upstash-backed public stats.</li>
+        </ul>
+
+        <h2>Models And Visual Sources</h2>
+        <p>
+          The live game uses imported, catalog-governed 3D assets from the project
+          asset registry, including Quaternius character and animal models, RTS
+          scenery packs, Poly Pizza review candidates, and creator-supplied
+          environment props.
+        </p>
+        <p>
+          Detailed per-asset licenses and source links are maintained in the
+          repository credits file and generated imported asset audit.
+        </p>
+
+        <h2>Design And Implementation</h2>
+        <p>
+          Bloombound combines AI-assisted code generation, curated imported
+          assets, procedural world dressing, generated audio, and manual release
+          review into a desktop browser game.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

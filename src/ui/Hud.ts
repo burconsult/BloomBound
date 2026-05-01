@@ -90,7 +90,7 @@ export class Hud {
 
     this.playerLine.className = 'hud-player';
     this.charmLine.className = 'hud-charm-line';
-    this.charmLine.textContent = 'Bloom Charms 0 / 13';
+    this.charmLine.textContent = 'Bloom Charms 0 / 18';
     this.valleyStatsLine.className = 'hud-valley-stats';
     this.valleyStatsLine.hidden = true;
 
@@ -176,6 +176,7 @@ export class Hud {
         <span class="hud-control-chip">Q Pulse</span>
         <span class="hud-control-chip">Esc UI</span>
       </div>
+      <a class="hud-credits-link" href="/credits.html" target="_blank" rel="noreferrer">Game Credits</a>
     `;
 
     this.portalCopy.className = 'hud-portal';

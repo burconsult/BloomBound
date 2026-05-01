@@ -56,7 +56,10 @@ export class NPC implements Interactable {
       subtitle: this.definition.title ?? this.definition.role,
     });
     this.setSpeaking(true);
-    context.audio.playDialogueLine(this.id, line);
+    const duration = context.audio.playDialogueLine(this.id, line);
+    window.setTimeout(() => {
+      this.setSpeaking(false);
+    }, Math.max(1200, duration * 1000));
     context.hud.setToast(
       this.definition.role
         ? `${this.definition.displayName} shared a ${this.definition.role.toLowerCase()} memory.`

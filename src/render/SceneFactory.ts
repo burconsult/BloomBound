@@ -12,6 +12,7 @@ import {
   MeshStandardMaterial,
   OctahedronGeometry,
   PlaneGeometry,
+  PointLight,
   PerspectiveCamera,
   RepeatWrapping,
   Scene,
@@ -516,7 +517,7 @@ function createHubSceneRuntime(world: WorldState, portal: PortalSystem): SceneRu
     },
   );
   bundles.set('heart_grove', heart.bundle);
-  mountHubBoundaryScenery(scene, colliders, importedDisplays, ambientUpdaters);
+  mountHubBoundaryScenery(scene, colliders, importedDisplays);
   mountHubNpcStaging(scene, colliders, importedDisplays);
   mountHubRegionPortals(
     scene,
@@ -526,6 +527,8 @@ function createHubSceneRuntime(world: WorldState, portal: PortalSystem): SceneRu
     heart.portalSurfaces,
     tickers,
   );
+  mountHubFlyingAccents(scene, interactables, importedDisplays, ambientUpdaters, world);
+  mountHubRoamingFauna(scene, interactables, ambientUpdaters, world);
 
   for (const npcDefinition of world
     .getNpcDefinitions()
@@ -904,6 +907,7 @@ interface HubAssetPlacement {
 }
 
 interface PortalWorldFlyingAccent {
+  id?: string;
   sourceId: string;
   center: [number, number, number];
   radiusX: number;
@@ -911,6 +915,9 @@ interface PortalWorldFlyingAccent {
   speed: number;
   phase: number;
   targetHeight: number;
+  label?: string;
+  toast?: string;
+  cue?: WildlifeCueId;
 }
 
 interface SceneNpcPlacement {
@@ -919,7 +926,7 @@ interface SceneNpcPlacement {
   padColor: string;
 }
 
-type WildlifeCueId = 'fox' | 'deer' | 'wolf';
+type WildlifeCueId = 'fox' | 'deer' | 'wolf' | 'crow' | 'hummingbird';
 
 interface PortalWorldRoamingAnimalSpec {
   id: string;
@@ -935,6 +942,18 @@ interface PortalWorldRoamingAnimalSpec {
   targetHeight?: number;
   rootScale?: [number, number, number];
   path: Array<[number, number, number]>;
+}
+
+interface PortalWorldStaticAnimalSpec {
+  id: string;
+  label: string;
+  toast: string;
+  cue: WildlifeCueId;
+  sourceId: string;
+  position: [number, number, number];
+  rotation?: number;
+  targetHeight: number;
+  rootScale?: [number, number, number];
 }
 
 function applySceneStageMood(
@@ -1068,7 +1087,7 @@ function mountPortalWorldScenery(
       mountSunkenGardenScenery(scene, interactables, colliders, importedDisplays, ambientUpdaters, center);
       break;
     case 'cinder_meadow':
-      mountCinderMeadowScenery(scene, colliders, importedDisplays, ambientUpdaters, center);
+      mountCinderMeadowScenery(scene, interactables, colliders, importedDisplays, ambientUpdaters, center);
       break;
     case 'mosslight_hollow':
       mountMosslightHollowScenery(scene, interactables, colliders, importedDisplays, ambientUpdaters, center);
@@ -1128,7 +1147,7 @@ function mountSunkenGardenScenery(
     { sourceId: 'review-scenery-grass-quaternius-alt', position: [4.6, 0.025, -6.2], rotation: 0.24, modelOverride: { targetHeight: 0.48 } },
     { sourceId: 'review-scenery-fence-user', position: [6.8, 0.02, -5.5], rotation: 1.02, colliderRadius: 0.32, modelOverride: { targetHeight: 0.68, rootScale: [0.58, 1, 0.88] } },
     { sourceId: 'review-scenery-flowers-creative', position: [-13.0, 0.025, -6.8], rotation: -0.18, modelOverride: { targetHeight: 0.42 } },
-    { sourceId: 'review-scenery-hut-rts', position: [-12.2, 0.02, 12.4], rotation: 0.54, colliderRadius: 0.82, modelOverride: { targetHeight: 1.36 } },
+    { sourceId: 'review-scenery-hut-rts', position: [-12.2, 0.02, 12.4], rotation: 0.54, colliderRadius: 0.68, modelOverride: { targetHeight: 1.16 } },
     { sourceId: 'review-scenery-grass-rts', position: [-12.2, 0.025, 10.8], rotation: 0.16, modelOverride: { targetHeight: 0.48 } },
     { sourceId: 'review-scenery-grass-quaternius-alt', position: [11.1, 0.025, 10.4], rotation: -0.12, modelOverride: { targetHeight: 0.46 } },
     { sourceId: 'review-scenery-flowers-creative', position: [-3.6, 0.025, -7.9], rotation: 0.22, modelOverride: { targetHeight: 0.44 } },
@@ -1137,19 +1156,19 @@ function mountSunkenGardenScenery(
     { sourceId: 'review-scenery-grass-rts', position: [-5.8, 0.025, 8.6], rotation: -0.2, modelOverride: { targetHeight: 0.5 } },
   ]);
 
-  mountPortalWorldFlyingAccents(scene, importedDisplays, ambientUpdaters, center, [
-    { sourceId: 'review-animal-hummingbird', center: [-7.4, 1.4, 0.8], radiusX: 1.2, radiusZ: 0.7, speed: 1.0, phase: 0.4, targetHeight: 0.22 },
-    { sourceId: 'review-animal-hummingbird-gold', center: [6.8, 1.5, -4.8], radiusX: 1.0, radiusZ: 0.74, speed: 1.12, phase: 1.6, targetHeight: 0.22 },
-    { sourceId: 'review-animal-hummingbird-rose', center: [4.9, 1.2, -6.6], radiusX: 0.72, radiusZ: 0.5, speed: 1.2, phase: 2.1, targetHeight: 0.2 },
+  mountPortalWorldFlyingAccents(scene, interactables, importedDisplays, ambientUpdaters, center, [
+    { id: 'sunken_hummingbird_mint', label: 'Greet the mint hummingbird', toast: 'The hummingbird flickered over the water with a soft flutter.', cue: 'hummingbird', sourceId: 'review-animal-hummingbird', center: [-7.4, 1.4, 0.8], radiusX: 1.2, radiusZ: 0.7, speed: 1.0, phase: 0.4, targetHeight: 0.22 },
+    { id: 'sunken_hummingbird_gold', label: 'Greet the gold hummingbird', toast: 'The gold hummingbird hummed above the fountain spray.', cue: 'hummingbird', sourceId: 'review-animal-hummingbird-gold', center: [6.8, 1.5, -4.8], radiusX: 1.0, radiusZ: 0.74, speed: 1.12, phase: 1.6, targetHeight: 0.22 },
+    { id: 'sunken_hummingbird_rose', label: 'Greet the rose hummingbird', toast: 'The rose hummingbird hovered close, then zipped away.', cue: 'hummingbird', sourceId: 'review-animal-hummingbird-rose', center: [4.9, 1.2, -6.6], radiusX: 0.72, radiusZ: 0.5, speed: 1.2, phase: 2.1, targetHeight: 0.2 },
   ]);
 
   mountPortalWorldRoamingFauna(scene, interactables, ambientUpdaters, center, [
     {
-      id: 'sunken_garden_hound',
-      assetId: 'review-animal-shiba',
-      cue: 'fox',
-      label: 'Greet the garden hound',
-      toast: 'The little hound answered with a bright bark and trotted on.',
+      id: 'sunken_garden_deer',
+      assetId: 'review-animal-deer',
+      cue: 'deer',
+      label: 'Greet the reed deer',
+      toast: 'The deer snorted softly and stepped back toward the reeds.',
       targetHeight: 0.9,
       moveSpeed: 0.74,
       path: [
@@ -1178,10 +1197,14 @@ function mountSunkenGardenScenery(
       ],
     },
   ]);
+  mountInteractiveBonfires(scene, interactables, colliders, importedDisplays, center, [
+    { id: 'sunken_bank_bonfire', position: [-12.6, 0.02, 2.8], rotation: 0.42 },
+  ]);
 }
 
 function mountCinderMeadowScenery(
   scene: Scene,
+  interactables: Interactable[],
   colliders: TraversalCollider[],
   importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>>,
   ambientUpdaters: Array<(delta: number, elapsed: number) => void>,
@@ -1204,10 +1227,9 @@ function mountCinderMeadowScenery(
     { sourceId: 'review-scenery-dead-trees-user', position: [-14.8, 0.02, -4.2], rotation: 0.28, colliderRadius: 1.2, modelOverride: { targetHeight: 3.8 } },
     { sourceId: 'review-scenery-pine-trees', position: [13.6, 0.02, -6.2], rotation: -0.18, colliderRadius: 1.0, modelOverride: { targetHeight: 3.9 } },
     { sourceId: 'review-scenery-tree-cluster-rts', position: [14.2, 0.02, 10.3], rotation: 0.16, colliderRadius: 1.04, modelOverride: { targetHeight: 3.5 } },
-    { sourceId: 'review-scenery-bonfire-user', position: [6.6, 0.02, 7.0], rotation: 0.24, colliderRadius: 0.58, modelOverride: { targetHeight: 0.46 } },
     { sourceId: 'review-scenery-wood-log-user', position: [5.5, 0.02, 8.0], rotation: 1.18, colliderRadius: 0.42, modelOverride: { targetHeight: 0.36 } },
     { sourceId: 'review-scenery-wood-log-user', position: [7.9, 0.02, 6.1], rotation: -0.48, colliderRadius: 0.42, modelOverride: { targetHeight: 0.34 } },
-    { sourceId: 'review-scenery-cart-user', position: [-10.8, 0.02, 8.8], rotation: 0.78, colliderRadius: 0.72, modelOverride: { targetHeight: 0.92 } },
+    { sourceId: 'review-scenery-cart-user', position: [-10.8, 0.02, 8.8], rotation: 0.78, colliderRadius: 0.54, modelOverride: { targetHeight: 0.7 } },
     { sourceId: 'review-scenery-wooden-wall-user', position: [-4.7, 0.02, -8.6], rotation: -0.34, colliderRadius: 0.66, modelOverride: { targetHeight: 0.86 } },
     { sourceId: 'review-scenery-fence-user', position: [-2.9, 0.02, -9.0], rotation: -0.28, colliderRadius: 0.38, modelOverride: { targetHeight: 0.74 } },
     { sourceId: 'review-scenery-rocks-rts', position: [-12.4, 0.02, 11.8], rotation: 0.12, colliderRadius: 0.6, modelOverride: { targetHeight: 0.66 } },
@@ -1228,8 +1250,15 @@ function mountCinderMeadowScenery(
     { sourceId: 'review-scenery-grass-rts', position: [4.6, 0.025, -7.2], rotation: -0.14, modelOverride: { targetHeight: 0.44 } },
   ]);
 
-  mountPortalWorldFlyingAccents(scene, importedDisplays, ambientUpdaters, center, [
-    { sourceId: 'review-animal-crow', center: [-12.0, 3.0, -5.4], radiusX: 2.5, radiusZ: 1.2, speed: 0.42, phase: 1.2, targetHeight: 0.4 },
+  mountPortalWorldFlyingAccents(scene, interactables, importedDisplays, ambientUpdaters, center, [
+    { id: 'cinder_hummingbird_ember', label: 'Greet the ember hummingbird', toast: 'The hummingbird shimmered through the warm meadow air.', cue: 'hummingbird', sourceId: 'review-animal-hummingbird-gold', center: [-11.2, 1.5, -5.8], radiusX: 1.1, radiusZ: 0.72, speed: 1.08, phase: 1.2, targetHeight: 0.22 },
+  ]);
+  mountPortalWorldStaticAnimals(scene, interactables, importedDisplays, center, [
+    { id: 'cinder_perched_crow', label: 'Listen to the perched crow', toast: 'The crow gave a dry caw from the deadwood.', cue: 'crow', sourceId: 'review-animal-crow', position: [-12.0, 2.85, -5.4], rotation: 0.7, targetHeight: 0.44 },
+  ]);
+  mountInteractiveBonfires(scene, interactables, colliders, importedDisplays, center, [
+    { id: 'cinder_camp_bonfire', position: [6.6, 0.02, 7.0], rotation: 0.24 },
+    { id: 'cinder_trail_bonfire', position: [-6.4, 0.02, 5.8], rotation: -0.18 },
   ]);
 }
 
@@ -1279,9 +1308,12 @@ function mountMosslightHollowScenery(
     { sourceId: 'review-scenery-flowers-creative', position: [8.6, 0.025, 8.2], rotation: -0.18, modelOverride: { targetHeight: 0.42 } },
   ]);
 
-  mountPortalWorldFlyingAccents(scene, importedDisplays, ambientUpdaters, center, [
-    { sourceId: 'review-animal-hummingbird-rose', center: [-5.6, 1.42, 2.8], radiusX: 1.0, radiusZ: 0.72, speed: 1.08, phase: 0.8, targetHeight: 0.2 },
-    { sourceId: 'review-animal-crow', center: [12.0, 3.2, -6.6], radiusX: 2.6, radiusZ: 1.3, speed: 0.36, phase: 2.4, targetHeight: 0.38 },
+  mountPortalWorldFlyingAccents(scene, interactables, importedDisplays, ambientUpdaters, center, [
+    { id: 'hollow_hummingbird_rose', label: 'Greet the hollow hummingbird', toast: 'The hummingbird fluttered between the lantern caps.', cue: 'hummingbird', sourceId: 'review-animal-hummingbird-rose', center: [-5.6, 1.42, 2.8], radiusX: 1.0, radiusZ: 0.72, speed: 1.08, phase: 0.8, targetHeight: 0.2 },
+    { id: 'hollow_hummingbird_mint', label: 'Greet the green hummingbird', toast: 'The green hummingbird answered with a tiny wing trill.', cue: 'hummingbird', sourceId: 'review-animal-hummingbird', center: [9.4, 1.68, -5.8], radiusX: 1.0, radiusZ: 0.7, speed: 1.02, phase: 2.4, targetHeight: 0.22 },
+  ]);
+  mountPortalWorldStaticAnimals(scene, interactables, importedDisplays, center, [
+    { id: 'hollow_perched_crow', label: 'Listen to the watchful crow', toast: 'The crow clicked once from the old fortress beam.', cue: 'crow', sourceId: 'review-animal-crow', position: [12.0, 2.68, -6.6], rotation: -0.45, targetHeight: 0.42 },
   ]);
 
   mountPortalWorldRoamingFauna(scene, interactables, ambientUpdaters, center, [
@@ -1319,6 +1351,26 @@ function mountMosslightHollowScenery(
         [-13.4, 0.02, 9.8],
       ],
     },
+    {
+      id: 'mosslight_hollow_deer',
+      assetId: 'review-animal-deer',
+      cue: 'deer',
+      label: 'Greet the mooncap deer',
+      toast: 'The deer dipped its head beside the mooncap ring.',
+      targetHeight: 0.9,
+      moveSpeed: 0.72,
+      path: [
+        [-4.8, 0.02, -5.2],
+        [-1.8, 0.02, -3.8],
+        [1.4, 0.02, -1.2],
+        [-1.1, 0.02, 2.8],
+        [-5.2, 0.02, 1.6],
+        [-4.8, 0.02, -5.2],
+      ],
+    },
+  ]);
+  mountInteractiveBonfires(scene, interactables, colliders, importedDisplays, center, [
+    { id: 'hollow_root_bonfire', position: [-8.4, 0.02, 7.0], rotation: 0.58 },
   ]);
 }
 
@@ -1369,18 +1421,21 @@ function mountCloudmillRidgeScenery(
     { sourceId: 'review-scenery-grass-rts', position: [3.6, 0.025, -8.2], rotation: -0.18, modelOverride: { targetHeight: 0.46 } },
   ]);
 
-  mountPortalWorldFlyingAccents(scene, importedDisplays, ambientUpdaters, center, [
-    { sourceId: 'review-animal-hummingbird-gold', center: [-5.4, 2.0, -2.8], radiusX: 1.3, radiusZ: 0.9, speed: 0.98, phase: 0.6, targetHeight: 0.22 },
-    { sourceId: 'review-animal-crow', center: [8.8, 4.1, 4.4], radiusX: 3.3, radiusZ: 1.8, speed: 0.42, phase: 2.0, targetHeight: 0.4 },
+  mountPortalWorldFlyingAccents(scene, interactables, importedDisplays, ambientUpdaters, center, [
+    { id: 'cloud_hummingbird_gold', label: 'Greet the sky hummingbird', toast: 'The sky hummingbird zipped through the lift current.', cue: 'hummingbird', sourceId: 'review-animal-hummingbird-gold', center: [-5.4, 2.0, -2.8], radiusX: 1.3, radiusZ: 0.9, speed: 0.98, phase: 0.6, targetHeight: 0.22 },
+    { id: 'cloud_hummingbird_blue', label: 'Greet the ridge hummingbird', toast: 'The ridge hummingbird fluttered above the rope route.', cue: 'hummingbird', sourceId: 'review-animal-hummingbird', center: [8.8, 2.4, 4.4], radiusX: 1.4, radiusZ: 0.82, speed: 1.16, phase: 2.0, targetHeight: 0.22 },
+  ]);
+  mountPortalWorldStaticAnimals(scene, interactables, importedDisplays, center, [
+    { id: 'cloud_perched_crow', label: 'Listen to the lookout crow', toast: 'The crow called once from the lookout post.', cue: 'crow', sourceId: 'review-animal-crow', position: [8.8, 3.25, 4.4], rotation: 0.35, targetHeight: 0.42 },
   ]);
 
   mountPortalWorldRoamingFauna(scene, interactables, ambientUpdaters, center, [
     {
-      id: 'cloudmill_ridge_hound',
-      assetId: 'review-animal-shiba',
-      cue: 'fox',
-      label: 'Greet the ridge hound',
-      toast: 'The ridge hound barked into the wind and bounded onward.',
+      id: 'cloudmill_ridge_deer',
+      assetId: 'review-animal-deer',
+      cue: 'deer',
+      label: 'Greet the ridge deer',
+      toast: 'The ridge deer snorted into the wind and bounded onward.',
       targetHeight: 0.94,
       moveSpeed: 0.76,
       path: [
@@ -1408,6 +1463,9 @@ function mountCloudmillRidgeScenery(
         [9.4, 0.02, 8.2],
       ],
     },
+  ]);
+  mountInteractiveBonfires(scene, interactables, colliders, importedDisplays, center, [
+    { id: 'cloudmill_lookout_bonfire', position: [10.1, 0.02, 7.4], rotation: -0.5 },
   ]);
 }
 
@@ -1471,6 +1529,7 @@ function mountPortalWorldAssetPlacements(
 
 function mountPortalWorldFlyingAccents(
   scene: Scene,
+  interactables: Interactable[],
   importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>>,
   ambientUpdaters: Array<(delta: number, elapsed: number) => void>,
   center: Vector3,
@@ -1491,6 +1550,14 @@ function mountPortalWorldFlyingAccents(
     );
     scene.add(imported.group);
     importedDisplays.push(imported);
+    if (flyer.id && flyer.label && flyer.toast && flyer.cue) {
+      interactables.push(createWildlifeInteractable({
+        id: flyer.id,
+        label: flyer.label,
+        toast: flyer.toast,
+        cue: flyer.cue,
+      }, imported.group));
+    }
     return {
       ...flyer,
       imported,
@@ -1515,6 +1582,139 @@ function mountPortalWorldFlyingAccents(
       flyer.imported.group.rotation.z = Math.sin(heading * 1.4) * 0.08;
     });
   });
+}
+
+function mountPortalWorldStaticAnimals(
+  scene: Scene,
+  interactables: Interactable[],
+  importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>>,
+  center: Vector3,
+  animals: PortalWorldStaticAnimalSpec[],
+): void {
+  for (const animal of animals) {
+    const imported = createImportedReviewFigure({
+      ...getLiveImportedAssetModelSpec(animal.sourceId, {
+        targetHeight: animal.targetHeight,
+        rootScale: animal.rootScale,
+      }),
+      bobAmplitude: 0,
+      bobSpeed: 0,
+      yaw: animal.rotation ?? 0,
+    });
+    imported.group.position.set(
+      center.x + animal.position[0],
+      animal.position[1],
+      center.z + animal.position[2],
+    );
+    applyShadowPolicy(imported.group);
+    scene.add(imported.group);
+    importedDisplays.push(imported);
+    interactables.push(createWildlifeInteractable(animal, imported.group));
+  }
+}
+
+function mountInteractiveBonfires(
+  scene: Scene,
+  interactables: Interactable[],
+  colliders: TraversalCollider[],
+  importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>>,
+  center: Vector3,
+  bonfires: Array<{
+    id: string;
+    position: [number, number, number];
+    rotation?: number;
+  }>,
+): void {
+  for (const bonfire of bonfires) {
+    const imported = createImportedReviewFigure({
+      ...getLiveImportedAssetModelSpec('review-scenery-bonfire-user', {
+        targetHeight: 0.48,
+      }),
+      bobAmplitude: 0,
+      bobSpeed: 0,
+      yaw: bonfire.rotation ?? 0,
+    });
+    imported.group.position.set(
+      center.x + bonfire.position[0],
+      bonfire.position[1],
+      center.z + bonfire.position[2],
+    );
+
+    const flame = createBonfireFlameRig();
+    flame.group.visible = false;
+    imported.group.add(flame.group);
+    applyShadowPolicy(imported.group);
+    scene.add(imported.group);
+    importedDisplays.push(imported);
+    pushCircleCollider(
+      colliders,
+      center.x + bonfire.position[0],
+      center.z + bonfire.position[2],
+      0.42,
+    );
+
+    let lit = false;
+    interactables.push({
+      id: bonfire.id,
+      object: imported.group,
+      isActive: () => true,
+      getPrompt: () => lit ? 'E Warm your hands at the bonfire' : 'E Light the bonfire',
+      interact(context) {
+        if (lit) {
+          context.audio.playPulseTone();
+          context.bloom.spawnBurst(imported.group.position.clone(), '#ffd7a2', 0.55);
+          context.hud.setToast('The lit bonfire warmed your hands.');
+          return;
+        }
+
+        lit = true;
+        flame.group.visible = true;
+        context.audio.playRepairTone();
+        context.bloom.spawnBurst(imported.group.position.clone(), '#ffbe73', 0.9);
+        context.hud.setToast('The bonfire caught and warmed the path.');
+      },
+      getFocusTarget() {
+        return imported.group.position.clone().add(new Vector3(0, 0.8, 0));
+      },
+      getFocusStrength() {
+        return 0.32;
+      },
+      update(elapsed) {
+        if (!lit) {
+          return;
+        }
+        flame.group.scale.setScalar(0.9 + Math.sin(elapsed * 7.4) * 0.08);
+        flame.light.intensity = 0.75 + Math.sin(elapsed * 9.2) * 0.12;
+      },
+    });
+  }
+}
+
+function createBonfireFlameRig(): { group: Group; light: PointLight } {
+  const group = new Group();
+  group.position.set(0, 0.34, 0);
+  const outer = new Mesh(
+    new ConeGeometry(0.16, 0.48, 7),
+    new MeshBasicMaterial({
+      color: '#ff9b45',
+      transparent: true,
+      opacity: 0.72,
+    }),
+  );
+  outer.position.y = 0.22;
+  const inner = new Mesh(
+    new ConeGeometry(0.09, 0.34, 7),
+    new MeshBasicMaterial({
+      color: '#ffe3a0',
+      transparent: true,
+      opacity: 0.9,
+    }),
+  );
+  inner.position.y = 0.2;
+  const light = new PointLight('#ffb56c', 0.75, 3.2, 1.8);
+  light.position.y = 0.35;
+  group.add(outer, inner, light);
+  return { group, light };
 }
 
 function mountPortalWorldRoamingFauna(
@@ -1571,8 +1771,8 @@ function createWildlifeInteractable(
   return {
     id: spec.id,
     object,
-    isActive: () => true,
-    getPrompt: () => `E ${spec.label}`,
+    isActive: () => object.visible,
+    getPrompt: () => object.visible ? `E ${spec.label}` : null,
     interact(context) {
       context.recordCreatureInteraction(spec.id);
       context.audio.playReviewAnimalCue(spec.cue);
@@ -1592,7 +1792,6 @@ function mountHubBoundaryScenery(
   scene: Scene,
   colliders: TraversalCollider[],
   importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>>,
-  ambientUpdaters: Array<(delta: number, elapsed: number) => void>,
 ): void {
   for (const ridge of [
     { position: [-18.8, -0.78, -17.6], scale: [8.2, 1.18, 4.6] as [number, number, number], color: '#3b5a42' },
@@ -1651,7 +1850,7 @@ function mountHubBoundaryScenery(
   mountHubAssetPlacements(scene, colliders, importedDisplays, [
     { sourceId: 'review-scenery-hut-rts', position: [-9.2, 0.02, 4.2], rotation: 1.1, colliderRadius: 0.7, modelOverride: { targetHeight: 1.08, rootScale: [0.76, 1, 0.76] } },
     { sourceId: 'review-scenery-well-user', position: [-14.1, 0.02, 11.4], rotation: -0.36, colliderRadius: 0.9, modelOverride: { targetHeight: 1.42 } },
-    { sourceId: 'review-scenery-cart-user', position: [13.3, 0.02, 11.1], rotation: -0.58, colliderRadius: 0.72, modelOverride: { targetHeight: 0.84, rootScale: [0.76, 1, 0.8] } },
+    { sourceId: 'review-scenery-cart-user', position: [13.3, 0.02, 11.1], rotation: -0.58, colliderRadius: 0.54, modelOverride: { targetHeight: 0.66, rootScale: [0.72, 1, 0.78] } },
     { sourceId: 'review-scenery-house', position: [11.4, 0.02, -12.8], rotation: -0.52, colliderRadius: 0.92, modelOverride: { targetHeight: 1.56, rootScale: [0.82, 1, 0.82] } },
     { sourceId: 'review-scenery-bonfire-user', position: [15.3, 0.02, -6.8], rotation: 0.24, colliderRadius: 0.7, modelOverride: { targetHeight: 0.54 } },
     { sourceId: 'review-scenery-wood-log-user', position: [13.6, 0.02, -7.7], rotation: 1.18, colliderRadius: 0.52, modelOverride: { targetHeight: 0.44 } },
@@ -1697,8 +1896,6 @@ function mountHubBoundaryScenery(
     { sourceId: 'review-scenery-grass-quaternius-alt', position: [12.9, 0.025, 9.9], rotation: -0.2, modelOverride: { targetHeight: 0.48 } },
   ]);
 
-  mountHubFlyingAccents(scene, importedDisplays, ambientUpdaters);
-  mountHubRoamingFauna(scene, ambientUpdaters);
 }
 
 function mountHubNpcStaging(
@@ -1819,11 +2016,17 @@ function mountHubAssetPlacements(
 
 function mountHubFlyingAccents(
   scene: Scene,
+  interactables: Interactable[],
   importedDisplays: Array<ReturnType<typeof createImportedReviewFigure>>,
   ambientUpdaters: Array<(delta: number, elapsed: number) => void>,
+  world: WorldState,
 ): void {
   const flyers = [
     {
+      id: 'hub_sunken_hummingbird',
+      unlockRegion: 'sunken_garden',
+      label: 'Greet the grove hummingbird',
+      toast: 'The hummingbird fluttered back from the restored water path.',
       sourceId: 'review-animal-hummingbird-gold',
       center: [-6.8, 1.25, 1.2] as [number, number, number],
       radiusX: 1.2,
@@ -1832,6 +2035,10 @@ function mountHubFlyingAccents(
       phase: 0.4,
     },
     {
+      id: 'hub_cinder_hummingbird',
+      unlockRegion: 'cinder_meadow',
+      label: 'Greet the warm hummingbird',
+      toast: 'The hummingbird carried a warm meadow trill into the grove.',
       sourceId: 'review-animal-hummingbird-rose',
       center: [4.2, 1.36, 4.8] as [number, number, number],
       radiusX: 1.0,
@@ -1840,16 +2047,20 @@ function mountHubFlyingAccents(
       phase: 1.6,
     },
     {
-      sourceId: 'review-animal-crow',
-      center: [-17.0, 3.1, -10.4] as [number, number, number],
-      radiusX: 2.8,
-      radiusZ: 1.4,
-      speed: 0.38,
+      id: 'hub_cloudmill_hummingbird',
+      unlockRegion: 'cloudmill_ridge',
+      label: 'Greet the sky hummingbird',
+      toast: 'The hummingbird rode a tiny lift current around the grove.',
+      sourceId: 'review-animal-hummingbird',
+      center: [-8.8, 1.42, -6.4] as [number, number, number],
+      radiusX: 1.15,
+      radiusZ: 0.78,
+      speed: 1.18,
       phase: 2.2,
     },
   ].map((spec) => {
     const reviewModel = getLiveImportedAssetModelSpec(spec.sourceId, {
-      targetHeight: spec.sourceId === 'review-animal-crow' ? 0.42 : 0.22,
+      targetHeight: 0.22,
     });
     const imported = createImportedReviewFigure({
       ...reviewModel,
@@ -1857,8 +2068,15 @@ function mountHubFlyingAccents(
       bobSpeed: 0,
     });
     imported.group.position.set(...spec.center);
+    imported.group.visible = false;
     scene.add(imported.group);
     importedDisplays.push(imported);
+    interactables.push(createWildlifeInteractable({
+      id: spec.id,
+      label: spec.label,
+      toast: spec.toast,
+      cue: 'hummingbird',
+    }, imported.group));
     return {
       ...spec,
       imported,
@@ -1868,6 +2086,11 @@ function mountHubFlyingAccents(
 
   ambientUpdaters.push((_delta, elapsed) => {
     flyers.forEach((flyer, index) => {
+      const visible = world.getRegionStage(flyer.unlockRegion) === 'thriving';
+      flyer.imported.group.visible = visible;
+      if (!visible) {
+        return;
+      }
       const heading = elapsed * flyer.speed + flyer.phase + index * 0.42;
       const nextX = flyer.center.x + Math.cos(heading) * flyer.radiusX;
       const nextZ = flyer.center.z + Math.sin(heading * 1.08) * flyer.radiusZ;
@@ -1886,10 +2109,18 @@ function mountHubFlyingAccents(
 
 function mountHubRoamingFauna(
   scene: Scene,
+  interactables: Interactable[],
   ambientUpdaters: Array<(delta: number, elapsed: number) => void>,
+  world: WorldState,
 ): void {
-  const foxes = [
+  const fauna = [
     {
+      id: 'hub_sunken_deer',
+      unlockRegion: 'sunken_garden',
+      assetId: 'review-animal-deer' as AmbientAnimalAssetId,
+      cue: 'deer' as WildlifeCueId,
+      label: 'Greet the grove deer',
+      toast: 'The deer snorted softly beside the restored water path.',
       accent: '#ffd58e',
       speed: 0.76,
       bobAmplitude: 0.024,
@@ -1904,6 +2135,12 @@ function mountHubRoamingFauna(
       ] as Array<[number, number, number]>,
     },
     {
+      id: 'hub_cinder_fox',
+      unlockRegion: 'cinder_meadow',
+      assetId: 'review-animal-fox' as AmbientAnimalAssetId,
+      cue: 'fox' as WildlifeCueId,
+      label: 'Greet the returning fox',
+      toast: 'The fox chirped from the warm grove grass.',
       accent: '#9fe6ff',
       speed: 0.82,
       bobAmplitude: 0.026,
@@ -1918,6 +2155,12 @@ function mountHubRoamingFauna(
       ] as Array<[number, number, number]>,
     },
     {
+      id: 'hub_mosslight_wolf',
+      unlockRegion: 'mosslight_hollow',
+      assetId: 'review-animal-wolf' as AmbientAnimalAssetId,
+      cue: 'wolf' as WildlifeCueId,
+      label: 'Listen to the grove wolf',
+      toast: 'The wolf gave a quiet, echoing howl.',
       accent: '#c8f2a4',
       speed: 0.72,
       bobAmplitude: 0.022,
@@ -1931,21 +2174,57 @@ function mountHubRoamingFauna(
         [-4.8, 0.02, -14.6],
       ] as Array<[number, number, number]>,
     },
+    {
+      id: 'hub_cloudmill_deer',
+      unlockRegion: 'cloudmill_ridge',
+      assetId: 'review-animal-deer' as AmbientAnimalAssetId,
+      cue: 'deer' as WildlifeCueId,
+      label: 'Greet the sky-route deer',
+      toast: 'The deer lifted its head toward the reopened sky route.',
+      accent: '#b0d6ff',
+      speed: 0.78,
+      bobAmplitude: 0.02,
+      loopDelay: 4.4,
+      path: [
+        [7.8, 0.02, 8.6],
+        [11.4, 0.02, 11.8],
+        [15.4, 0.02, 10.2],
+        [17.2, 0.02, 6.4],
+        [12.6, 0.02, 5.4],
+        [7.8, 0.02, 8.6],
+      ] as Array<[number, number, number]>,
+    },
   ].map((spec, index) => {
-    const visual = createFoxVisual(spec.accent);
-    visual.object.scale.setScalar(0.98 - index * 0.04);
+    const visual = spec.assetId === 'review-animal-fox'
+      ? createFoxVisual(spec.accent)
+      : createImportedAnimalVisual(spec.assetId, {
+          targetHeight: spec.assetId === 'review-animal-wolf' ? 0.96 : 0.9,
+        });
+    visual.object.scale.setScalar(0.98 - index * 0.035);
     applyShadowPolicy(visual.object);
     const actor = new AnimalActor(visual, spec.speed, spec.bobAmplitude);
     const path = spec.path.map(([x, y, z]) => new Vector3(x, y, z));
     actor.setPosition(path[0]);
     actor.object.rotation.y = index === 1 ? -1.2 : 0.8;
+    actor.object.visible = false;
     scene.add(actor.object);
-    actor.startPath(path, 1.1 + index * 0.7);
-    return { actor, path, loopDelay: spec.loopDelay };
+    interactables.push(createWildlifeInteractable(spec, actor.object));
+    return { ...spec, actor, path, loopDelay: spec.loopDelay, started: false };
   });
 
   ambientUpdaters.push((delta, elapsed) => {
-    foxes.forEach((entry) => {
+    fauna.forEach((entry, index) => {
+      const visible = world.getRegionStage(entry.unlockRegion) === 'thriving';
+      entry.actor.object.visible = visible;
+      if (!visible) {
+        entry.started = false;
+        entry.actor.stop();
+        return;
+      }
+      if (!entry.started) {
+        entry.actor.startPath(entry.path, 1.1 + index * 0.55);
+        entry.started = true;
+      }
       entry.actor.update(delta, elapsed);
       if (!entry.actor.isActive) {
         entry.actor.startPath(entry.path, entry.loopDelay);
@@ -4689,6 +4968,9 @@ function buildCloudmillRidge(
     bridgePlanks.push(plank);
     ropeAnchor.add(plank);
   }
+  bridgePlanks.forEach((plank) => {
+    plank.visible = world.isTaskComplete('mend_rope_route');
+  });
   for (const [x, z, rotation, accent] of [
     [0.48, -0.92, -0.26, '#d7f1ff'],
     [4.08, 0.94, 0.24, '#fff0c6'],
@@ -4792,7 +5074,7 @@ function buildCloudmillRidge(
       { assetId: 'review-animal-hummingbird', radius: 2.9, phase: 0, height: 3.9, speed: 0.92 },
       { assetId: 'review-animal-hummingbird-rose', radius: 3.2, phase: 1.2, height: 4.15, speed: 1.06 },
       { assetId: 'review-animal-hummingbird-gold', radius: 3.45, phase: 2.4, height: 4.0, speed: 0.98 },
-      { assetId: 'review-animal-crow', radius: 4.1, phase: 3.1, height: 4.6, speed: 0.58 },
+      { assetId: 'review-animal-hummingbird', radius: 3.9, phase: 3.1, height: 4.45, speed: 1.12 },
     ] as const) {
       const imported = createImportedReviewFigure({
         ...getImportedAssetModelSpec(config.assetId),
@@ -4968,7 +5250,7 @@ function buildCloudmillRidge(
         material.emissiveIntensity = 0.06 + ratio * 0.32;
       });
       bridgePlanks.forEach((plank) => {
-        plank.visible = !world.isTaskComplete('mend_rope_route');
+        plank.visible = world.isTaskComplete('mend_rope_route');
       });
       windmill.roofMaterial.emissiveIntensity = 0.06 + ratio * 0.18;
       windmill.windowMaterial.emissiveIntensity = 0.2 + ratio * 0.85;

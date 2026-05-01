@@ -451,7 +451,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     ambientClipMatchers: ['idle_headlow', 'idle_2', 'idle'],
     interactionClipMatchers: ['walk', 'gallop'],
   }),
-  entry('review-animal-deer', 'review', 'animal', 'Quaternius', 'CC0', 443, 'deer', { kind: 'circle', radius: 0.98 }, { kind: 'locomotion', ambient: ['idle_headlow', 'idle_2', 'idle', 'eating'], interact: ['walk', 'gallop'] }, false, {
+  entry('review-animal-deer', 'approved', 'animal', 'Quaternius', 'CC0', 443, 'deer', { kind: 'circle', radius: 0.98 }, { kind: 'locomotion', ambient: ['idle_headlow', 'idle_2', 'idle', 'eating'], interact: ['walk', 'gallop'] }, true, {
     url: '/models/review-deer-quaternius.glb',
     targetHeight: 1.18,
     yaw: -0.24,
