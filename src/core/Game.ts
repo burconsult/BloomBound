@@ -40,6 +40,11 @@ import type {
 import type { RegionStage } from '../world/types';
 import type { GameWorldMode } from '../render/SceneFactory';
 import type { GameSceneId, SceneRuntime } from '../render/regions/types';
+import {
+  CREATURE_CARE_GOAL,
+  CREATURE_CARE_TASK_IDS,
+  WILDLIFE_INTERACTION_IDS,
+} from '../content/journeyCounters';
 
 export type SceneRuntimeFactory = (
   world: WorldState,
@@ -56,14 +61,6 @@ const INTERACTION_FOCUS_HOLD_SECONDS = 3.2;
 const ACTIVE_SPEAKER_FOCUS_RANGE = 8.5;
 const TASK_INTERACTION_FOCUS_MAX_STRENGTH = 0.72;
 const NPC_SPEAKER_FOCUS_MAX_STRENGTH = 0.86;
-const WILDLIFE_INTERACTION_GOAL = 8;
-const CREATURE_CARE_TASK_IDS = [
-  'free_pollinators',
-  'guide_foxes_home',
-  'free_forest_spirit',
-  'guide_birds_skyward',
-] as const;
-
 export class Game {
   private readonly time = new Time();
   private readonly events = new EventBus<GameEvents>();
@@ -643,16 +640,16 @@ export class Game {
     const creatureCareTasks = CREATURE_CARE_TASK_IDS.filter((taskId) =>
       this.world.isTaskComplete(taskId),
     ).length;
-    const creatureInteractions = this.world.getCreatureInteractionCount();
+    const creatureInteractions = this.world.getCreatureInteractionCount(
+      WILDLIFE_INTERACTION_IDS,
+    );
     const creatureMoments = creatureCareTasks + creatureInteractions;
-    const creatureGoal =
-      CREATURE_CARE_TASK_IDS.length + WILDLIFE_INTERACTION_GOAL;
 
     const taskRatio = ratio(summary.completedTasks, summary.totalTasks);
     const worldRatio = ratio(summary.thrivingRegions, summary.totalRegions);
     const charmRatio = ratio(charmSummary.collected, charmSummary.total);
     const guideRatio = ratio(guidesHeard, guideTotal);
-    const creatureRatio = ratio(creatureMoments, creatureGoal);
+    const creatureRatio = ratio(creatureMoments, CREATURE_CARE_GOAL);
     const journeyRatio =
       (taskRatio + worldRatio + charmRatio + guideRatio + creatureRatio) / 5;
 
@@ -689,9 +686,9 @@ export class Game {
         },
         {
           label: 'Care',
-          value: `${creatureMoments}/${creatureGoal}`,
+          value: `${creatureMoments}/${CREATURE_CARE_GOAL}`,
           detail: 'care & wildlife',
-          tone: getProgressTone(creatureMoments, creatureGoal),
+          tone: getProgressTone(creatureMoments, CREATURE_CARE_GOAL),
         },
       ],
       worlds: this.world.getOuterRegionIds().map((regionId) => {
@@ -931,7 +928,7 @@ export class Game {
     const creatureCare =
       CREATURE_CARE_TASK_IDS.filter((taskId) =>
         this.world.isTaskComplete(taskId),
-      ).length + this.world.getCreatureInteractionCount();
+      ).length + this.world.getCreatureInteractionCount(WILDLIFE_INTERACTION_IDS);
 
     return {
       playerName: profile.username,
@@ -947,7 +944,7 @@ export class Game {
       guidesHeard: guideSummary.talked,
       totalGuides: guideSummary.total,
       creatureCare,
-      totalCreatureCare: CREATURE_CARE_TASK_IDS.length + WILDLIFE_INTERACTION_GOAL,
+      totalCreatureCare: CREATURE_CARE_GOAL,
       completedAt: new Date(),
     };
   }

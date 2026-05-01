@@ -214,8 +214,15 @@ export class WorldState {
     };
   }
 
-  getCreatureInteractionCount(): number {
-    return this.interactedCreatureIds.size;
+  getCreatureInteractionCount(validCreatureIds?: readonly string[]): number {
+    if (!validCreatureIds) {
+      return this.interactedCreatureIds.size;
+    }
+
+    const validCreatures = new Set(validCreatureIds);
+    return [...this.interactedCreatureIds].filter((creatureId) =>
+      validCreatures.has(creatureId),
+    ).length;
   }
 
   recordNpcInteraction(npcId: string): void {
