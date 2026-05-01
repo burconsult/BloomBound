@@ -148,10 +148,11 @@ canvas {
 .hud-header {
   top: 18px;
   left: 18px;
-  width: min(390px, calc(100vw - 36px));
-  max-height: calc(100vh - 112px);
-  padding: 18px 18px 16px;
-  border-radius: 28px 34px 24px 38px;
+  width: min(352px, calc(100vw - 36px));
+  max-height: calc(100vh - 170px);
+  padding: 14px;
+  border-radius: 20px 24px 18px 24px;
+  pointer-events: auto;
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(240, 197, 107, 0.42) transparent;
@@ -174,13 +175,13 @@ canvas {
 }
 
 .hud-stage {
-  padding: 6px 10px;
+  padding: 5px 9px;
   border-radius: 999px;
   background:
     linear-gradient(135deg, rgba(240, 197, 107, 0.2), color-mix(in srgb, var(--hud-accent) 22%, transparent));
   border: 1px solid rgba(248, 226, 181, 0.28);
-  font-size: 0.72rem;
-  letter-spacing: 0.14em;
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: #fff6e2;
   box-shadow: inset 0 0 0 1px rgba(255, 242, 212, 0.08);
@@ -191,11 +192,11 @@ canvas {
   align-items: center;
   gap: 8px;
   margin-top: 10px;
-  padding: 8px 12px;
+  padding: 6px 10px;
   border-radius: 18px 24px 19px 24px;
   background: linear-gradient(135deg, rgba(240, 197, 107, 0.08), rgba(125, 185, 216, 0.08));
   border: 1px solid rgba(246, 221, 170, 0.14);
-  font-size: 0.84rem;
+  font-size: 0.8rem;
   color: rgba(255, 236, 191, 0.94);
 }
 
@@ -214,13 +215,13 @@ canvas {
   align-items: center;
   gap: 8px;
   margin-top: 9px;
-  padding: 7px 12px;
+  padding: 6px 10px;
   width: fit-content;
   border-radius: 16px 22px 18px 20px;
   background: linear-gradient(135deg, rgba(240, 197, 107, 0.18), rgba(110, 165, 143, 0.12));
   border: 1px solid rgba(250, 229, 181, 0.18);
-  font-size: 0.77rem;
-  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: rgba(255, 238, 206, 0.92);
 }
@@ -259,26 +260,26 @@ canvas {
 }
 
 .hud-region {
-  margin-top: 14px;
+  margin-top: 11px;
   font-family: var(--font-display);
   font-variation-settings: 'SOFT' 120;
-  font-size: clamp(1.5rem, 2vw, 1.85rem);
+  font-size: 1.42rem;
   line-height: 0.98;
   font-weight: 800;
   letter-spacing: 0.02em;
 }
 
 .hud-copy {
-  margin-top: 12px;
-  line-height: 1.58;
-  font-size: 0.95rem;
+  margin-top: 10px;
+  line-height: 1.45;
+  font-size: 0.84rem;
   color: var(--ink-soft);
 }
 
 .hud-progress-label {
-  margin-top: 14px;
-  font-size: 0.76rem;
-  letter-spacing: 0.14em;
+  margin-top: 11px;
+  font-size: 0.68rem;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
   color: rgba(215, 234, 255, 0.72);
 }
@@ -305,12 +306,12 @@ canvas {
 
 .hud-journey {
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  gap: 13px;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 10px;
   align-items: center;
-  margin-top: 14px;
-  padding: 12px;
-  border-radius: 24px 30px 22px 30px;
+  margin-top: 11px;
+  padding: 10px;
+  border-radius: 18px 22px 16px 22px;
   background:
     radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--hud-accent) 20%, transparent), transparent 34%),
     linear-gradient(135deg, rgba(255, 248, 229, 0.065), rgba(255, 255, 255, 0.025));
@@ -322,8 +323,8 @@ canvas {
   display: grid;
   place-items: center;
   align-content: center;
-  width: 84px;
-  height: 84px;
+  width: 68px;
+  height: 68px;
   border-radius: 42% 58% 49% 51%;
   background:
     radial-gradient(circle at center, rgba(13, 29, 38, 0.94) 0 55%, transparent 56%),
@@ -340,15 +341,15 @@ canvas {
 
 .hud-journey-percent {
   font-family: var(--font-display);
-  font-size: 1.45rem;
+  font-size: 1.16rem;
   line-height: 1;
   color: #fff7de;
 }
 
 .hud-journey-label {
   margin-top: 2px;
-  font-size: 0.57rem;
-  letter-spacing: 0.12em;
+  font-size: 0.5rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: rgba(221, 238, 235, 0.72);
 }
@@ -359,14 +360,14 @@ canvas {
 
 .hud-journey-stats {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .hud-journey-stat {
   min-width: 0;
-  padding: 8px 9px;
-  border-radius: 16px 20px 15px 20px;
+  padding: 7px 8px;
+  border-radius: 12px 15px 11px 15px;
   background: rgba(255, 255, 255, 0.045);
   border: 1px solid rgba(255, 241, 209, 0.08);
 }
@@ -392,30 +393,74 @@ canvas {
 
 .hud-journey-stat strong {
   font-family: var(--font-display);
-  font-size: 1rem;
+  font-size: 0.92rem;
   line-height: 1;
   color: #fff6dd;
 }
 
 .hud-journey-stat span {
   margin-top: 3px;
-  font-size: 0.68rem;
-  letter-spacing: 0.12em;
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: rgba(255, 236, 191, 0.76);
 }
 
 .hud-journey-stat small {
-  margin-top: 2px;
-  font-size: 0.69rem;
-  color: rgba(221, 237, 235, 0.64);
+  display: none;
+}
+
+.hud-details-toggle {
+  appearance: none;
+  width: 100%;
+  min-height: 34px;
+  margin-top: 10px;
+  border: 1px solid rgba(244, 219, 168, 0.16);
+  border-radius: 14px 18px 13px 18px;
+  background:
+    linear-gradient(135deg, rgba(240, 197, 107, 0.12), rgba(125, 185, 216, 0.08)),
+    rgba(255, 255, 255, 0.04);
+  color: rgba(255, 245, 221, 0.92);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.hud-details-toggle::after {
+  content: ' +';
+}
+
+.hud-details-toggle.is-open::after {
+  content: ' -';
+}
+
+.hud-details-panel {
+  display: grid;
+  overflow: hidden;
+  transition:
+    opacity 140ms ease,
+    max-height 160ms ease;
+}
+
+.hud-details-panel.is-collapsed {
+  max-height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hud-details-panel:not(.is-collapsed) {
+  max-height: 560px;
+  opacity: 1;
 }
 
 .hud-world-track {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
-  margin-top: 9px;
+  margin-top: 10px;
 }
 
 .hud-world-node {
@@ -491,8 +536,8 @@ canvas {
 
 .hud-tasks {
   display: grid;
-  gap: 8px;
-  margin: 14px 0 0;
+  gap: 6px;
+  margin: 10px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -501,9 +546,9 @@ canvas {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 42px;
-  padding: 10px 12px;
-  border-radius: 18px 24px 16px 22px;
+  min-height: 34px;
+  padding: 7px 10px;
+  border-radius: 13px 17px 12px 17px;
   background: rgba(255, 250, 237, 0.04);
   border: 1px solid rgba(248, 228, 190, 0.08);
 }
@@ -538,7 +583,7 @@ canvas {
 }
 
 .hud-task-text {
-  font-size: 0.9rem;
+  font-size: 0.82rem;
   color: rgba(254, 246, 220, 0.86);
 }
 
@@ -549,8 +594,8 @@ canvas {
   z-index: 4;
   pointer-events: auto;
   appearance: none;
-  min-height: 44px;
-  padding: 0 18px;
+  min-height: 40px;
+  padding: 0 15px;
   border: 1px solid rgba(255, 241, 207, 0.2);
   border-radius: 999px 999px 999px 28px;
   background:
@@ -562,8 +607,9 @@ canvas {
     0 16px 34px rgba(2, 7, 18, 0.32),
     0 0 28px color-mix(in srgb, var(--hud-accent) 22%, transparent);
   font: inherit;
+  font-size: 0.84rem;
   font-weight: 900;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
   transition:
@@ -580,11 +626,11 @@ canvas {
 }
 
 .hud-corner {
-  top: 74px;
+  top: 68px;
   right: 18px;
-  width: min(320px, calc(100vw - 36px));
-  padding: 18px 18px 16px;
-  border-radius: 34px 26px 36px 24px;
+  width: min(292px, calc(100vw - 36px));
+  padding: 15px;
+  border-radius: 22px 18px 24px 18px;
   pointer-events: auto;
   transform-origin: top right;
   transition:
@@ -817,13 +863,13 @@ canvas {
 }
 
 .intro-panel {
-  width: min(500px, calc(100vw - 24px));
-  max-height: calc(100vh - 32px);
-  padding: 22px;
+  width: min(430px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  padding: 18px;
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(240, 197, 107, 0.42) transparent;
-  border-radius: 34px 46px 30px 44px;
+  border-radius: 24px 30px 22px 30px;
   background:
     linear-gradient(180deg, rgba(18, 40, 50, 0.96), rgba(7, 12, 22, 0.94));
   border: 1px solid rgba(246, 224, 182, 0.18);
@@ -842,37 +888,38 @@ canvas {
 }
 
 .intro-title {
-  margin: 9px 0 0;
+  margin: 7px 0 0;
   font-family: var(--font-display);
   font-variation-settings: 'SOFT' 125;
-  font-size: clamp(1.85rem, 4vw, 2.45rem);
+  font-size: clamp(1.55rem, 3vw, 2rem);
   line-height: 0.94;
 }
 
 .intro-copy {
-  margin: 11px 0 0;
-  line-height: 1.48;
+  margin: 8px 0 0;
+  line-height: 1.4;
+  font-size: 0.92rem;
   color: rgba(255, 244, 219, 0.82);
 }
 
 .intro-route-note {
-  margin-top: 12px;
-  padding: 11px 13px;
-  border-radius: 20px 26px 18px 24px;
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 16px 20px 14px 20px;
   background:
     linear-gradient(135deg, rgba(240, 197, 107, 0.1), rgba(141, 227, 208, 0.09)),
     rgba(255, 255, 255, 0.035);
   border: 1px solid rgba(255, 245, 219, 0.08);
   color: rgba(230, 250, 237, 0.86);
-  line-height: 1.45;
-  font-size: 0.9rem;
+  line-height: 1.38;
+  font-size: 0.84rem;
 }
 
 .intro-fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 96px;
-  gap: 12px;
-  margin-top: 16px;
+  gap: 10px;
+  margin-top: 12px;
   align-items: end;
 }
 
@@ -930,9 +977,9 @@ canvas {
 
 .intro-field span {
   display: block;
-  margin-bottom: 8px;
-  font-size: 0.8rem;
-  letter-spacing: 0.16em;
+  margin-bottom: 6px;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: rgba(255, 236, 191, 0.72);
 }
@@ -941,10 +988,10 @@ canvas {
 .intro-field input[type='color'] {
   width: 100%;
   border: 1px solid rgba(255, 241, 207, 0.14);
-  border-radius: 18px 24px 18px 24px;
+  border-radius: 14px 18px 14px 18px;
   background: rgba(255, 255, 255, 0.08);
   color: #fff4d9;
-  padding: 13px 14px;
+  padding: 10px 12px;
   font: inherit;
 }
 
@@ -956,23 +1003,23 @@ canvas {
 }
 
 .intro-field input[type='color'] {
-  height: 54px;
+  height: 44px;
   padding: 6px;
 }
 
 .intro-swatches {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(46px, 1fr));
-  gap: 10px;
-  margin-top: 12px;
+  gap: 8px;
+  margin-top: 10px;
 }
 
 .intro-swatch {
   appearance: none;
   width: 100%;
-  min-height: 46px;
+  min-height: 34px;
   border: none;
-  border-radius: 16px 22px 16px 20px;
+  border-radius: 12px 16px 12px 16px;
   background:
     radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.55), transparent 28%),
     var(--swatch-color);
@@ -1040,20 +1087,35 @@ canvas {
 }
 
 .intro-tips {
-  margin: 14px 0 0;
-  font-size: 0.84rem;
-  line-height: 1.55;
-  color: rgba(222, 238, 255, 0.74);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+}
+
+.intro-tips span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 5px 8px;
+  border-radius: 11px 14px 10px 14px;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--intro-accent, #8de3d0) 16%, transparent), rgba(255, 255, 255, 0.04)),
+    rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 241, 207, 0.1);
+  color: rgba(235, 247, 245, 0.88);
+  font-size: 0.74rem;
+  font-weight: 800;
 }
 
 .intro-narration {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 14px;
-  padding: 12px 14px;
-  border-radius: 20px 26px 18px 24px;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 11px;
+  border-radius: 16px 20px 14px 20px;
   background:
     linear-gradient(135deg, rgba(110, 165, 143, 0.18), rgba(125, 185, 216, 0.12)),
     radial-gradient(circle at top right, rgba(240, 197, 107, 0.12), transparent 46%);
@@ -1062,14 +1124,14 @@ canvas {
 
 .intro-narration-status {
   margin: 0;
-  line-height: 1.4;
-  font-size: 0.88rem;
+  line-height: 1.35;
+  font-size: 0.8rem;
   color: rgba(243, 247, 241, 0.9);
 }
 
 .intro-narration-actions {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   margin-top: 0;
   flex: 0 0 auto;
 }
@@ -1077,12 +1139,12 @@ canvas {
 .intro-narration-actions button,
 .farewell-actions button {
   appearance: none;
-  min-height: 42px;
+  min-height: 36px;
   border: 1px solid rgba(255, 241, 207, 0.14);
-  border-radius: 18px 24px 16px 24px;
+  border-radius: 14px 18px 13px 18px;
   background: rgba(255, 255, 255, 0.08);
   color: #fff4d9;
-  padding: 0 16px;
+  padding: 0 12px;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -1109,19 +1171,19 @@ canvas {
 .intro-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 16px;
+  gap: 10px;
+  margin-top: 12px;
 }
 
 .intro-actions button {
-  flex: 1 1 150px;
+  flex: 1 1 130px;
   appearance: none;
-  min-height: 44px;
+  min-height: 40px;
   border: 1px solid rgba(255, 241, 207, 0.14);
-  border-radius: 18px 24px 16px 24px;
+  border-radius: 14px 18px 13px 18px;
   background: rgba(255, 255, 255, 0.08);
   color: #fff4d9;
-  padding: 0 18px;
+  padding: 0 14px;
   font: inherit;
   font-weight: 700;
   cursor: pointer;

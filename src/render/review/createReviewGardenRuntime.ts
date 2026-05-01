@@ -1537,7 +1537,7 @@ function mountReviewBridgeCrossing(
 
   let nextCrowAt = 4.2;
   audioTickers.push((elapsed, audio) => {
-    if (!crow || !audio.experimentalFx) {
+    if (!crow) {
       return;
     }
     if (elapsed < nextCrowAt) {

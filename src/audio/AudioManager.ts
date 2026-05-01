@@ -63,13 +63,9 @@ export class AudioManager {
   private loopBus: GainNode | null = null;
   private musicBus: GainNode | null = null;
   private musicFilter: BiquadFilterNode | null = null;
-  private ambientGain: GainNode | null = null;
-  private droneA: OscillatorNode | null = null;
-  private droneB: OscillatorNode | null = null;
   private readonly sampleBuffers = new Map<string, AudioBuffer | null>();
   private readonly sampleLoads = new Map<string, Promise<AudioBuffer | null>>();
   private readonly loops: Partial<Record<LoopId, LoopPlaybackState>> = {};
-  private currentStage: RegionStage = 'blighted';
   private valleyProgress = 0;
   private environmentLayers: EnvironmentLayers = { ...EMPTY_LAYERS };
   private footstepTimer = 0;
@@ -85,18 +81,6 @@ export class AudioManager {
     return this.settings.muted;
   }
 
-  get experimentalVoice(): boolean {
-    return this.settings.experimentalVoice;
-  }
-
-  get experimentalFx(): boolean {
-    return this.settings.experimentalFx;
-  }
-
-  get musicEnabled(): boolean {
-    return this.settings.musicEnabled;
-  }
-
   activate(): void {
     this.ensureContext();
     if (!this.context) {
@@ -109,7 +93,6 @@ export class AudioManager {
 
     void this.preloadEnabledAudio();
     this.ensureLoopsRunning();
-    this.applyStageState();
     this.updateLoopMix();
   }
 
@@ -142,22 +125,6 @@ export class AudioManager {
       this.musicFilter.frequency.value = 900;
       this.musicFilter.Q.value = 0.4;
       this.musicFilter.connect(this.musicBus);
-
-      this.ambientGain = this.context.createGain();
-      this.ambientGain.gain.value = 0.0001;
-      this.ambientGain.connect(this.masterGain);
-
-      this.droneA = this.context.createOscillator();
-      this.droneA.type = 'triangle';
-      this.droneA.frequency.value = 164;
-      this.droneA.connect(this.ambientGain);
-      this.droneA.start();
-
-      this.droneB = this.context.createOscillator();
-      this.droneB.type = 'sine';
-      this.droneB.frequency.value = 246;
-      this.droneB.connect(this.ambientGain);
-      this.droneB.start();
     }
   }
 
@@ -180,57 +147,12 @@ export class AudioManager {
     return this.settings.muted;
   }
 
-  toggleExperimentalVoice(): boolean {
-    this.settings.experimentalVoice = !this.settings.experimentalVoice;
-    this.settingsStore.save(this.settings);
-    void this.preloadEnabledAudio();
-    return this.settings.experimentalVoice;
-  }
-
-  toggleExperimentalFx(): boolean {
-    this.settings.experimentalFx = !this.settings.experimentalFx;
-    this.settingsStore.save(this.settings);
-    void this.preloadEnabledAudio();
-    this.updateLoopMix();
-    return this.settings.experimentalFx;
-  }
-
-  toggleMusic(): boolean {
-    this.settings.musicEnabled = !this.settings.musicEnabled;
-    this.settingsStore.save(this.settings);
-    this.activate();
-    this.updateLoopMix();
-    return this.settings.musicEnabled;
-  }
-
-  applyStage(stage: RegionStage): void {
-    this.currentStage = stage;
+  applyStage(_stage: RegionStage): void {
     if (!this.context) {
       return;
     }
 
-    this.applyStageState();
-  }
-
-  private applyStageState(): void {
-    if (!this.droneA || !this.droneB || !this.ambientGain || !this.context) {
-      return;
-    }
-
-    const target =
-      this.currentStage === 'blighted'
-        ? { a: 146, b: 220, gain: 0.035 }
-        : this.currentStage === 'awakening'
-          ? { a: 174, b: 261, gain: 0.05 }
-          : { a: 196, b: 294, gain: 0.075 };
-
-    const ambientScale = this.shouldUseSyntheticBed() ? 0.22 : 0;
-    this.droneA.frequency.linearRampToValueAtTime(target.a, this.context.currentTime + 0.35);
-    this.droneB.frequency.linearRampToValueAtTime(target.b, this.context.currentTime + 0.35);
-    this.ambientGain.gain.linearRampToValueAtTime(
-      target.gain * ambientScale,
-      this.context.currentTime + 0.35,
-    );
+    this.updateLoopMix();
   }
 
   setValleyProgress(progress: number): void {
@@ -259,7 +181,7 @@ export class AudioManager {
       return;
     }
 
-    if (this.context && this.settings.musicEnabled) {
+    if (this.context) {
       this.ensureLoopsRunning();
     }
   }
@@ -312,54 +234,29 @@ export class AudioManager {
     } else {
       this.footstepTimer = 0;
     }
-
   }
 
   playPlantTone(): void {
-    if (this.experimentalFx && this.playSample(taskFxSamples.plant, 0.86)) {
-      return;
-    }
-
-    this.playTone(523.25, 0.18, 'triangle', 0.12);
-    this.playTone(659.25, 0.26, 'sine', 0.08);
+    this.playSample(taskFxSamples.plant, 0.86);
   }
 
   playRepairTone(): void {
-    if (this.experimentalFx && this.playSample(taskFxSamples.repair, 0.98)) {
-      return;
-    }
-
-    this.playTone(220, 0.22, 'square', 0.1);
-    this.playTone(329.63, 0.28, 'triangle', 0.08);
+    this.playSample(taskFxSamples.repair, 0.98);
   }
 
   playReleaseTone(): void {
-    if (this.experimentalFx && this.playSample(taskFxSamples.release, 1.08)) {
-      return;
-    }
-
-    this.playTone(392, 0.14, 'triangle', 0.12);
-    this.playTone(523.25, 0.24, 'triangle', 0.1);
-    this.playTone(784, 0.32, 'sine', 0.06);
+    this.playSample(taskFxSamples.release, 1.08);
   }
 
   playVoiceTone(): void {
-    this.playTone(311.13, 0.11, 'sine', 0.04);
+    // Voice playback is file-based only for the release build.
   }
 
   playPulseTone(): void {
-    if (this.experimentalFx && this.playSample(taskFxSamples.pulse, 1.12)) {
-      return;
-    }
-
-    this.playTone(440, 0.1, 'triangle', 0.06);
+    this.playSample(taskFxSamples.pulse, 1.12);
   }
 
   playDialogueVoice(speakerId: string, line: string): boolean {
-    if (!this.experimentalVoice) {
-      return false;
-    }
-
     const played = this.playSample(dialogueVoiceSamples[speakerId]?.[line], 0.9, 'voice');
     if (played) {
       this.duckAmbience();
@@ -374,10 +271,8 @@ export class AudioManager {
   }
 
   playTaskCue(kind: TaskKind, taskId?: string): void {
-    if (this.experimentalFx) {
-      if (taskId === 'awaken_fungi_lanterns' && this.playSample(taskFxSamples.lanternAwaken, 0.94)) {
-        return;
-      }
+    if (taskId === 'awaken_fungi_lanterns' && this.playSample(taskFxSamples.lanternAwaken, 0.94)) {
+      return;
     }
 
     switch (kind) {
@@ -398,7 +293,7 @@ export class AudioManager {
   }
 
   playRegionBloomCue(): void {
-    if (this.experimentalFx && this.playSample(taskFxSamples.restorationCue, 0.92)) {
+    if (this.playSample(taskFxSamples.restorationCue, 0.92)) {
       return;
     }
     this.playPulseTone();
@@ -407,10 +302,7 @@ export class AudioManager {
   playReviewAnimalCue(
     animalId: keyof typeof reviewAnimalFxSamples,
   ): void {
-    if (this.experimentalFx && this.playSample(reviewAnimalFxSamples[animalId], 0.9)) {
-      return;
-    }
-    this.playPulseTone();
+    this.playSample(reviewAnimalFxSamples[animalId], 0.9);
   }
 
   preloadUiNarration(kind: UiNarrationId): void {
@@ -466,53 +358,7 @@ export class AudioManager {
   }
 
   private playMovementCue(kind: MovementCueId): void {
-    if (this.experimentalFx && this.playSample(movementFxSamples[kind], movementGain(kind))) {
-      return;
-    }
-
-    switch (kind) {
-      case 'footstepA':
-      case 'footstepB':
-        this.playTone(180, 0.06, 'triangle', 0.022);
-        break;
-      case 'jump':
-        this.playTone(340, 0.1, 'sine', 0.04);
-        break;
-      case 'land':
-        this.playTone(132, 0.11, 'triangle', 0.045);
-        break;
-      case 'dash':
-        this.playTone(520, 0.07, 'triangle', 0.036);
-        break;
-    }
-  }
-
-  private playTone(
-    frequency: number,
-    duration: number,
-    type: OscillatorType,
-    gainValue: number,
-  ): void {
-    this.activate();
-    if (!this.context || !this.fxBus || this.settings.muted) {
-      return;
-    }
-
-    const oscillator = this.context.createOscillator();
-    oscillator.type = type;
-    oscillator.frequency.value = frequency;
-
-    const gain = this.context.createGain();
-    gain.gain.value = 0.0001;
-    oscillator.connect(gain);
-    gain.connect(this.fxBus);
-
-    const now = this.context.currentTime;
-    gain.gain.exponentialRampToValueAtTime(gainValue, now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-    oscillator.start(now);
-    oscillator.stop(now + duration + 0.02);
+    this.playSample(movementFxSamples[kind], movementGain(kind));
   }
 
   private playSample(url: string | undefined, gainValue: number, bus: 'fx' | 'voice' = 'fx'): boolean {
@@ -622,7 +468,6 @@ export class AudioManager {
     }
 
     this.ensureLoopsRunning();
-    this.applyStageState();
 
     const now = this.context.currentTime;
     const musicTarget = this.getMusicBusTarget();
@@ -638,37 +483,35 @@ export class AudioManager {
     const bloomLift = Math.max(this.valleyProgress - 0.08, 0);
     this.rampLoopGain(
       'musicBed',
-      this.settings.musicEnabled ? Math.max(0.18, 0.34 - this.valleyProgress * 0.09) : 0,
+      Math.max(0.18, 0.34 - this.valleyProgress * 0.09),
     );
     this.rampLoopGain(
       'musicBloom',
-      this.settings.musicEnabled ? bloomLift * 0.42 : 0,
+      bloomLift * 0.42,
     );
     this.rampLoopGain(
       'birds',
-      this.settings.musicEnabled
-        ? 0.025 + this.valleyProgress * 0.16 + this.environmentLayers.birds * 0.22
-        : 0,
+      0.025 + this.valleyProgress * 0.16 + this.environmentLayers.birds * 0.22,
     );
     this.rampLoopGain(
       'bees',
-      this.settings.musicEnabled ? this.environmentLayers.bees * 0.18 : 0,
+      this.environmentLayers.bees * 0.18,
     );
     this.rampLoopGain(
       'water',
-      this.settings.musicEnabled ? this.environmentLayers.water * 0.12 : 0,
+      this.environmentLayers.water * 0.12,
     );
     this.rampLoopGain(
       'windmill',
-      this.settings.musicEnabled ? this.environmentLayers.windmill * 0.24 : 0,
+      this.environmentLayers.windmill * 0.24,
     );
     this.rampLoopGain(
       'chimes',
-      this.settings.musicEnabled ? this.environmentLayers.chimes * 0.18 : 0,
+      this.environmentLayers.chimes * 0.18,
     );
     this.rampLoopGain(
       'hollow',
-      this.settings.musicEnabled ? this.environmentLayers.hollow * 0.24 : 0,
+      this.environmentLayers.hollow * 0.24,
     );
   }
 
@@ -689,15 +532,9 @@ export class AudioManager {
     }
 
     const urls = new Set<string>();
-    if (this.settings.experimentalVoice) {
-      allDialogueSampleUrls.forEach((url) => urls.add(url));
-    }
-    if (this.settings.experimentalFx) {
-      allEffectSampleUrls.forEach((url) => urls.add(url));
-    }
-    if (this.settings.musicEnabled) {
-      allLoopSampleUrls.forEach((url) => urls.add(url));
-    }
+    allDialogueSampleUrls.forEach((url) => urls.add(url));
+    allEffectSampleUrls.forEach((url) => urls.add(url));
+    allLoopSampleUrls.forEach((url) => urls.add(url));
 
     await Promise.all([...urls].map((url) => this.ensureSampleLoaded(url)));
   }
@@ -756,16 +593,8 @@ export class AudioManager {
     return player;
   }
 
-  private shouldUseSyntheticBed(): boolean {
-    if (!this.settings.musicEnabled) {
-      return false;
-    }
-
-    return !MUSIC_LOOP_IDS.some((loopId) => Boolean(this.loops[loopId]?.source));
-  }
-
   private getMusicBusTarget(): number {
-    return this.settings.musicEnabled ? 0.8 + this.valleyProgress * 0.14 : 0;
+    return 0.8 + this.valleyProgress * 0.14;
   }
 }
 

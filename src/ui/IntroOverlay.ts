@@ -22,13 +22,10 @@ export class IntroOverlay {
   private readonly form = document.createElement('form');
   private readonly nameInput = document.createElement('input');
   private readonly colorInput = document.createElement('input');
-  private readonly preview = document.createElement('div');
-  private readonly previewName = document.createElement('div');
   private readonly narrationStatus = document.createElement('p');
   private readonly playNarrationButton = document.createElement('button');
   private readonly stopNarrationButton = document.createElement('button');
   private readonly skipButton = document.createElement('button');
-  private readonly reviewButton = document.createElement('button');
   private readonly startButton = document.createElement('button');
   private readonly swatches: HTMLButtonElement[] = [];
   private open = false;
@@ -38,7 +35,7 @@ export class IntroOverlay {
     parent: HTMLElement,
     profile: PlayerProfile,
     private readonly narration: IntroNarrationControls,
-    currentMode: GameWorldMode,
+    _currentMode: GameWorldMode,
     onStart: (profile: PlayerProfile, mode: GameWorldMode) => void,
   ) {
     this.overlay.className = 'intro-overlay is-hidden';
@@ -55,12 +52,22 @@ export class IntroOverlay {
     const copy = document.createElement('p');
     copy.className = 'intro-copy';
     copy.textContent =
-      'Choose a gardener name and glow color, then arrive through the portal into the central forest clearing.';
+      'Choose a gardener name and glow color, then step into the central grove.';
 
     const routeNote = document.createElement('div');
     routeNote.className = 'intro-route-note';
     routeNote.textContent =
-      'Restore four pocket worlds, collect bloom charms, and return to the grove for the festival.';
+      'Restore four pocket worlds, collect Bloom Charms, and return to Heart Grove for the festival finale.';
+
+    const tips = document.createElement('div');
+    tips.className = 'intro-tips';
+    tips.innerHTML = `
+      <span>WASD move</span>
+      <span>Mouse look</span>
+      <span>E interact</span>
+      <span>Q pulse</span>
+      <span>Esc guide</span>
+    `;
 
     const nameLabel = document.createElement('label');
     nameLabel.className = 'intro-field';
@@ -94,23 +101,12 @@ export class IntroOverlay {
       swatch.setAttribute('aria-label', `Choose ${preset.label}`);
       swatch.addEventListener('click', () => {
         this.colorInput.value = preset.value;
-        this.updatePreview(this.nameInput.value.trim() || 'Gardener', preset.value);
+        this.updateAccent(preset.value);
         this.syncSwatchSelection();
       });
       swatchRow.appendChild(swatch);
       this.swatches.push(swatch);
     }
-
-    const previewWrap = document.createElement('div');
-    previewWrap.className = 'intro-preview-wrap';
-    this.preview.className = 'intro-preview';
-    this.preview.setAttribute('aria-hidden', 'true');
-    this.previewName.className = 'intro-preview-name';
-    const previewCaption = document.createElement('div');
-    previewCaption.className = 'intro-preview-caption';
-    previewCaption.textContent = 'Portal echo';
-    this.preview.append(this.previewName, previewCaption);
-    previewWrap.append(this.preview);
 
     const narrationControls = document.createElement('div');
     narrationControls.className = 'intro-narration';
@@ -139,38 +135,26 @@ export class IntroOverlay {
     this.startButton.textContent = 'Enter Portal';
     buttons.append(this.skipButton, this.startButton);
 
-    if (import.meta.env.DEV) {
-      this.reviewButton.type = 'button';
-      this.reviewButton.textContent =
-        currentMode === 'review' ? 'Stay In Reference' : 'Reference Garden';
-      this.reviewButton.className = 'intro-review-button';
-      buttons.insertBefore(this.reviewButton, this.startButton);
-    }
-
     this.form.append(
       eyebrow,
       title,
       copy,
       routeNote,
+      tips,
       fieldGrid,
       swatchRow,
-      previewWrap,
       narrationControls,
       buttons,
     );
     this.overlay.appendChild(this.form);
     parent.appendChild(this.overlay);
 
-    this.updatePreview(this.nameInput.value.trim() || 'Gardener', this.colorInput.value);
+    this.updateAccent(this.colorInput.value);
     this.syncSwatchSelection();
 
     this.colorInput.addEventListener('input', () => {
-      this.updatePreview(this.nameInput.value.trim() || 'Gardener', this.colorInput.value);
+      this.updateAccent(this.colorInput.value);
       this.syncSwatchSelection();
-    });
-
-    this.nameInput.addEventListener('input', () => {
-      this.updatePreview(this.nameInput.value.trim() || 'Gardener', this.colorInput.value);
     });
 
     this.playNarrationButton.addEventListener('click', () => {
@@ -186,14 +170,6 @@ export class IntroOverlay {
       onStart(this.readProfile(), 'valley');
       this.hide();
     });
-
-    if (import.meta.env.DEV) {
-      this.reviewButton.addEventListener('click', () => {
-        this.stopNarration();
-        onStart(this.readProfile(), 'review');
-        this.hide();
-      });
-    }
 
     this.form.addEventListener('submit', (event) => {
       event.preventDefault();
@@ -244,9 +220,8 @@ export class IntroOverlay {
     };
   }
 
-  private updatePreview(name: string, color: string): void {
-    this.preview.style.setProperty('--intro-accent', color);
-    this.previewName.textContent = name;
+  private updateAccent(color: string): void {
+    this.form.style.setProperty('--intro-accent', color);
   }
 
   private syncSwatchSelection(): void {

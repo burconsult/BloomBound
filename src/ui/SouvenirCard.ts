@@ -57,29 +57,22 @@ const templates: CardTemplate[] = [
   },
 ];
 
-export function downloadSouvenirCard(data: SouvenirCardData): void {
+export function downloadSouvenirCard(data: SouvenirCardData): boolean {
   const canvas = createSouvenirCard(data);
   const filename = `bloombound-${slugify(data.playerName)}-souvenir.png`;
 
   try {
-    // Keep the download synchronous with the user's click. Some browsers block
-    // anchor downloads once canvas.toBlob returns on a later task.
-    downloadDataUrl(canvas.toDataURL('image/png'), filename);
-    return;
-  } catch (error) {
-    console.warn('Synchronous souvenir export failed; trying blob fallback.', error);
-  }
-
-  canvas.toBlob((blob) => {
-    if (!blob) {
-      console.error('Unable to render souvenir card image.');
-      return;
-    }
-
+    // Keep export synchronous with the user's click while avoiding large
+    // data-URL downloads, which are unreliable in some browsers.
+    const blob = dataUrlToBlob(canvas.toDataURL('image/png'));
     const url = URL.createObjectURL(blob);
-    downloadDataUrl(url, filename);
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }, 'image/png');
+    downloadUrl(url, filename);
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    return true;
+  } catch (error) {
+    console.warn('Souvenir export failed.', error);
+    return false;
+  }
 }
 
 export function createSouvenirCard(data: SouvenirCardData): HTMLCanvasElement {
@@ -363,20 +356,34 @@ function normalizeCanvasColor(value: string, fallback: string): string {
   return /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
 }
 
-function downloadDataUrl(url: string, filename: string): void {
+function downloadUrl(url: string, filename: string): void {
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = filename;
   anchor.rel = 'noopener';
   document.body.appendChild(anchor);
-  anchor.dispatchEvent(
-    new MouseEvent('click', {
-      bubbles: true,
-      cancelable: true,
-      view: window,
-    }),
-  );
+  anchor.click();
   anchor.remove();
+}
+
+function dataUrlToBlob(dataUrl: string): Blob {
+  const [header, payload] = dataUrl.split(',');
+  if (!header || !payload) {
+    throw new Error('Invalid souvenir data URL');
+  }
+
+  const mimeMatch = /^data:([^;]+);base64$/i.exec(header);
+  if (!mimeMatch) {
+    throw new Error('Unsupported souvenir data URL format');
+  }
+
+  const binary = atob(payload);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+
+  return new Blob([bytes], { type: mimeMatch[1] });
 }
 
 function slugify(value: string): string {
@@ -397,5 +404,8 @@ function hashString(value: string): number {
 }
 
 function hashNumber(value: number, salt: number): number {
-  return Math.imul(value + 31, 2654435761) ^ Math.imul(salt + 17, 1597334677);
+  return (
+    Math.imul(value + 31, 2654435761) ^
+    Math.imul(salt + 17, 1597334677)
+  ) >>> 0;
 }

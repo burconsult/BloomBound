@@ -58,6 +58,8 @@ export class Hud {
   private readonly journeyPercent = document.createElement('strong');
   private readonly journeyLabel = document.createElement('span');
   private readonly journeyStats = document.createElement('div');
+  private readonly detailsToggle = document.createElement('button');
+  private readonly detailsPanel = document.createElement('div');
   private readonly worldTrack = document.createElement('div');
   private readonly taskList = document.createElement('ul');
   private readonly prompt = document.createElement('div');
@@ -65,13 +67,11 @@ export class Hud {
   private readonly corner = document.createElement('section');
   private readonly portalCopy = document.createElement('div');
   private readonly toastLine = document.createElement('div');
-  private readonly musicButton = document.createElement('button');
-  private readonly voiceButton = document.createElement('button');
-  private readonly fxButton = document.createElement('button');
   private readonly muteButton = document.createElement('button');
   private readonly resetButton = document.createElement('button');
   private toastTimer = 0;
   private helpOpen = false;
+  private detailsOpen = false;
 
   constructor(parent: HTMLElement, portal: PortalContext) {
     this.layer.className = 'hud-layer';
@@ -84,7 +84,7 @@ export class Hud {
 
     const eyebrow = document.createElement('div');
     eyebrow.className = 'hud-title';
-    eyebrow.textContent = 'Gilded Bloom Atlas';
+    eyebrow.textContent = 'Bloom Atlas';
     this.stageChip.className = 'hud-stage';
     eyebrowRow.append(eyebrow, this.stageChip);
 
@@ -118,8 +118,25 @@ export class Hud {
     journeyBody.className = 'hud-journey-body';
     this.journeyStats.className = 'hud-journey-stats';
     this.worldTrack.className = 'hud-world-track';
-    journeyBody.append(this.journeyStats, this.worldTrack);
+    journeyBody.append(this.journeyStats);
     journey.append(this.journeyRing, journeyBody);
+
+    this.detailsToggle.type = 'button';
+    this.detailsToggle.className = 'hud-details-toggle';
+    this.detailsToggle.setAttribute('aria-controls', 'hud-details-panel');
+    this.detailsToggle.addEventListener('click', () => {
+      this.setDetailsOpen(!this.detailsOpen);
+    });
+
+    this.detailsPanel.id = 'hud-details-panel';
+    this.detailsPanel.className = 'hud-details-panel is-collapsed';
+    this.detailsPanel.append(
+      this.regionCopy,
+      this.progressLabel,
+      progress,
+      this.worldTrack,
+      this.taskList,
+    );
 
     this.taskList.className = 'hud-tasks';
     this.toastLine.className = 'toast-line';
@@ -130,11 +147,9 @@ export class Hud {
       this.charmLine,
       this.valleyStatsLine,
       this.regionName,
-      this.regionCopy,
       journey,
-      this.progressLabel,
-      progress,
-      this.taskList,
+      this.detailsToggle,
+      this.detailsPanel,
       this.toastLine,
     );
 
@@ -148,7 +163,7 @@ export class Hud {
     this.corner.id = 'hud-guide-panel';
     this.corner.className = 'hud-card hud-corner is-collapsed';
     this.corner.innerHTML = `
-      <div class="hud-title">Guide & Settings</div>
+      <div class="hud-title">Guide</div>
       <div class="hud-corner-copy">
         Follow the portal arches, listen for guide memories, and use your pulse when the next care action is unclear.
       </div>
@@ -159,6 +174,7 @@ export class Hud {
         <span class="hud-control-chip">Space Jump</span>
         <span class="hud-control-chip">E Tend</span>
         <span class="hud-control-chip">Q Pulse</span>
+        <span class="hud-control-chip">Esc UI</span>
       </div>
     `;
 
@@ -173,18 +189,6 @@ export class Hud {
     buttons.setAttribute('role', 'group');
     buttons.setAttribute('aria-label', 'Audio and save controls');
 
-    this.musicButton.type = 'button';
-    this.musicButton.className = 'hud-toggle-button';
-    this.musicButton.setAttribute('aria-label', 'Toggle adaptive background music and ambience');
-    this.musicButton.textContent = 'Music: On';
-    this.voiceButton.textContent = 'Voices: Synth';
-    this.voiceButton.type = 'button';
-    this.voiceButton.className = 'hud-toggle-button';
-    this.voiceButton.setAttribute('aria-label', 'Toggle dialogue voices');
-    this.fxButton.textContent = 'FX: Synth';
-    this.fxButton.type = 'button';
-    this.fxButton.className = 'hud-toggle-button';
-    this.fxButton.setAttribute('aria-label', 'Toggle sound effects');
     this.muteButton.textContent = 'Mute';
     this.muteButton.type = 'button';
     this.muteButton.className = 'hud-utility-button';
@@ -193,13 +197,7 @@ export class Hud {
     this.resetButton.type = 'button';
     this.resetButton.className = 'hud-reset-button';
     this.resetButton.setAttribute('aria-label', 'Reset local save progress');
-    buttons.append(
-      this.musicButton,
-      this.voiceButton,
-      this.fxButton,
-      this.muteButton,
-      this.resetButton,
-    );
+    buttons.append(this.muteButton, this.resetButton);
     this.corner.append(this.portalCopy, buttons);
 
     this.prompt.className = 'hud-card hud-prompt is-hidden';
@@ -213,22 +211,11 @@ export class Hud {
     this.layer.append(header, this.helpToggle, this.corner, this.prompt);
     parent.appendChild(this.layer);
     this.setGuideOpen(false);
+    this.setDetailsOpen(false);
   }
 
   onToggleMute(handler: () => void): void {
     this.muteButton.addEventListener('click', handler);
-  }
-
-  onToggleMusic(handler: () => void): void {
-    this.musicButton.addEventListener('click', handler);
-  }
-
-  onToggleExperimentalVoice(handler: () => void): void {
-    this.voiceButton.addEventListener('click', handler);
-  }
-
-  onToggleExperimentalFx(handler: () => void): void {
-    this.fxButton.addEventListener('click', handler);
   }
 
   onReset(handler: () => void): void {
@@ -238,30 +225,6 @@ export class Hud {
   setMuted(muted: boolean): void {
     this.muteButton.textContent = muted ? 'Unmute' : 'Mute';
     this.muteButton.setAttribute('aria-pressed', String(muted));
-  }
-
-  setMusicEnabled(enabled: boolean): void {
-    this.musicButton.textContent = enabled ? 'Music: On' : 'Music: Off';
-    this.musicButton.setAttribute('aria-pressed', String(enabled));
-    this.musicButton.title = enabled
-      ? 'Adaptive music and ambience are enabled'
-      : 'Adaptive music and ambience are disabled';
-  }
-
-  setExperimentalVoiceEnabled(enabled: boolean): void {
-    this.voiceButton.textContent = enabled ? 'Voices: AI' : 'Voices: Synth';
-    this.voiceButton.setAttribute('aria-pressed', String(enabled));
-    this.voiceButton.title = enabled
-      ? 'AI dialogue voices are enabled'
-      : 'Dialogue uses synth fallback cues';
-  }
-
-  setExperimentalFxEnabled(enabled: boolean): void {
-    this.fxButton.textContent = enabled ? 'FX: AI' : 'FX: Synth';
-    this.fxButton.setAttribute('aria-pressed', String(enabled));
-    this.fxButton.title = enabled
-      ? 'AI-generated sound effects are enabled'
-      : 'Sound effects use synth fallback cues';
   }
 
   setPlayerInfo(name: string, color: string): void {
@@ -391,6 +354,10 @@ export class Hud {
     this.layer.remove();
   }
 
+  toggleGuide(): void {
+    this.setGuideOpen(!this.helpOpen);
+  }
+
   private setGuideOpen(open: boolean): void {
     this.helpOpen = open;
     this.corner.classList.toggle('is-collapsed', !open);
@@ -398,6 +365,15 @@ export class Hud {
     this.helpToggle.classList.toggle('is-open', open);
     this.helpToggle.textContent = open ? 'Hide Guide' : 'Guide';
     this.helpToggle.setAttribute('aria-expanded', String(open));
+  }
+
+  private setDetailsOpen(open: boolean): void {
+    this.detailsOpen = open;
+    this.detailsPanel.classList.toggle('is-collapsed', !open);
+    this.detailsPanel.setAttribute('aria-hidden', String(!open));
+    this.detailsToggle.classList.toggle('is-open', open);
+    this.detailsToggle.textContent = open ? 'Hide Details' : 'Details';
+    this.detailsToggle.setAttribute('aria-expanded', String(open));
   }
 }
 

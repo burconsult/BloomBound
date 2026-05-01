@@ -8,7 +8,7 @@ import {
 } from '../utils/url';
 import { normalizePlayerProfile } from '../core/ProfileStore';
 
-const DEFAULT_PORTAL_URL = 'https://vibej.am/portal/2026';
+const DEFAULT_PORTAL_URL = 'https://vibejam.cc/portal/2026';
 
 export class PortalSystem {
   readonly context: ReturnType<typeof parsePortalContext>;
@@ -27,7 +27,7 @@ export class PortalSystem {
   }
 
   hasReturnPortal(): boolean {
-    return Boolean(this.context.ref);
+    return this.context.ref ? tryParseWebUrl(this.context.ref) !== null : false;
   }
 
   getPlayerAccent(): string {

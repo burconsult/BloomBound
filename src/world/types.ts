@@ -67,9 +67,6 @@ export interface SettingsData {
   muted: boolean;
   subtitles: boolean;
   reducedMotion: boolean;
-  experimentalVoice: boolean;
-  experimentalFx: boolean;
-  musicEnabled: boolean;
 }
 
 export interface RegionSnapshot {

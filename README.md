@@ -11,7 +11,7 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
 - Valley-wide forest zones with diverse whimsical tree silhouettes framing the play space
 - Color-rich HUD and intro presentation pass with stronger portal/profile theming
 - Optional intro screen for player name and accent color on normal launches, now with skippable narration
-- Dev-only Reference Garden launch from the intro for isolated asset and scale inspection
+- Hidden Reference Garden scene at `?world=review` for isolated asset and scale inspection outside the live game UI
 - Heart Grove hub with a reactive central tree, returning portal support, and finale bloom arch
 - Four Heart Grove region lanterns that visually represent the outer biomes and fully ignite when those regions thrive
 - Healing-driven atmosphere pass that shifts the valley from dim and cloudy toward brighter sky and sun
@@ -42,8 +42,7 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
   - profile-aware `username`, `color`, `speed`, and `ref` handling with other non-portal params preserved
 - Save data in `localStorage` with version 3 progress reset for the compact portal-world redesign
 - Vercel Web Analytics plus optional Upstash Redis public stats for lightweight visit/completion counters
-- Procedural Web Audio fallback for ambience and SFX
-- Optional ElevenLabs dialogue and task-FX pass with HUD toggles for direct synth-vs-sample review
+- AI-generated audio files for music, ambience, voice notes, NPC dialogue, movement, and gameplay FX
 - ElevenLabs intro narration and short portal farewell note for the handoff flow
 - Jam badge integrated in the HTML shell
 
@@ -150,16 +149,14 @@ Suggested review path:
 
 1. Start in Heart Grove and confirm movement, mouse-look, and HUD updates.
 2. On a normal launch, confirm the optional intro can set the player name and color.
-3. In development builds, use `Reference Garden` from the intro when you want to inspect player/NPC asset scale without the full valley layout. In production, launch it directly with `?world=review` if an asset-review pass is needed.
-4. In the Reference Garden, inspect the Quaternius cast plinths first, then walk the north scenery lane for tree, rock, path, and plant candidates.
-5. Restore one full region and verify it visibly changes from blighted to thriving.
-6. In Cinder Meadow, verify the fox cage is visible before completion and that two foxes actually run to the burrow when released.
-7. Gather a Bloom Charm and confirm the HUD counter updates and the collectible stays gone after reload.
-8. Watch the valley atmosphere brighten as more outer regions recover.
-9. Toggle `Voices` and `FX` in the HUD corner to compare ElevenLabs samples against the synth fallback.
-10. Use `Q` to pulse toward the next unfinished task.
-11. Complete all four regions and return to Heart Grove.
-12. Confirm the bloom arch can leave early before completion, then shows the full celebration and souvenir flow after the whole valley is thriving.
+3. Restore one full region and verify it visibly changes from blighted to thriving.
+4. In Cinder Meadow, verify the fox cage is visible before completion and that two foxes actually run to the burrow when released.
+5. Gather a Bloom Charm and confirm the HUD counter updates and the collectible stays gone after reload.
+6. Watch the valley atmosphere brighten as more outer regions recover.
+7. Confirm music, voice-over, dialogue, movement, and gameplay FX use the generated audio files.
+8. Use `Q` to pulse toward the next unfinished task.
+9. Complete all four regions and return to Heart Grove.
+10. Confirm the bloom arch can leave early before completion, then shows the full celebration and souvenir flow after the whole valley is thriving.
 
 There is also a short checklist in [docs/review-guide.md](/Users/john/Developer/Bloombound/docs/review-guide.md).
 
@@ -189,14 +186,17 @@ The printable imported asset reference is generated at [public/asset-catalogue.h
 
 ## Portal Notes
 
-- The runtime defaults `VITE_JAM_PORTAL_URL` to `https://vibej.am/portal/2026`, matching the public 2026 Vibe Jam portal rules verified on 2026-04-28.
+- The runtime defaults `VITE_JAM_PORTAL_URL` to `https://vibejam.cc/portal/2026`, matching the organizer-provided 2026 Vibe Jam portal handoff note.
 - The required Vibe Jam widget is loaded from `https://vibej.am/2026/widget.js` in `index.html`, matching the current public widget requirement.
 - The game spawns both direct starts and `?portal=true` arrivals from the Heart Grove arrival portal; `?ref=` additionally enables the walk-back return portal.
 - The current implementation explicitly uses the portal variables documented by the jam:
+  - `portal=true`: portal-arrival detection; skips the intro overlay
   - `username`: player-facing gardener name
   - `color`: scarf and glow tint
   - `speed`: forwarded exit/return travel speed hint
   - `ref`: return destination used to spawn the in-world return portal
+- The official optional continuity fields `avatar_url`, `team`, `hp`, `speed_x`, `speed_y`, `speed_z`, `rotation_x`, `rotation_y`, and `rotation_z` are preserved and forwarded with exit/return URLs, even though Bloombound does not currently render a custom avatar, team, health, or 3D momentum handoff from them.
+- Exit URLs intentionally omit `portal=true`; the Vibe Jam redirector adds that flag when it sends the player into the next game. Return-portal URLs include `portal=true` directly because they go straight back to the previous game.
 - If the live 2026 jam docs publish a different endpoint, override it with:
 
 ```bash

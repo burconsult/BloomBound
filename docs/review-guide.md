@@ -45,10 +45,9 @@ Open the preview URL in Chrome, Safari, or Firefox on a desktop machine with Web
    - Reload the page and confirm the save restores your progress.
    - Use the HUD reset button and confirm the world returns to the initial state.
 
-## Reference Garden
+## Hidden Reference Garden
 
-In development builds, open `Reference Garden` from the intro screen instead of `Enter Portal`.
-In production builds, launch the reference scene directly with `?world=review`.
+The live game UI does not expose the Reference Garden. Launch the reference scene directly with `?world=review` when an asset-review pass is needed.
 
 The review world is lazy-loaded now, so its heavier asset catalog should only download when you explicitly choose it.
 
@@ -97,15 +96,28 @@ Try a manual portal-style launch:
 http://127.0.0.1:4174/?portal=true&username=Reviewer&color=%23a1f1c4
 ```
 
-Optional portal variables used by the current build:
+Portal variables consumed by the current build:
 
+- `portal=true`
 - `username`
 - `color`
 - `speed`
 - `ref`
 
+Official optional portal variables preserved and forwarded by the current build:
+
+- `avatar_url`
+- `team`
+- `hp`
+- `speed_x`
+- `speed_y`
+- `speed_z`
+- `rotation_x`
+- `rotation_y`
+- `rotation_z`
+
 If you want to test the return portal too:
 
 ```text
-http://127.0.0.1:4174/?portal=true&ref=https%3A%2F%2Fexample.com%2Fplay&username=Reviewer&color=%23a1f1c4&speed=7
+http://127.0.0.1:4174/?portal=true&ref=https%3A%2F%2Fexample.com%2Fplay&username=Reviewer&color=%23a1f1c4&speed=7&team=garden&hp=88&speed_x=1.2&speed_y=0&speed_z=-0.4&rotation_y=1.57
 ```

@@ -6,9 +6,6 @@ const defaults: SettingsData = {
   muted: false,
   subtitles: true,
   reducedMotion: false,
-  experimentalVoice: true,
-  experimentalFx: true,
-  musicEnabled: true,
 };
 
 export class SettingsStore {

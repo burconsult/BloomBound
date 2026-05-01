@@ -189,9 +189,6 @@ export class Game {
         : this.portal.getGreeting(),
     );
     this.hud.setMuted(this.audio.muted);
-    this.hud.setExperimentalVoiceEnabled(this.audio.experimentalVoice);
-    this.hud.setExperimentalFxEnabled(this.audio.experimentalFx);
-    this.hud.setMusicEnabled(this.audio.musicEnabled);
     this.audio.applyStage(this.world.getRegionStage('heart_grove'));
 
     if (!this.portal.context.fromPortal) {
@@ -266,37 +263,6 @@ export class Game {
       this.hud.setToast(muted ? 'Audio muted.' : 'Audio restored.');
     });
 
-    this.hud.onToggleExperimentalVoice(() => {
-      const enabled = this.audio.toggleExperimentalVoice();
-      this.hud.setExperimentalVoiceEnabled(enabled);
-      this.hud.setToast(
-        enabled
-          ? 'AI dialogue enabled for review.'
-          : 'Dialogue voices back to synth cues only.',
-      );
-    });
-
-    this.hud.onToggleExperimentalFx(() => {
-      const enabled = this.audio.toggleExperimentalFx();
-      this.hud.setExperimentalFxEnabled(enabled);
-      this.hud.setToast(
-        enabled
-          ? 'AI FX enabled for review.'
-          : 'Gameplay FX back to synth cues only.',
-      );
-    });
-
-    this.hud.onToggleMusic(() => {
-      const enabled = this.audio.toggleMusic();
-      this.hud.setMusicEnabled(enabled);
-      this.syncAudioWorldState();
-      this.hud.setToast(
-        enabled
-          ? 'Adaptive music and ambience enabled.'
-          : 'Adaptive music and ambience muted.',
-      );
-    });
-
     this.hud.onReset(() => {
       this.world.reset();
       window.location.reload();
@@ -326,6 +292,11 @@ export class Game {
     }
 
     switch (event.code) {
+      case 'Escape': {
+        this.hud.toggleGuide();
+        break;
+      }
+
       case 'KeyE': {
         const interactable = this.currentInteractable;
         if (!interactable) {
@@ -689,7 +660,7 @@ export class Game {
           tone: getProgressTone(summary.thrivingRegions, summary.totalRegions),
         },
         {
-          label: 'Actions',
+          label: 'Tasks',
           value: `${summary.completedTasks}/${summary.totalTasks}`,
           detail: 'healing tasks',
           tone: getProgressTone(summary.completedTasks, summary.totalTasks),
@@ -707,7 +678,7 @@ export class Game {
           tone: getProgressTone(guidesHeard, guideTotal),
         },
         {
-          label: 'Creatures',
+          label: 'Care',
           value: `${creatureMoments}/${creatureGoal}`,
           detail: 'care & wildlife',
           tone: getProgressTone(creatureMoments, creatureGoal),
@@ -904,8 +875,12 @@ export class Game {
           ? {
               label: 'Save Souvenir',
               onClick: () => {
-                downloadSouvenirCard(this.buildSouvenirCardData());
-                this.hud.setToast('Souvenir card saved.');
+                const saved = downloadSouvenirCard(this.buildSouvenirCardData());
+                this.hud.setToast(
+                  saved
+                    ? 'Souvenir card saved.'
+                    : 'Souvenir export failed. Try again before leaving.',
+                );
               },
             }
           : undefined,
