@@ -57,6 +57,15 @@
         color: #9de6d7;
       }
 
+      .play-note {
+        margin: 18px 0 0;
+        padding: 12px 14px;
+        border: 1px solid rgba(157, 230, 215, 0.2);
+        border-radius: 14px;
+        background: rgba(157, 230, 215, 0.08);
+        color: rgba(255, 244, 223, 0.9);
+      }
+
       ul {
         padding-left: 1.2rem;
       }
@@ -78,20 +87,51 @@
           Made by <a href="https://x.com/burconsult" rel="noreferrer">burconsult</a>
           for Vibe Jam 2026.
         </p>
+        <p>
+          Source code:
+          <a href="https://github.com/burconsult/BloomBound" rel="noreferrer">
+            github.com/burconsult/BloomBound
+          </a>
+        </p>
+        <p class="play-note">
+          Play note: this jam build is designed for desktop browsers with WebGL,
+          keyboard, and mouse controls. Mobile and touch-only devices are not
+          supported for the release version.
+        </p>
 
         <h2>Stack</h2>
         <ul>
-          <li>TypeScript, Vite, Three.js, and @pmndrs/vanilla.</li>
-          <li>Generated music, ambience, voice-over, dialogue, and gameplay FX.</li>
-          <li>Vercel Analytics and optional Upstash-backed public stats.</li>
+          <li>
+            Built with <a href="https://www.typescriptlang.org/" rel="noreferrer">TypeScript</a>,
+            <a href="https://vite.dev/" rel="noreferrer">Vite</a>,
+            <a href="https://threejs.org/" rel="noreferrer">Three.js</a>, and
+            <a href="https://github.com/pmndrs/three-stdlib" rel="noreferrer">@pmndrs/vanilla</a>.
+          </li>
+          <li>
+            Voice-over and sound effects were generated with
+            <a href="https://elevenlabs.io/" rel="noreferrer">ElevenLabs</a>, then reviewed
+            and integrated as fixed audio files.
+          </li>
+          <li>
+            Coding, refactoring, and release QA were assisted by
+            <a href="https://openai.com/codex/" rel="noreferrer">OpenAI Codex</a>.
+          </li>
+          <li>
+            Hosted on <a href="https://vercel.com/" rel="noreferrer">Vercel</a>, with
+            <a href="https://vercel.com/docs/analytics" rel="noreferrer">Vercel Analytics</a>
+            and optional <a href="https://upstash.com/" rel="noreferrer">Upstash</a>-backed
+            public counters.
+          </li>
         </ul>
 
         <h2>Models And Visual Sources</h2>
         <p>
           The live game uses imported, catalog-governed 3D assets from the project
-          asset registry, including Quaternius character and animal models, RTS
-          scenery packs, Poly Pizza review candidates, and creator-supplied
-          environment props.
+          asset registry, including
+          <a href="https://poly.pizza/u/Quaternius" rel="noreferrer">Quaternius</a>
+          character, animal, and scenery models sourced through
+          <a href="https://poly.pizza/" rel="noreferrer">Poly Pizza</a>, RTS scenery
+          packs, Poly by Google models, and creator-supplied environment props.
         </p>
         <p>
           Detailed per-asset licenses and source links are maintained in the

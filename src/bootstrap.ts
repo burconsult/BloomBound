@@ -27,9 +27,12 @@ function renderFatalError(error: unknown): void {
 }
 
 function isMobileDevice(): boolean {
-  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) &&
-    'ontouchstart' in window &&
-    window.innerWidth < 1024;
+  const hasTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  const smallViewport = Math.min(window.innerWidth, window.innerHeight) < 760;
+  const mobileUserAgent = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+
+  return hasTouch && smallViewport && (mobileUserAgent || coarsePointer);
 }
 
 function renderMobileNotice(root: HTMLElement): void {
@@ -42,7 +45,7 @@ function renderMobileNotice(root: HTMLElement): void {
   const body = document.createElement('p');
   body.style.cssText = 'font-size:1rem;max-width:28rem;line-height:1.6;margin:0;opacity:0.85;';
   body.textContent =
-    'This 3D experience requires a keyboard, mouse, and a desktop browser. Please visit on a laptop or desktop computer to explore the valley.';
+    'This Vibe Jam build is made for desktop browsers with WebGL, keyboard, and mouse controls. Please visit on a laptop or desktop computer to explore the valley.';
   notice.append(title, body);
   root.appendChild(notice);
 }
