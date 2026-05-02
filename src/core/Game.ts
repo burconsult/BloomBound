@@ -24,6 +24,7 @@ import { DialoguePanel } from '../ui/DialoguePanel';
 import { Hud } from '../ui/Hud';
 import type { HudPanelState } from '../ui/Hud';
 import { IntroOverlay } from '../ui/IntroOverlay';
+import { MobileControls } from '../ui/MobileControls';
 import { PortalFarewellOverlay } from '../ui/PortalFarewellOverlay';
 import { CompletionNotice } from '../ui/CompletionNotice';
 import {
@@ -86,6 +87,7 @@ export class Game {
   private readonly hud: Hud;
   private readonly dialogue: DialoguePanel;
   private readonly introOverlay: IntroOverlay;
+  private readonly mobileControls: MobileControls;
   private readonly farewellOverlay: PortalFarewellOverlay;
   private readonly completionNotice: CompletionNotice;
   private readonly regionControllers: RegionController[];
@@ -134,6 +136,22 @@ export class Game {
 
     this.hud = new Hud(root, this.portal.context);
     this.dialogue = new DialoguePanel(root);
+    this.mobileControls = new MobileControls(root, this.input, {
+      onActivate: () => {
+        this.audio.activate();
+      },
+      onInteract: () => {
+        this.audio.activate();
+        this.tryInteract();
+      },
+      onPulse: () => {
+        this.audio.activate();
+        this.triggerPulse();
+      },
+      onGuide: () => {
+        this.hud.toggleGuide();
+      },
+    });
     this.introOverlay = new IntroOverlay(
       root,
       this.portal.getProfile(),
@@ -319,48 +337,12 @@ export class Game {
       }
 
       case 'KeyE': {
-        const interactable = this.currentInteractable;
-        if (!interactable) {
-          break;
-        }
-
-        if (this.audio.isInteractionAudioBusy()) {
-          const remaining = this.audio.getInteractionAudioRemaining();
-          this.hud.setToast(
-            remaining > 1
-              ? 'Let the current voice or creature sound finish first.'
-              : 'Almost ready for the next interaction.',
-          );
-          break;
-        }
-
-        this.captureInteractionFocus(interactable);
-        interactable.interact({
-          world: this.world,
-          bloom: this.bloom,
-          audio: this.audio,
-          dialogue: this.dialogue,
-          hud: this.hud,
-          portal: this.portal,
-          playerSpeed: this.player.speed || this.portal.context.speed,
-          recordCreatureInteraction: (creatureId) => {
-            this.world.recordCreatureInteraction(creatureId);
-            this.syncHud();
-          },
-          beginPortalTransition: (kind, speed, options) => {
-            this.beginPortalTransition(kind, speed, options);
-          },
-          beginSceneTransition: (sceneId) => {
-            this.beginSceneTransition(sceneId);
-          },
-        });
+        this.tryInteract();
         break;
       }
 
       case 'KeyQ': {
-        this.bloom.spawnBurst(this.player.position.clone(), '#b6ffd7', 1.8);
-        this.audio.playPulseTone();
-        this.hud.setToast(this.buildPulseHint());
+        this.triggerPulse();
         break;
       }
 
@@ -382,6 +364,7 @@ export class Game {
       this.farewellOverlay.isOpen ||
       this.completionNotice.isOpen
     ) {
+      this.mobileControls.setActive(false);
       this.sceneRuntime.tick(
         this.time.delta,
         this.time.elapsed,
@@ -395,8 +378,9 @@ export class Game {
       return;
     }
 
+    this.mobileControls.setActive(true);
     const look = this.input.consumeLookDelta();
-    this.cameraRig.applyLook(look, this.input.isPointerLocked);
+    this.cameraRig.applyLook(look, this.input.isPointerLocked || this.mobileControls.isVisible);
     this.player.update(this.time.delta, this.input, this.cameraRig.yaw);
     this.updateActiveRegion();
     this.audio.updateMovement(
@@ -832,6 +816,50 @@ export class Game {
       this.time.elapsed + INTERACTION_FOCUS_HOLD_SECONDS;
   }
 
+  private tryInteract(): void {
+    const interactable = this.currentInteractable;
+    if (!interactable) {
+      return;
+    }
+
+    if (this.audio.isInteractionAudioBusy()) {
+      const remaining = this.audio.getInteractionAudioRemaining();
+      this.hud.setToast(
+        remaining > 1
+          ? 'Let the current voice or creature sound finish first.'
+          : 'Almost ready for the next interaction.',
+      );
+      return;
+    }
+
+    this.captureInteractionFocus(interactable);
+    interactable.interact({
+      world: this.world,
+      bloom: this.bloom,
+      audio: this.audio,
+      dialogue: this.dialogue,
+      hud: this.hud,
+      portal: this.portal,
+      playerSpeed: this.player.speed || this.portal.context.speed,
+      recordCreatureInteraction: (creatureId) => {
+        this.world.recordCreatureInteraction(creatureId);
+        this.syncHud();
+      },
+      beginPortalTransition: (kind, speed, options) => {
+        this.beginPortalTransition(kind, speed, options);
+      },
+      beginSceneTransition: (sceneId) => {
+        this.beginSceneTransition(sceneId);
+      },
+    });
+  }
+
+  private triggerPulse(): void {
+    this.bloom.spawnBurst(this.player.position.clone(), '#b6ffd7', 1.8);
+    this.audio.playPulseTone();
+    this.hud.setToast(this.buildPulseHint());
+  }
+
   private clearInteractionFocus(): void {
     this.interactionFocusTarget = null;
     this.interactionFocusStrength = 0;
@@ -1068,6 +1096,7 @@ export class Game {
     this.regionControllers.forEach((controller) => controller.dispose());
     this.hud.dispose();
     this.dialogue.dispose();
+    this.mobileControls.dispose();
     this.introOverlay.dispose();
     this.farewellOverlay.dispose();
     this.completionNotice.dispose();

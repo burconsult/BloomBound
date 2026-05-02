@@ -5,8 +5,10 @@ export interface LookDelta {
 
 export class Input {
   private readonly pressed = new Set<string>();
+  private readonly virtualPressed = new Set<string>();
   private lookDelta: LookDelta = { x: 0, y: 0 };
   private pointerLocked = false;
+  private virtualMove: LookDelta = { x: 0, y: 0 };
 
   constructor(private readonly target: HTMLElement) {
     this.bindEvents();
@@ -26,7 +28,31 @@ export class Input {
   }
 
   isDown(code: string): boolean {
-    return this.pressed.has(code);
+    return this.pressed.has(code) || this.virtualPressed.has(code);
+  }
+
+  setVirtualKey(code: string, active: boolean): void {
+    if (active) {
+      this.virtualPressed.add(code);
+      return;
+    }
+    this.virtualPressed.delete(code);
+  }
+
+  setVirtualMove(x: number, y: number): void {
+    this.virtualMove = {
+      x: Math.max(-1, Math.min(1, x)),
+      y: Math.max(-1, Math.min(1, y)),
+    };
+  }
+
+  getVirtualMove(): LookDelta {
+    return { ...this.virtualMove };
+  }
+
+  addLookDelta(x: number, y: number): void {
+    this.lookDelta.x += x;
+    this.lookDelta.y += y;
   }
 
   consumeLookDelta(): LookDelta {
@@ -44,6 +70,8 @@ export class Input {
     document.removeEventListener('pointerlockchange', this.handlePointerLockChange);
     document.removeEventListener('pointerlockerror', this.handlePointerLockError);
     this.target.removeEventListener('pointerdown', this.handlePointerDown);
+    this.virtualPressed.clear();
+    this.virtualMove = { x: 0, y: 0 };
   }
 
   private bindEvents(): void {
@@ -57,7 +85,11 @@ export class Input {
     this.target.addEventListener('pointerdown', this.handlePointerDown);
   }
 
-  private readonly handlePointerDown = (): void => {
+  private readonly handlePointerDown = (event: PointerEvent): void => {
+    if (event.pointerType === 'touch') {
+      return;
+    }
+
     if (!this.pointerLocked) {
       try {
         void Promise.resolve(this.target.requestPointerLock()).catch(() => {

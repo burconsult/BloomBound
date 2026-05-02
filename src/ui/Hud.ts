@@ -1,4 +1,5 @@
 import type { PortalContext } from '../utils/url';
+import { prefersTouchControls } from '../utils/device';
 
 type HudTone = 'done' | 'active' | 'idle';
 
@@ -162,19 +163,32 @@ export class Hud {
 
     this.corner.id = 'hud-guide-panel';
     this.corner.className = 'hud-card hud-corner is-collapsed';
+    const controlTips = prefersTouchControls()
+      ? [
+          'Move Pad',
+          'Drag Look',
+          'Dash Hold',
+          'Jump',
+          'Tend',
+          'Pulse',
+          'Guide',
+        ]
+      : [
+          'WASD Move',
+          'Mouse Look',
+          'Shift Dash',
+          'Space Jump',
+          'E Tend',
+          'Q Pulse',
+          'Esc UI',
+        ];
     this.corner.innerHTML = `
       <div class="hud-title">Guide</div>
       <div class="hud-corner-copy">
         Follow the portal arches, listen for guide memories, and use your pulse when the next care action is unclear.
       </div>
       <div class="hud-controls-grid">
-        <span class="hud-control-chip">WASD Move</span>
-        <span class="hud-control-chip">Mouse Look</span>
-        <span class="hud-control-chip">Shift Dash</span>
-        <span class="hud-control-chip">Space Jump</span>
-        <span class="hud-control-chip">E Tend</span>
-        <span class="hud-control-chip">Q Pulse</span>
-        <span class="hud-control-chip">Esc UI</span>
+        ${controlTips.map((tip) => `<span class="hud-control-chip">${tip}</span>`).join('')}
       </div>
       <a class="hud-credits-link" href="/credits.html" target="_blank" rel="noreferrer">Game Credits</a>
     `;

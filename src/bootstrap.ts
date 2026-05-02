@@ -26,40 +26,11 @@ function renderFatalError(error: unknown): void {
   document.body.appendChild(fatalOverlay);
 }
 
-function isMobileDevice(): boolean {
-  const hasTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-  const smallViewport = Math.min(window.innerWidth, window.innerHeight) < 760;
-  const mobileUserAgent = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-  const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false;
-
-  return hasTouch && smallViewport && (mobileUserAgent || coarsePointer);
-}
-
-function renderMobileNotice(root: HTMLElement): void {
-  const notice = document.createElement('div');
-  notice.style.cssText =
-    'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#081120;color:#e8dcc8;font-family:sans-serif;text-align:center;padding:2rem;gap:1rem;';
-  const title = document.createElement('h1');
-  title.style.cssText = 'font-size:1.5rem;margin:0;';
-  title.textContent = 'Bloombound';
-  const body = document.createElement('p');
-  body.style.cssText = 'font-size:1rem;max-width:28rem;line-height:1.6;margin:0;opacity:0.85;';
-  body.textContent =
-    'This Vibe Jam build is made for desktop browsers with WebGL, keyboard, and mouse controls. Please visit on a laptop or desktop computer to explore the valley.';
-  notice.append(title, body);
-  root.appendChild(notice);
-}
-
 export async function bootstrap(): Promise<void> {
   const root = document.querySelector<HTMLDivElement>('#app');
 
   if (!root) {
     throw new Error('Missing #app root');
-  }
-
-  if (isMobileDevice()) {
-    renderMobileNotice(root);
-    return;
   }
 
   window.addEventListener('error', (event) => {

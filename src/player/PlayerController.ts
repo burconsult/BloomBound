@@ -119,6 +119,14 @@ export class PlayerController {
       MOVE.add(RIGHT);
     }
 
+    const virtualMove = input.getVirtualMove();
+    if (virtualMove.y !== 0) {
+      MOVE.addScaledVector(FORWARD, virtualMove.y);
+    }
+    if (virtualMove.x !== 0) {
+      MOVE.addScaledVector(RIGHT, virtualMove.x);
+    }
+
     const hasMoveInput = MOVE.lengthSq() > 0;
     if (hasMoveInput) {
       MOVE.normalize();

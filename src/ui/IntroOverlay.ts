@@ -1,5 +1,6 @@
 import type { PlayerProfile } from '../core/ProfileStore';
 import type { GameWorldMode } from '../render/SceneFactory';
+import { prefersTouchControls } from '../utils/device';
 
 interface IntroNarrationControls {
   preloadNarration(): void;
@@ -61,13 +62,21 @@ export class IntroOverlay {
 
     const tips = document.createElement('div');
     tips.className = 'intro-tips';
-    tips.innerHTML = `
-      <span>WASD move</span>
-      <span>Mouse look</span>
-      <span>E interact</span>
-      <span>Q pulse</span>
-      <span>Esc guide</span>
-    `;
+    tips.innerHTML = prefersTouchControls()
+      ? `
+        <span>Move pad</span>
+        <span>Drag look</span>
+        <span>Tend button</span>
+        <span>Pulse button</span>
+        <span>Guide button</span>
+      `
+      : `
+        <span>WASD move</span>
+        <span>Mouse look</span>
+        <span>E interact</span>
+        <span>Q pulse</span>
+        <span>Esc guide</span>
+      `;
 
     const nameLabel = document.createElement('label');
     nameLabel.className = 'intro-field';

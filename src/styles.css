@@ -87,6 +87,7 @@ body::after {
 
 canvas {
   display: block;
+  touch-action: none;
   transition: filter 220ms ease, opacity 220ms ease;
 }
 
@@ -1387,6 +1388,133 @@ canvas {
   background: linear-gradient(135deg, rgba(240, 197, 107, 0.28), rgba(110, 165, 143, 0.22));
 }
 
+.mobile-controls {
+  position: fixed;
+  inset: 0;
+  z-index: 760;
+  display: none;
+  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+}
+
+.mobile-controls.is-visible {
+  display: block;
+}
+
+.mobile-controls.is-disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mobile-look-pad {
+  position: absolute;
+  inset: 0 0 0 42%;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.mobile-move-cluster {
+  position: absolute;
+  left: max(18px, env(safe-area-inset-left));
+  bottom: max(22px, env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  pointer-events: auto;
+}
+
+.mobile-stick {
+  position: relative;
+  width: 122px;
+  height: 122px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 241, 207, 0.18);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(141, 227, 208, 0.2), transparent 48%),
+    rgba(6, 16, 26, 0.58);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 16px 36px rgba(0, 0, 0, 0.32);
+  touch-action: none;
+}
+
+.mobile-stick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.42), transparent 30%),
+    linear-gradient(135deg, rgba(141, 227, 208, 0.72), rgba(240, 197, 107, 0.72));
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34);
+}
+
+.mobile-control-label {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(8, 19, 32, 0.62);
+  color: rgba(255, 244, 223, 0.82);
+  font-size: 0.72rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+
+.mobile-action-cluster {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: repeat(2, minmax(64px, 1fr));
+  gap: 9px;
+  pointer-events: auto;
+}
+
+.mobile-control-button {
+  appearance: none;
+  min-width: 64px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 241, 207, 0.16);
+  border-radius: 16px 20px 15px 19px;
+  background:
+    linear-gradient(135deg, rgba(110, 165, 143, 0.22), rgba(125, 185, 216, 0.14)),
+    rgba(8, 19, 32, 0.68);
+  color: #fff4df;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 900;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+  touch-action: none;
+}
+
+.mobile-control-button.is-primary {
+  grid-row: span 2;
+  min-height: 105px;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.18), transparent 32%),
+    linear-gradient(135deg, rgba(240, 197, 107, 0.34), rgba(141, 227, 208, 0.24)),
+    rgba(8, 19, 32, 0.72);
+}
+
+body.touch-controls .hud-prompt {
+  bottom: calc(204px + env(safe-area-inset-bottom));
+}
+
+body.touch-controls .dialogue-panel {
+  bottom: calc(254px + env(safe-area-inset-bottom));
+}
+
+body.touch-controls a[href^="https://vibej.am"] {
+  bottom: auto !important;
+  right: 8px !important;
+  top: 8px !important;
+}
+
 .hud-buttons button:focus-visible,
 .hud-help-toggle:focus-visible,
 .hud-credits-link:focus-visible,
@@ -1419,11 +1547,11 @@ canvas {
 
 @media (max-width: 720px) {
   .hud-header {
-    width: calc(100vw - 24px);
+    width: min(352px, calc(100vw - 24px));
     left: 12px;
     right: 12px;
     top: 12px;
-    max-height: calc(100vh - 190px);
+    max-height: calc(100vh - 220px);
   }
 
   .hud-help-toggle {
@@ -1455,14 +1583,14 @@ canvas {
   }
 
   .hud-prompt {
-    min-width: calc(100vw - 24px);
-    bottom: 58px;
+    min-width: min(520px, calc(100vw - 24px));
+    bottom: 156px;
     padding-inline: 16px;
   }
 
   .dialogue-panel {
     width: calc(100vw - 24px);
-    bottom: 114px;
+    bottom: 206px;
   }
 
   .intro-panel {
@@ -1487,7 +1615,8 @@ canvas {
   }
 
   .intro-narration-actions,
-  .farewell-actions {
+  .farewell-actions,
+  .completion-actions {
     flex-direction: column;
   }
 
@@ -1496,8 +1625,27 @@ canvas {
   }
 
   .jam-badge {
-    bottom: 8px;
+    bottom: auto;
     right: 8px;
+    top: 8px;
     font-size: 12px;
+  }
+
+  a[href^="https://vibej.am"] {
+    bottom: auto !important;
+    right: 8px !important;
+    top: 8px !important;
+  }
+}
+
+@media (max-width: 720px) and (orientation: portrait) {
+  .mobile-move-cluster {
+    transform: scale(0.88);
+    transform-origin: bottom left;
+  }
+
+  .mobile-action-cluster {
+    transform: scale(0.9);
+    transform-origin: bottom right;
   }
 }
