@@ -149,7 +149,9 @@ export class Game {
         this.triggerPulse();
       },
       onGuide: () => {
-        this.hud.toggleGuide();
+        if (this.hud.toggleGuide()) {
+          this.input.releasePointerLock();
+        }
       },
     });
     this.introOverlay = new IntroOverlay(
@@ -332,7 +334,9 @@ export class Game {
 
     switch (event.code) {
       case 'Escape': {
-        this.hud.toggleGuide();
+        if (this.hud.toggleGuide()) {
+          this.input.releasePointerLock();
+        }
         break;
       }
 
@@ -378,7 +382,7 @@ export class Game {
       return;
     }
 
-    this.mobileControls.setActive(true);
+    this.mobileControls.setActive(!this.hud.isGuideOpen);
     const look = this.input.consumeLookDelta();
     this.cameraRig.applyLook(look, this.input.isPointerLocked || this.mobileControls.isVisible);
     this.player.update(this.time.delta, this.input, this.cameraRig.yaw);

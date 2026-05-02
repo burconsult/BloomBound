@@ -1,0 +1,99 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - generic:
+      - generic [ref=e4]:
+        - generic [ref=e5]:
+          - generic [ref=e6]: Bloom Atlas
+          - generic [ref=e7]: blighted
+          - button "Hide" [expanded] [ref=e8] [cursor=pointer]
+        - generic [ref=e9]: Mobile
+        - generic [ref=e11]: Bloom Charms 0 / 18
+        - generic [ref=e12]: Heart Grove
+        - region "Journey progress" [ref=e13]:
+          - generic [ref=e14]:
+            - strong [ref=e15]: 0%
+            - generic [ref=e16]: Journey bloom
+          - generic [ref=e18]:
+            - generic [ref=e19]:
+              - strong [ref=e20]: 0/4
+              - generic [ref=e21]: Worlds
+            - generic [ref=e22]:
+              - strong [ref=e23]: 0/12
+              - generic [ref=e24]: Tasks
+            - generic [ref=e25]:
+              - strong [ref=e26]: 0/18
+              - generic [ref=e27]: Charms
+            - generic [ref=e28]:
+              - strong [ref=e29]: 0/8
+              - generic [ref=e30]: Guides
+            - generic [ref=e31]:
+              - strong [ref=e32]: 0/33
+              - generic [ref=e33]: Care
+        - button "Details +" [ref=e34] [cursor=pointer]
+        - generic: Heart Grove brightens as the outer regions recover. 0/12 restorative tasks are complete, and 0/18 Bloom Charms have been found.
+        - generic: 0/4 regions thriving
+        - generic:
+          - generic:
+            - generic: Garden
+            - generic: blighted
+          - generic:
+            - generic: Cinder
+            - generic: blighted
+          - generic:
+            - generic: Mosslight
+            - generic: blighted
+          - generic:
+            - generic: Cloudmill
+            - generic: blighted
+        - list:
+          - listitem:
+            - generic: Sunken Garden • blighted
+          - listitem:
+            - generic: Cinder Meadow • blighted
+          - listitem:
+            - generic: Mosslight Hollow • blighted
+          - listitem:
+            - generic: Cloudmill Ridge • blighted
+        - status [ref=e35]
+      - button "Guide" [ref=e36] [cursor=pointer]
+      - generic:
+        - generic: Guide
+        - generic: Follow the portal arches, listen for guide memories, and use your pulse when the next care action is unclear.
+        - generic:
+          - generic: WASD Move
+          - generic: Mouse Look
+          - generic: Shift Dash
+          - generic: Space Jump
+          - generic: E Tend
+          - generic: Q Pulse
+          - generic: Esc UI
+        - link [ref=e37] [cursor=pointer]:
+          - /url: /credits.html
+          - text: Game Credits
+        - note: Mobile arrived through a bloom portal.
+        - group [ref=e38]:
+          - button [ref=e39] [cursor=pointer]: Mute
+          - button [ref=e40] [cursor=pointer]: Reset Save
+      - status: Choose a glowing path and restore another region of the valley.
+    - status [ref=e41]
+    - dialog:
+      - generic:
+        - generic: Portal Handoff
+        - heading [level=2]
+        - paragraph
+        - note
+        - status
+        - generic:
+          - button "Stay Here"
+          - button
+    - dialog:
+      - generic:
+        - generic: Main Restoration Complete
+        - heading "Congratulations, the valley is mended." [level=2]
+        - paragraph: All main world actions are done. You can stay to collect remaining charms, keepsakes, guide memories, and creature greetings, reset your save, or leave through the Vibe Jam portal.
+        - generic:
+          - button "Stay & Explore"
+          - button "Go to Vibe Portal"
+          - button "Reset Game"
+  - link "🕹️ Vibe Jam 2026" [ref=e42] [cursor=pointer]:
+    - /url: https://vibej.am/

@@ -47,6 +47,7 @@ export interface HudPublicStats {
 
 export class Hud {
   private readonly layer = document.createElement('div');
+  private readonly useTouchControls = prefersTouchControls();
   private readonly header = document.createElement('section');
   private readonly playerLine = document.createElement('div');
   private readonly charmLine = document.createElement('div');
@@ -81,7 +82,9 @@ export class Hud {
     this.layer.className = 'hud-layer';
 
     this.header.id = 'hud-score-panel';
-    this.header.className = 'hud-card hud-header';
+    this.header.className = this.useTouchControls
+      ? 'hud-header hud-mobile-score'
+      : 'hud-card hud-header';
 
     const eyebrowRow = document.createElement('div');
     eyebrowRow.className = 'hud-eyebrow-row';
@@ -96,7 +99,10 @@ export class Hud {
     this.scoreToggle.addEventListener('click', () => {
       this.setScoreOpen(!this.scoreOpen);
     });
-    eyebrowRow.append(eyebrow, this.stageChip, this.scoreToggle);
+    eyebrowRow.append(eyebrow, this.stageChip);
+    if (!this.useTouchControls) {
+      eyebrowRow.append(this.scoreToggle);
+    }
 
     this.playerLine.className = 'hud-player';
     this.charmLine.className = 'hud-charm-line';
@@ -172,7 +178,7 @@ export class Hud {
 
     this.corner.id = 'hud-guide-panel';
     this.corner.className = 'hud-card hud-corner is-collapsed';
-    const controlTips = prefersTouchControls()
+    const controlTips = this.useTouchControls
       ? [
           'Move Pad',
           'Drag Look',
@@ -222,6 +228,9 @@ export class Hud {
     this.resetButton.className = 'hud-reset-button';
     this.resetButton.setAttribute('aria-label', 'Reset local save progress');
     buttons.append(this.muteButton, this.resetButton);
+    if (this.useTouchControls) {
+      this.corner.insertBefore(this.header, this.corner.firstElementChild);
+    }
     this.corner.append(this.portalCopy, buttons);
 
     this.prompt.className = 'hud-card hud-prompt is-hidden';
@@ -232,11 +241,17 @@ export class Hud {
     this.toastLine.setAttribute('role', 'status');
     this.toastLine.setAttribute('aria-live', 'polite');
 
-    this.layer.append(this.header, this.helpToggle, this.corner, this.prompt);
+    if (this.useTouchControls) {
+      this.layer.append(this.helpToggle, this.corner, this.prompt);
+    } else {
+      this.layer.append(this.header, this.helpToggle, this.corner, this.prompt);
+    }
     parent.appendChild(this.layer);
     this.setGuideOpen(false);
     this.setDetailsOpen(false);
-    this.setScoreOpen(true);
+    if (!this.useTouchControls) {
+      this.setScoreOpen(true);
+    }
   }
 
   onToggleMute(handler: () => void): void {
@@ -379,8 +394,13 @@ export class Hud {
     this.layer.remove();
   }
 
-  toggleGuide(): void {
+  get isGuideOpen(): boolean {
+    return this.helpOpen;
+  }
+
+  toggleGuide(): boolean {
     this.setGuideOpen(!this.helpOpen);
+    return this.helpOpen;
   }
 
   private setGuideOpen(open: boolean): void {

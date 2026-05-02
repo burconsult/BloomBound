@@ -94,6 +94,7 @@ canvas {
 .hud-layer {
   position: fixed;
   inset: 0;
+  z-index: 820;
   pointer-events: none;
   --card-glow: color-mix(in srgb, var(--hud-accent) 26%, transparent);
 }
@@ -1543,6 +1544,28 @@ body.touch-controls .dialogue-panel {
   bottom: calc(254px + env(safe-area-inset-bottom));
 }
 
+body.touch-controls .hud-corner {
+  max-height: calc(100vh - 132px);
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(240, 197, 107, 0.42) transparent;
+}
+
+body.touch-controls .hud-corner .hud-header {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  max-height: none;
+  margin: 0 0 16px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid rgba(255, 241, 207, 0.12);
+  overflow: visible;
+}
+
+body.touch-controls .hud-score-toggle {
+  display: none;
+}
+
 body.touch-controls a[href^="https://vibej.am"] {
   bottom: 8px !important;
   right: 8px !important;
@@ -1602,6 +1625,12 @@ body.touch-controls a[href^="https://vibej.am"] {
     left: auto;
     width: min(320px, calc(100vw - 24px));
     bottom: auto;
+  }
+
+  body.touch-controls .hud-corner {
+    left: 12px;
+    width: calc(100vw - 24px);
+    max-height: calc(100vh - 152px);
   }
 
   .hud-journey {
