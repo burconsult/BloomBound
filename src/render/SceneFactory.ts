@@ -1143,11 +1143,11 @@ function mountSunkenGardenScenery(
     { sourceId: 'review-scenery-grass-quaternius-alt', position: [7.0, 0.025, 1.8], rotation: -0.18, modelOverride: { targetHeight: 0.46 } },
     { sourceId: 'review-scenery-flowers-creative', position: [-8.6, 0.025, 3.2], rotation: 0.16, modelOverride: { targetHeight: 0.48 } },
     { sourceId: 'review-scenery-flowers-creative', position: [8.4, 0.025, -8.2], rotation: -0.14, modelOverride: { targetHeight: 0.46 } },
-    { sourceId: 'review-scenery-cart-user', position: [3.4, 0.02, -7.0], rotation: -0.34, colliderRadius: 0.46, modelOverride: { targetHeight: 0.62, rootScale: [0.78, 1, 0.84] } },
+    { sourceId: 'review-scenery-cart-user', position: [3.4, 0.02, -7.0], rotation: -0.34, colliderRadius: 0.72, modelOverride: { targetHeight: 1.08, rootScale: [0.96, 1, 0.96] } },
     { sourceId: 'review-scenery-grass-quaternius-alt', position: [4.6, 0.025, -6.2], rotation: 0.24, modelOverride: { targetHeight: 0.48 } },
     { sourceId: 'review-scenery-fence-user', position: [6.8, 0.02, -5.5], rotation: 1.02, colliderRadius: 0.32, modelOverride: { targetHeight: 0.68, rootScale: [0.58, 1, 0.88] } },
     { sourceId: 'review-scenery-flowers-creative', position: [-13.0, 0.025, -6.8], rotation: -0.18, modelOverride: { targetHeight: 0.42 } },
-    { sourceId: 'review-scenery-hut-rts', position: [-12.2, 0.02, 12.4], rotation: 0.54, colliderRadius: 0.68, modelOverride: { targetHeight: 1.16 } },
+    { sourceId: 'review-scenery-hut-rts', position: [-12.2, 0.02, 12.4], rotation: 0.54, colliderRadius: 1.0, modelOverride: { targetHeight: 2.0 } },
     { sourceId: 'review-scenery-grass-rts', position: [-12.2, 0.025, 10.8], rotation: 0.16, modelOverride: { targetHeight: 0.48 } },
     { sourceId: 'review-scenery-grass-quaternius-alt', position: [11.1, 0.025, 10.4], rotation: -0.12, modelOverride: { targetHeight: 0.46 } },
     { sourceId: 'review-scenery-flowers-creative', position: [-3.6, 0.025, -7.9], rotation: 0.22, modelOverride: { targetHeight: 0.44 } },
@@ -1229,7 +1229,7 @@ function mountCinderMeadowScenery(
     { sourceId: 'review-scenery-tree-cluster-rts', position: [14.2, 0.02, 10.3], rotation: 0.16, colliderRadius: 1.04, modelOverride: { targetHeight: 3.5 } },
     { sourceId: 'review-scenery-wood-log-user', position: [5.5, 0.02, 8.0], rotation: 1.18, colliderRadius: 0.42, modelOverride: { targetHeight: 0.36 } },
     { sourceId: 'review-scenery-wood-log-user', position: [7.9, 0.02, 6.1], rotation: -0.48, colliderRadius: 0.42, modelOverride: { targetHeight: 0.34 } },
-    { sourceId: 'review-scenery-cart-user', position: [-10.8, 0.02, 8.8], rotation: 0.78, colliderRadius: 0.54, modelOverride: { targetHeight: 0.7 } },
+    { sourceId: 'review-scenery-cart-user', position: [-10.8, 0.02, 8.8], rotation: 0.78, colliderRadius: 0.78, modelOverride: { targetHeight: 1.08 } },
     { sourceId: 'review-scenery-wooden-wall-user', position: [-4.7, 0.02, -8.6], rotation: -0.34, colliderRadius: 0.66, modelOverride: { targetHeight: 0.86 } },
     { sourceId: 'review-scenery-fence-user', position: [-2.9, 0.02, -9.0], rotation: -0.28, colliderRadius: 0.38, modelOverride: { targetHeight: 0.74 } },
     { sourceId: 'review-scenery-rocks-rts', position: [-12.4, 0.02, 11.8], rotation: 0.12, colliderRadius: 0.6, modelOverride: { targetHeight: 0.66 } },
@@ -1237,11 +1237,11 @@ function mountCinderMeadowScenery(
     { sourceId: 'review-scenery-grass-rts', position: [-8.8, 0.025, -2.6], rotation: 0.2, modelOverride: { targetHeight: 0.44 } },
     { sourceId: 'review-scenery-grass-quaternius-alt', position: [8.8, 0.025, -1.2], rotation: -0.14, modelOverride: { targetHeight: 0.44 } },
     { sourceId: 'review-scenery-flowers-creative', position: [-5.8, 0.025, 6.4], rotation: 0.16, modelOverride: { targetHeight: 0.42 } },
-    { sourceId: 'review-scenery-cart-user', position: [-7.8, 0.02, 8.0], rotation: 0.62, colliderRadius: 0.46, modelOverride: { targetHeight: 0.72 } },
+    { sourceId: 'review-scenery-cart-user', position: [-7.8, 0.02, 8.0], rotation: 0.62, colliderRadius: 0.74, modelOverride: { targetHeight: 1.08 } },
     { sourceId: 'review-scenery-wooden-wall-user', position: [4.0, 0.02, -8.8], rotation: 0.26, colliderRadius: 0.52, modelOverride: { targetHeight: 0.78 } },
     { sourceId: 'review-scenery-gold-rocks-rts', position: [-12.7, 0.02, -2.4], rotation: -0.1, colliderRadius: 0.42, modelOverride: { targetHeight: 0.52 } },
     { sourceId: 'review-scenery-dead-trees-user', position: [-16.5, 0.02, 4.8], rotation: -0.16, colliderRadius: 0.92, modelOverride: { targetHeight: 3.1 } },
-    { sourceId: 'review-scenery-storage-shed-rts', position: [-13.6, 0.02, 6.6], rotation: 0.48, colliderRadius: 0.9, modelOverride: { targetHeight: 1.58, rootScale: [0.92, 1, 0.92] } },
+    { sourceId: 'review-scenery-storage-shed-rts', position: [-13.6, 0.02, 6.6], rotation: 0.48, colliderRadius: 1.08, modelOverride: { targetHeight: 2.2, rootScale: [0.96, 1, 0.96] } },
     { sourceId: 'review-scenery-grass-rts', position: [-10.8, 0.025, 10.8], rotation: 0.18, modelOverride: { targetHeight: 0.46 } },
     { sourceId: 'review-scenery-grass-quaternius-alt', position: [9.8, 0.025, 10.2], rotation: -0.16, modelOverride: { targetHeight: 0.44 } },
     { sourceId: 'review-scenery-flowers-creative', position: [-3.2, 0.025, 7.8], rotation: 0.2, modelOverride: { targetHeight: 0.42 } },
@@ -1848,10 +1848,10 @@ function mountHubBoundaryScenery(
   ]);
 
   mountHubAssetPlacements(scene, colliders, importedDisplays, [
-    { sourceId: 'review-scenery-hut-rts', position: [-9.2, 0.02, 4.2], rotation: 1.1, colliderRadius: 0.7, modelOverride: { targetHeight: 1.08, rootScale: [0.76, 1, 0.76] } },
+    { sourceId: 'review-scenery-hut-rts', position: [-9.2, 0.02, 4.2], rotation: 1.1, colliderRadius: 1.0, modelOverride: { targetHeight: 2.04, rootScale: [0.94, 1, 0.94] } },
     { sourceId: 'review-scenery-well-user', position: [-14.1, 0.02, 11.4], rotation: -0.36, colliderRadius: 0.9, modelOverride: { targetHeight: 1.42 } },
-    { sourceId: 'review-scenery-cart-user', position: [13.3, 0.02, 11.1], rotation: -0.58, colliderRadius: 0.54, modelOverride: { targetHeight: 0.66, rootScale: [0.72, 1, 0.78] } },
-    { sourceId: 'review-scenery-house', position: [11.4, 0.02, -12.8], rotation: -0.52, colliderRadius: 0.92, modelOverride: { targetHeight: 1.56, rootScale: [0.82, 1, 0.82] } },
+    { sourceId: 'review-scenery-cart-user', position: [13.3, 0.02, 11.1], rotation: -0.58, colliderRadius: 0.84, modelOverride: { targetHeight: 1.12, rootScale: [0.95, 1, 0.95] } },
+    { sourceId: 'review-scenery-house', position: [11.4, 0.02, -12.8], rotation: -0.52, colliderRadius: 1.18, modelOverride: { targetHeight: 2.72, rootScale: [0.95, 1, 0.95] } },
     { sourceId: 'review-scenery-bonfire-user', position: [15.3, 0.02, -6.8], rotation: 0.24, colliderRadius: 0.7, modelOverride: { targetHeight: 0.54 } },
     { sourceId: 'review-scenery-wood-log-user', position: [13.6, 0.02, -7.7], rotation: 1.18, colliderRadius: 0.52, modelOverride: { targetHeight: 0.44 } },
     { sourceId: 'review-scenery-wood-log-user', position: [16.4, 0.02, -5.7], rotation: -0.42, colliderRadius: 0.52, modelOverride: { targetHeight: 0.42 } },
@@ -1908,7 +1908,7 @@ function mountHubNpcStaging(
   }
 
   mountHubAssetPlacements(scene, colliders, importedDisplays, [
-    { sourceId: 'review-scenery-cart-user', position: [-6.9, 0.02, 3.3], rotation: -0.4, colliderRadius: 0.42, modelOverride: { targetHeight: 0.58, rootScale: [0.72, 1, 0.76] } },
+    { sourceId: 'review-scenery-cart-user', position: [-6.9, 0.02, 3.3], rotation: -0.4, colliderRadius: 0.7, modelOverride: { targetHeight: 1.0, rootScale: [0.9, 1, 0.92] } },
     { sourceId: 'review-scenery-flowers-creative', position: [-5.4, 0.025, 3.9], rotation: 0.18, modelOverride: { targetHeight: 0.45 } },
     { sourceId: 'review-scenery-rocks-rts', position: [4.6, 0.02, -3.9], rotation: -0.14, colliderRadius: 0.42, modelOverride: { targetHeight: 0.52 } },
     { sourceId: 'review-scenery-grass-rts', position: [6.8, 0.025, -1.8], rotation: 0.2, modelOverride: { targetHeight: 0.46 } },
@@ -1956,7 +1956,7 @@ function getPortalWorldGuideAssets(
   switch (sceneId) {
     case 'sunken_garden':
       return [
-        { sourceId: 'review-scenery-cart-user', position: [guideOffset[0] - 1.25, 0.02, guideOffset[2] - 0.8], rotation: -0.42, colliderRadius: 0.4, modelOverride: { targetHeight: 0.56, rootScale: [0.72, 1, 0.78] } },
+        { sourceId: 'review-scenery-cart-user', position: [guideOffset[0] - 1.25, 0.02, guideOffset[2] - 0.8], rotation: -0.42, colliderRadius: 0.68, modelOverride: { targetHeight: 1.0, rootScale: [0.9, 1, 0.92] } },
         { sourceId: 'review-scenery-flowers-creative', position: [guideOffset[0] + 1.25, 0.025, guideOffset[2] + 0.86], rotation: 0.2, modelOverride: { targetHeight: 0.44 } },
         { sourceId: 'review-scenery-fence-user', position: [guideOffset[0] - 0.25, 0.02, guideOffset[2] + 1.35], rotation: guideOffset[0] > 0 ? -0.2 : 0.2, colliderRadius: 0.3, modelOverride: { targetHeight: 0.64, rootScale: [0.58, 1, 0.82] } },
       ];

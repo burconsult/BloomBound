@@ -167,7 +167,7 @@ canvas {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
 }
 
 .hud-title {
@@ -175,11 +175,13 @@ canvas {
   font-family: var(--font-display);
   text-transform: uppercase;
   letter-spacing: 0.26em;
+  white-space: nowrap;
   opacity: 0.76;
   color: rgba(248, 223, 162, 0.8);
 }
 
 .hud-stage {
+  flex-shrink: 0;
   padding: 5px 9px;
   border-radius: 999px;
   background:
@@ -190,6 +192,38 @@ canvas {
   text-transform: uppercase;
   color: #fff6e2;
   box-shadow: inset 0 0 0 1px rgba(255, 242, 212, 0.08);
+}
+
+.hud-score-toggle {
+  appearance: none;
+  flex-shrink: 0;
+  min-height: 28px;
+  padding: 4px 9px;
+  border: 1px solid rgba(244, 219, 168, 0.16);
+  border-radius: 999px;
+  background:
+    linear-gradient(135deg, rgba(240, 197, 107, 0.13), rgba(125, 185, 216, 0.08)),
+    rgba(255, 255, 255, 0.04);
+  color: rgba(255, 245, 221, 0.9);
+  font: inherit;
+  font-size: 0.66rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.hud-header.is-score-collapsed {
+  width: min(292px, calc(100vw - 36px));
+  max-height: none;
+  overflow: hidden;
+}
+
+.hud-header.is-score-collapsed > :not(.hud-eyebrow-row) {
+  display: none;
+}
+
+.hud-header.is-score-collapsed .hud-stage {
+  display: none;
 }
 
 .hud-player {
@@ -1467,7 +1501,7 @@ canvas {
 .mobile-action-cluster {
   position: absolute;
   right: max(14px, env(safe-area-inset-right));
-  bottom: max(18px, env(safe-area-inset-bottom));
+  bottom: calc(72px + env(safe-area-inset-bottom));
   display: grid;
   grid-template-columns: repeat(2, minmax(64px, 1fr));
   gap: 9px;
@@ -1510,13 +1544,14 @@ body.touch-controls .dialogue-panel {
 }
 
 body.touch-controls a[href^="https://vibej.am"] {
-  bottom: auto !important;
+  bottom: 8px !important;
   right: 8px !important;
-  top: 8px !important;
+  top: auto !important;
 }
 
 .hud-buttons button:focus-visible,
 .hud-help-toggle:focus-visible,
+.hud-score-toggle:focus-visible,
 .hud-credits-link:focus-visible,
 .intro-actions button:focus-visible,
 .intro-narration-actions button:focus-visible,
@@ -1625,16 +1660,16 @@ body.touch-controls a[href^="https://vibej.am"] {
   }
 
   .jam-badge {
-    bottom: auto;
+    bottom: 8px;
     right: 8px;
-    top: 8px;
+    top: auto;
     font-size: 12px;
   }
 
   a[href^="https://vibej.am"] {
-    bottom: auto !important;
+    bottom: 8px !important;
     right: 8px !important;
-    top: 8px !important;
+    top: auto !important;
   }
 }
 

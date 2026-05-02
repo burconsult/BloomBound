@@ -47,10 +47,12 @@ export interface HudPublicStats {
 
 export class Hud {
   private readonly layer = document.createElement('div');
+  private readonly header = document.createElement('section');
   private readonly playerLine = document.createElement('div');
   private readonly charmLine = document.createElement('div');
   private readonly valleyStatsLine = document.createElement('div');
   private readonly stageChip = document.createElement('div');
+  private readonly scoreToggle = document.createElement('button');
   private readonly regionName = document.createElement('div');
   private readonly regionCopy = document.createElement('div');
   private readonly progressLabel = document.createElement('div');
@@ -73,12 +75,13 @@ export class Hud {
   private toastTimer = 0;
   private helpOpen = false;
   private detailsOpen = false;
+  private scoreOpen = true;
 
   constructor(parent: HTMLElement, portal: PortalContext) {
     this.layer.className = 'hud-layer';
 
-    const header = document.createElement('section');
-    header.className = 'hud-card hud-header';
+    this.header.id = 'hud-score-panel';
+    this.header.className = 'hud-card hud-header';
 
     const eyebrowRow = document.createElement('div');
     eyebrowRow.className = 'hud-eyebrow-row';
@@ -87,7 +90,13 @@ export class Hud {
     eyebrow.className = 'hud-title';
     eyebrow.textContent = 'Bloom Atlas';
     this.stageChip.className = 'hud-stage';
-    eyebrowRow.append(eyebrow, this.stageChip);
+    this.scoreToggle.type = 'button';
+    this.scoreToggle.className = 'hud-score-toggle';
+    this.scoreToggle.setAttribute('aria-controls', 'hud-score-panel');
+    this.scoreToggle.addEventListener('click', () => {
+      this.setScoreOpen(!this.scoreOpen);
+    });
+    eyebrowRow.append(eyebrow, this.stageChip, this.scoreToggle);
 
     this.playerLine.className = 'hud-player';
     this.charmLine.className = 'hud-charm-line';
@@ -142,7 +151,7 @@ export class Hud {
     this.taskList.className = 'hud-tasks';
     this.toastLine.className = 'toast-line';
 
-    header.append(
+    this.header.append(
       eyebrowRow,
       this.playerLine,
       this.charmLine,
@@ -169,7 +178,7 @@ export class Hud {
           'Drag Look',
           'Dash Hold',
           'Jump',
-          'Tend',
+          'Use',
           'Pulse',
           'Guide',
         ]
@@ -223,10 +232,11 @@ export class Hud {
     this.toastLine.setAttribute('role', 'status');
     this.toastLine.setAttribute('aria-live', 'polite');
 
-    this.layer.append(header, this.helpToggle, this.corner, this.prompt);
+    this.layer.append(this.header, this.helpToggle, this.corner, this.prompt);
     parent.appendChild(this.layer);
     this.setGuideOpen(false);
     this.setDetailsOpen(false);
+    this.setScoreOpen(true);
   }
 
   onToggleMute(handler: () => void): void {
@@ -389,6 +399,14 @@ export class Hud {
     this.detailsToggle.classList.toggle('is-open', open);
     this.detailsToggle.textContent = open ? 'Hide Details' : 'Details';
     this.detailsToggle.setAttribute('aria-expanded', String(open));
+  }
+
+  private setScoreOpen(open: boolean): void {
+    this.scoreOpen = open;
+    this.header.classList.toggle('is-score-collapsed', !open);
+    this.scoreToggle.classList.toggle('is-open', open);
+    this.scoreToggle.textContent = open ? 'Hide' : 'Score';
+    this.scoreToggle.setAttribute('aria-expanded', String(open));
   }
 }
 

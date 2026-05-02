@@ -13,7 +13,9 @@ const DEFAULT_PORTAL_URL = 'https://vibejam.cc/portal/2026';
 export class PortalSystem {
   readonly context: ReturnType<typeof parsePortalContext>;
   readonly portalTarget =
-    import.meta.env.VITE_JAM_PORTAL_URL ?? DEFAULT_PORTAL_URL;
+    tryParseWebUrl(import.meta.env.VITE_JAM_PORTAL_URL)
+      ? import.meta.env.VITE_JAM_PORTAL_URL
+      : DEFAULT_PORTAL_URL;
   private profile: PlayerProfile;
 
   constructor(profile: PlayerProfile) {

@@ -30,7 +30,7 @@ export function tryParseWebUrl(raw: string | null | undefined): URL | null {
   for (const candidate of candidates) {
     try {
       const url = new URL(candidate);
-      if (url.protocol === 'https:' || url.protocol === 'http:') {
+      if ((url.protocol === 'https:' || url.protocol === 'http:') && hasUsableWebHost(url)) {
         return url;
       }
     } catch {
@@ -39,6 +39,16 @@ export function tryParseWebUrl(raw: string | null | undefined): URL | null {
   }
 
   return null;
+}
+
+function hasUsableWebHost(url: URL): boolean {
+  const hostname = url.hostname.toLowerCase();
+  return (
+    hostname === 'localhost' ||
+    hostname.includes('.') ||
+    hostname.includes(':') ||
+    /^(\d{1,3}\.){3}\d{1,3}$/.test(hostname)
+  );
 }
 
 function normalizePortalSpeed(raw: string | null): number {

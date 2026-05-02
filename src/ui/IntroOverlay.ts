@@ -66,7 +66,7 @@ export class IntroOverlay {
       ? `
         <span>Move pad</span>
         <span>Drag look</span>
-        <span>Tend button</span>
+        <span>Use button</span>
         <span>Pulse button</span>
         <span>Guide button</span>
       `

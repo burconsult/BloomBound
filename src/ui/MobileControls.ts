@@ -48,7 +48,7 @@ export class MobileControls {
     buttons.append(
       this.createHoldButton('Dash', 'ShiftLeft', callbacks.onActivate),
       this.createTapButton('Jump', 'Space', callbacks.onActivate),
-      this.createActionButton('Tend', callbacks.onInteract, true),
+      this.createActionButton('Use', callbacks.onInteract, true),
       this.createActionButton('Pulse', callbacks.onPulse),
       this.createActionButton('Guide', callbacks.onGuide),
     );
