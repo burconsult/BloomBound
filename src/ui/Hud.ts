@@ -49,6 +49,7 @@ export class Hud {
   private readonly layer = document.createElement('div');
   private readonly useTouchControls = prefersTouchControls();
   private readonly header = document.createElement('section');
+  private readonly mobilePanel = document.createElement('section');
   private readonly playerLine = document.createElement('div');
   private readonly charmLine = document.createElement('div');
   private readonly valleyStatsLine = document.createElement('div');
@@ -77,13 +78,14 @@ export class Hud {
   private helpOpen = false;
   private detailsOpen = false;
   private scoreOpen = true;
+  private readonly guideToggleHandlers = new Set<(open: boolean) => void>();
 
   constructor(parent: HTMLElement, portal: PortalContext) {
     this.layer.className = 'hud-layer';
 
-    this.header.id = 'hud-score-panel';
+    this.header.id = this.useTouchControls ? 'hud-mobile-score' : 'hud-score-panel';
     this.header.className = this.useTouchControls
-      ? 'hud-header hud-mobile-score'
+      ? 'hud-mobile-score'
       : 'hud-card hud-header';
 
     const eyebrowRow = document.createElement('div');
@@ -171,7 +173,10 @@ export class Hud {
 
     this.helpToggle.type = 'button';
     this.helpToggle.className = 'hud-help-toggle';
-    this.helpToggle.setAttribute('aria-controls', 'hud-guide-panel');
+    this.helpToggle.setAttribute(
+      'aria-controls',
+      this.useTouchControls ? 'hud-mobile-panel' : 'hud-guide-panel',
+    );
     this.helpToggle.addEventListener('click', () => {
       this.setGuideOpen(!this.helpOpen);
     });
@@ -208,6 +213,21 @@ export class Hud {
       <a class="hud-credits-link" href="/credits.html" target="_blank" rel="noreferrer">Game Credits</a>
     `;
 
+    this.mobilePanel.id = 'hud-mobile-panel';
+    this.mobilePanel.className = 'hud-card hud-mobile-panel is-collapsed';
+    const mobileGuide = document.createElement('div');
+    mobileGuide.className = 'hud-mobile-guide';
+    mobileGuide.innerHTML = `
+      <div class="hud-title">Guide</div>
+      <div class="hud-corner-copy">
+        Follow the portal arches, listen for guide memories, and use your pulse when the next care action is unclear.
+      </div>
+      <div class="hud-controls-grid">
+        ${controlTips.map((tip) => `<span class="hud-control-chip">${tip}</span>`).join('')}
+      </div>
+      <a class="hud-credits-link" href="/credits.html" target="_blank" rel="noreferrer">Game Credits</a>
+    `;
+
     this.portalCopy.className = 'hud-portal';
     this.portalCopy.textContent = portal.fromPortal
       ? `Portal arrival detected for ${portal.username}.`
@@ -229,9 +249,10 @@ export class Hud {
     this.resetButton.setAttribute('aria-label', 'Reset local save progress');
     buttons.append(this.muteButton, this.resetButton);
     if (this.useTouchControls) {
-      this.corner.insertBefore(this.header, this.corner.firstElementChild);
+      this.mobilePanel.append(this.header, mobileGuide, this.portalCopy, buttons);
+    } else {
+      this.corner.append(this.portalCopy, buttons);
     }
-    this.corner.append(this.portalCopy, buttons);
 
     this.prompt.className = 'hud-card hud-prompt is-hidden';
     this.prompt.setAttribute('role', 'status');
@@ -242,7 +263,7 @@ export class Hud {
     this.toastLine.setAttribute('aria-live', 'polite');
 
     if (this.useTouchControls) {
-      this.layer.append(this.helpToggle, this.corner, this.prompt);
+      this.layer.append(this.helpToggle, this.mobilePanel, this.prompt);
     } else {
       this.layer.append(this.header, this.helpToggle, this.corner, this.prompt);
     }
@@ -260,6 +281,10 @@ export class Hud {
 
   onReset(handler: () => void): void {
     this.resetButton.addEventListener('click', handler);
+  }
+
+  onGuideToggle(handler: (open: boolean) => void): void {
+    this.guideToggleHandlers.add(handler);
   }
 
   setMuted(muted: boolean): void {
@@ -404,12 +429,22 @@ export class Hud {
   }
 
   private setGuideOpen(open: boolean): void {
+    const changed = this.helpOpen !== open;
     this.helpOpen = open;
-    this.corner.classList.toggle('is-collapsed', !open);
-    this.corner.setAttribute('aria-hidden', String(!open));
+    const panel = this.useTouchControls ? this.mobilePanel : this.corner;
+    panel.classList.toggle('is-collapsed', !open);
+    panel.setAttribute('aria-hidden', String(!open));
     this.helpToggle.classList.toggle('is-open', open);
-    this.helpToggle.textContent = open ? 'Hide Guide' : 'Guide';
+    this.helpToggle.textContent = open
+      ? this.useTouchControls
+        ? 'Close'
+        : 'Hide Guide'
+      : 'Guide';
     this.helpToggle.setAttribute('aria-expanded', String(open));
+
+    if (changed) {
+      this.guideToggleHandlers.forEach((handler) => handler(open));
+    }
   }
 
   private setDetailsOpen(open: boolean): void {

@@ -149,9 +149,7 @@ export class Game {
         this.triggerPulse();
       },
       onGuide: () => {
-        if (this.hud.toggleGuide()) {
-          this.input.releasePointerLock();
-        }
+        this.hud.toggleGuide();
       },
     });
     this.introOverlay = new IntroOverlay(
@@ -298,6 +296,10 @@ export class Game {
     this.hud.onReset(() => {
       this.resetGame();
     });
+
+    this.hud.onGuideToggle((open) => {
+      this.syncGuideInputState(open);
+    });
   }
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
@@ -334,9 +336,7 @@ export class Game {
 
     switch (event.code) {
       case 'Escape': {
-        if (this.hud.toggleGuide()) {
-          this.input.releasePointerLock();
-        }
+        this.hud.toggleGuide();
         break;
       }
 
@@ -433,6 +433,30 @@ export class Game {
 
     this.rafId = window.requestAnimationFrame(this.loop);
   };
+
+  private syncGuideInputState(open = this.hud.isGuideOpen): void {
+    if (open) {
+      this.input.releasePointerLock();
+      this.mobileControls.setActive(false);
+      return;
+    }
+
+    this.restorePlayableInput();
+  }
+
+  private restorePlayableInput(): void {
+    const canPlay =
+      !this.introOverlay.isOpen &&
+      !this.farewellOverlay.isOpen &&
+      !this.completionNotice.isOpen &&
+      !this.hud.isGuideOpen;
+
+    this.mobileControls.setActive(canPlay);
+
+    if (canPlay && !this.mobileControls.isVisible) {
+      this.input.requestPointerLock();
+    }
+  }
 
   private syncHud(): void {
     this.hud.updatePanel(this.buildHudPanel());
@@ -1038,6 +1062,7 @@ export class Game {
     this.root.classList.remove('farewell-open');
     this.farewellOverlay.hide();
     this.hud.setToast('Stayed in Heart Grove.');
+    this.restorePlayableInput();
   }
 
   private showCompletionNotice(): void {
@@ -1049,6 +1074,7 @@ export class Game {
   private hideCompletionNotice(): void {
     this.root.classList.remove('completion-open');
     this.completionNotice.hide();
+    this.restorePlayableInput();
   }
 
   private resetGame(): void {

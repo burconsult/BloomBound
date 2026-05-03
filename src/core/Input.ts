@@ -27,6 +27,18 @@ export class Input {
     this.lookDelta = { x: 0, y: 0 };
   }
 
+  requestPointerLock(): void {
+    if (document.pointerLockElement === this.target || this.pointerLocked) {
+      return;
+    }
+
+    try {
+      void Promise.resolve(this.target.requestPointerLock()).catch(() => {
+        this.pointerLocked = false;
+      });
+    } catch { /* pointer lock unavailable */ }
+  }
+
   isDown(code: string): boolean {
     return this.pressed.has(code) || this.virtualPressed.has(code);
   }
@@ -90,13 +102,7 @@ export class Input {
       return;
     }
 
-    if (!this.pointerLocked) {
-      try {
-        void Promise.resolve(this.target.requestPointerLock()).catch(() => {
-          this.pointerLocked = false;
-        });
-      } catch { /* pointer lock unavailable */ }
-    }
+    this.requestPointerLock();
   };
 
   private readonly handlePointerLockChange = (): void => {

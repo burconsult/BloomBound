@@ -21,6 +21,7 @@ export class MobileControls {
   private lastLookX = 0;
   private lastLookY = 0;
   private visible = false;
+  private active = true;
 
   constructor(
     parent: HTMLElement,
@@ -62,9 +63,21 @@ export class MobileControls {
   }
 
   setActive(active: boolean): void {
+    if (this.active === active) {
+      return;
+    }
+
+    this.active = active;
     this.root.classList.toggle('is-disabled', !active);
+    this.root
+      .querySelectorAll<HTMLButtonElement>('button')
+      .forEach((button) => {
+        button.disabled = !active;
+      });
+
     if (!active) {
       this.resetStick();
+      this.resetLook();
       this.input.setVirtualKey('ShiftLeft', false);
       this.input.setVirtualKey('Space', false);
     }
@@ -87,7 +100,7 @@ export class MobileControls {
 
   private bindStick(): void {
     this.stick.addEventListener('pointerdown', (event) => {
-      if (!this.visible) {
+      if (!this.visible || !this.active) {
         return;
       }
       event.preventDefault();
@@ -98,7 +111,7 @@ export class MobileControls {
     });
 
     this.stick.addEventListener('pointermove', (event) => {
-      if (event.pointerId !== this.activeStickPointer) {
+      if (!this.active || event.pointerId !== this.activeStickPointer) {
         return;
       }
       event.preventDefault();
@@ -114,7 +127,7 @@ export class MobileControls {
 
   private bindLookPad(): void {
     this.lookPad.addEventListener('pointerdown', (event) => {
-      if (!this.visible) {
+      if (!this.visible || !this.active) {
         return;
       }
       event.preventDefault();
@@ -126,7 +139,7 @@ export class MobileControls {
     });
 
     this.lookPad.addEventListener('pointermove', (event) => {
-      if (event.pointerId !== this.activeLookPointer) {
+      if (!this.active || event.pointerId !== this.activeLookPointer) {
         return;
       }
       event.preventDefault();
@@ -140,7 +153,7 @@ export class MobileControls {
 
     for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
       this.lookPad.addEventListener(eventName, () => {
-        this.activeLookPointer = null;
+        this.resetLook();
       });
     }
   }
@@ -166,6 +179,10 @@ export class MobileControls {
     this.input.setVirtualMove(0, 0);
   }
 
+  private resetLook(): void {
+    this.activeLookPointer = null;
+  }
+
   private createHoldButton(
     label: string,
     keyCode: string,
@@ -173,6 +190,9 @@ export class MobileControls {
   ): HTMLButtonElement {
     const button = this.createButton(label);
     button.addEventListener('pointerdown', (event) => {
+      if (!this.active) {
+        return;
+      }
       event.preventDefault();
       onActivate();
       button.setPointerCapture(event.pointerId);
@@ -193,6 +213,9 @@ export class MobileControls {
   ): HTMLButtonElement {
     const button = this.createButton(label);
     button.addEventListener('pointerdown', (event) => {
+      if (!this.active) {
+        return;
+      }
       event.preventDefault();
       onActivate();
       this.input.setVirtualKey(keyCode, true);
@@ -211,6 +234,9 @@ export class MobileControls {
     const button = this.createButton(label);
     button.classList.toggle('is-primary', primary);
     button.addEventListener('click', (event) => {
+      if (!this.active) {
+        return;
+      }
       event.preventDefault();
       action();
     });
