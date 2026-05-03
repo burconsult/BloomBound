@@ -3,5 +3,5 @@ export function prefersTouchControls(): boolean {
   const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false;
   const smallViewport = Math.min(window.innerWidth, window.innerHeight) < 760;
 
-  return hasTouch && (coarsePointer || smallViewport);
+  return coarsePointer || smallViewport || (hasTouch && !window.matchMedia);
 }

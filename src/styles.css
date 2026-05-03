@@ -681,13 +681,15 @@ canvas {
   transform-origin: top right;
   transition:
     opacity 160ms ease,
-    transform 160ms ease;
+    transform 160ms ease,
+    visibility 160ms ease;
 }
 
 .hud-corner.is-collapsed {
   opacity: 0;
   pointer-events: none;
   transform: translate(18px, -12px) scale(0.96);
+  visibility: hidden;
 }
 
 .hud-mobile-panel {
@@ -705,13 +707,15 @@ canvas {
   transform-origin: top right;
   transition:
     opacity 160ms ease,
-    transform 160ms ease;
+    transform 160ms ease,
+    visibility 160ms ease;
 }
 
 .hud-mobile-panel.is-collapsed {
   opacity: 0;
   pointer-events: none;
   transform: translateY(-10px) scale(0.97);
+  visibility: hidden;
 }
 
 .hud-mobile-guide {
@@ -1571,11 +1575,11 @@ canvas {
 }
 
 body.touch-controls .hud-prompt {
-  bottom: calc(204px + env(safe-area-inset-bottom));
+  bottom: calc(232px + env(safe-area-inset-bottom));
 }
 
 body.touch-controls .dialogue-panel {
-  bottom: calc(254px + env(safe-area-inset-bottom));
+  bottom: calc(282px + env(safe-area-inset-bottom));
 }
 
 body.touch-controls .hud-score-toggle {
@@ -1713,6 +1717,14 @@ body.touch-controls a[href^="https://vibej.am"] {
 }
 
 @media (max-width: 720px) and (orientation: portrait) {
+  body.touch-controls .hud-prompt {
+    bottom: calc(220px + env(safe-area-inset-bottom));
+  }
+
+  body.touch-controls .dialogue-panel {
+    bottom: calc(270px + env(safe-area-inset-bottom));
+  }
+
   .mobile-move-cluster {
     transform: scale(0.88);
     transform-origin: bottom left;

@@ -434,6 +434,7 @@ export class Hud {
     const panel = this.useTouchControls ? this.mobilePanel : this.corner;
     panel.classList.toggle('is-collapsed', !open);
     panel.setAttribute('aria-hidden', String(!open));
+    panel.toggleAttribute('inert', !open);
     this.helpToggle.classList.toggle('is-open', open);
     this.helpToggle.textContent = open
       ? this.useTouchControls
