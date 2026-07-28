@@ -15,6 +15,7 @@ import { InteractionSensor } from '../player/InteractionSensor';
 import { PlayerController } from '../player/PlayerController';
 import { TraversalCollisionSystem } from '../player/TraversalCollisionSystem';
 import { SettingsStore } from './SettingsStore';
+import { PerformanceMonitor } from './PerformanceMonitor';
 import {
   GameAnalytics,
   type PublicStats,
@@ -40,6 +41,7 @@ import type {
   PortalTransitionOptions,
 } from '../entities/Interactable';
 import type { RegionStage } from '../world/types';
+import type { SettingsData } from '../world/types';
 import type { GameWorldMode } from '../render/SceneFactory';
 import type { GameSceneId, SceneRuntime } from '../render/regions/types';
 import {
@@ -70,6 +72,8 @@ export class Game {
   private readonly renderer: Renderer;
   private readonly input: Input;
   private readonly settingsStore = new SettingsStore();
+  private currentSettings = this.settingsStore.load();
+  private readonly performanceMonitor = new PerformanceMonitor();
   private readonly profileStore = new ProfileStore();
   private readonly savedProfile = this.profileStore.load();
   private readonly audio = new AudioManager(this.settingsStore);
@@ -116,7 +120,7 @@ export class Game {
       this.sceneRuntime.boundsHalfExtent,
     );
     this.bloom = new BloomReactionSystem(this.sceneRuntime.scene);
-    this.renderer = new Renderer(root);
+    this.renderer = new Renderer(root, this.settingsStore);
     this.renderer.attachScene(this.sceneRuntime.scene);
     this.renderer.setPortalSurfaces(this.sceneRuntime.portalSurfaces);
     this.input = new Input(this.renderer.canvas);
@@ -134,7 +138,13 @@ export class Game {
     );
     this.sceneRuntime.scene.add(this.player.group);
 
-    this.hud = new Hud(root, this.portal.context);
+    this.eventUnsubscribers.push(
+      this.settingsStore.subscribe((settings) => {
+        this.applySettings(settings);
+      }),
+    );
+
+    this.hud = new Hud(root, this.portal.context, this.settingsStore);
     this.dialogue = new DialoguePanel(root);
     this.mobileControls = new MobileControls(root, this.input, {
       onActivate: () => {
@@ -362,6 +372,7 @@ export class Game {
 
   private loop = (): void => {
     this.time.tick();
+    this.performanceMonitor.recordFrame(this.time.delta);
 
     if (
       this.introOverlay.isOpen ||
@@ -793,6 +804,9 @@ export class Game {
     target: Vector3 | null;
     strength: number;
   } {
+    if (this.currentSettings.reducedMotion) {
+      return { target: null, strength: 0 };
+    }
     const activeSpeakerId = this.dialogue.getActiveSpeakerId();
     if (activeSpeakerId) {
       const speaker = this.sceneRuntime.npcs.find((npc) => npc.id === activeSpeakerId);
@@ -1080,6 +1094,27 @@ export class Game {
   private resetGame(): void {
     this.world.reset();
     window.location.reload();
+  }
+
+  private applySettings(settings: SettingsData): void {
+    this.currentSettings = settings;
+    document.documentElement.classList.toggle(
+      'reduced-motion',
+      settings.reducedMotion,
+    );
+    document.documentElement.classList.toggle(
+      'high-contrast',
+      settings.highContrast,
+    );
+    document.documentElement.classList.toggle(
+      'large-text',
+      settings.textScale === 'large',
+    );
+    document.documentElement.classList.toggle(
+      'subtitles-off',
+      !settings.subtitles,
+    );
+    this.bloom.setReducedMotion(settings.reducedMotion);
   }
 
   private buildPulseHint(): string {

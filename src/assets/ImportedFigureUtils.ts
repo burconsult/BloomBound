@@ -41,6 +41,26 @@ export function normalizeImportedFigure(
   root.position.z -= CENTER.z;
   root.position.y -= BOX.min.y;
   root.updateMatrixWorld(true);
+  getImportedFigureBounds(root, BOX);
+  BOX.getSize(SIZE);
+  root.userData.normalizedFootprint = [
+    Math.max(SIZE.x, 0.05),
+    Math.max(SIZE.z, 0.05),
+  ];
+}
+
+export function getNormalizedImportedFootprint(
+  root: Group,
+): [number, number] {
+  const footprint = root.userData.normalizedFootprint;
+  if (
+    Array.isArray(footprint) &&
+    typeof footprint[0] === 'number' &&
+    typeof footprint[1] === 'number'
+  ) {
+    return [footprint[0], footprint[1]];
+  }
+  return [0.5, 0.5];
 }
 
 export function countRenderableMeshes(root: Group): number {

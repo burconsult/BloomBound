@@ -3,6 +3,9 @@ dist
 .generated
 .DS_Store
 .vercel
+playwright-report
+test-results
+coverage
 .env
 .env.*
 !.env.example

@@ -28,16 +28,20 @@ export function createLighting(scene: Scene): LightingRig {
   const sun = new DirectionalLight(makeColor('#eef4ff'), 1.18);
   sun.position.set(18, 22, 10);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(3072, 3072);
-  sun.shadow.camera.near = 4;
-  sun.shadow.camera.far = 110;
-  sun.shadow.camera.left = -52;
-  sun.shadow.camera.right = 52;
-  sun.shadow.camera.top = 50;
-  sun.shadow.camera.bottom = -50;
-  sun.shadow.bias = -0.00032;
-  sun.shadow.normalBias = 0.006;
-  sun.shadow.radius = 1.45;
+  // Keep the useful shadow resolution concentrated around the playable area.
+  // A generous normal bias prevents the bright/acne-like seams that low-poly
+  // imported models used to show on some GPUs.
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.near = 3;
+  sun.shadow.camera.far = 82;
+  sun.shadow.camera.left = -34;
+  sun.shadow.camera.right = 34;
+  sun.shadow.camera.top = 34;
+  sun.shadow.camera.bottom = -34;
+  sun.shadow.bias = -0.00008;
+  sun.shadow.normalBias = 0.028;
+  sun.shadow.radius = 2;
+  sun.shadow.intensity = 0.38;
 
   const heartGlow = new PointLight(makeColor(Palette.heartGlow), 1.38, 24, 2);
   heartGlow.position.set(0, 6, 0);

@@ -33,12 +33,7 @@ export async function bootstrap(): Promise<void> {
     throw new Error('Missing #app root');
   }
 
-  window.addEventListener('error', (event) => {
-    renderFatalError(event.error ?? event.message);
-  });
-  window.addEventListener('unhandledrejection', (event) => {
-    renderFatalError(event.reason);
-  });
+  installRuntimeDiagnostics();
 
   try {
     const worldMode = resolveWorldMode();
@@ -56,7 +51,20 @@ export async function bootstrap(): Promise<void> {
       sceneRuntimeFactory,
     });
     game.start();
+    loadOptionalIntegrations();
   } catch (error) {
+    const bootError = describeError(error);
+    reportDiagnostic({
+      kind: 'boot_error',
+      message: bootError.message,
+      stack: bootError.stack,
+    });
     renderFatalError(error);
   }
 }
+import {
+  describeError,
+  installRuntimeDiagnostics,
+  reportDiagnostic,
+} from './core/Diagnostics';
+import { loadOptionalIntegrations } from './core/OptionalIntegrations';

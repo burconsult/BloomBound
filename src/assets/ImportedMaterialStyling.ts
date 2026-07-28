@@ -5,6 +5,7 @@ import {
   Group,
   Mesh,
   MeshStandardMaterial,
+  SRGBColorSpace,
   SkinnedMesh,
 } from 'three';
 import type {
@@ -174,8 +175,21 @@ export function styleImportedMaterials(
         next.envMapIntensity = 0;
       }
 
+      if (next.map) {
+        next.map.colorSpace = SRGBColorSpace;
+        next.map.needsUpdate = true;
+      }
+      if (next.emissiveMap) {
+        next.emissiveMap.colorSpace = SRGBColorSpace;
+        next.emissiveMap.needsUpdate = true;
+      }
+      if (!next.alphaMap && next.opacity >= 0.995 && next.alphaTest <= 0) {
+        next.transparent = false;
+      }
+      next.dithering = true;
       next.needsUpdate = true;
       next.userData._styledClone = true;
+      next.userData.importedRole = role;
       return next;
     });
 

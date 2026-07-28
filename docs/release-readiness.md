@@ -8,9 +8,21 @@ Run this from a clean working tree before tagging or deploying the release candi
 
 ```bash
 npm run audit:full
+npm run test:smoke
 ```
 
-This verifies imported asset governance, regenerates the imported asset audit, type-checks the project, and builds the production bundle.
+This verifies imported asset governance, regenerates the imported asset audit,
+runs unit tests, type-checks and builds the production bundle, enforces bundle
+budgets, and exercises the critical production paths in Chromium.
+
+## Resilience Gate
+
+- Optional widgets may fail without displaying the fatal boot overlay.
+- Opening narration must not autoplay before a player gesture.
+- Malformed saves are ignored and preserved under `bloombound-save-recovery`.
+- Older supported saves migrate to the current version without losing progress.
+- Client errors and initial performance samples reach `/api/telemetry` in deployed builds.
+- Reduced motion, subtitles, high contrast, text size, and graphics quality persist after reload.
 
 ## Manual Desktop Pass
 

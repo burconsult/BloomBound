@@ -62,7 +62,10 @@
 
 - `npm run build` completed successfully on April 3, 2026.
 - Human review should use a normal desktop browser with WebGL enabled.
-- Browser automation on this machine still could not complete a true WebGL smoke test because headless Chrome failed during `WebGLRenderer` creation inside the sandbox.
+- The Phase 0 production-hardening pass added repeatable Chromium smoke tests
+  using software WebGL for boot resilience, narration autoplay, and persisted
+  accessibility settings. Manual hardware-GPU and cross-browser review remains
+  part of release verification.
 
 ## 2026-04-05
 

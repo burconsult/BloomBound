@@ -212,8 +212,6 @@ export class AudioManager {
     landedThisFrame = false,
     sprintBurstThisFrame = false,
   ): void {
-    this.activate();
-
     const sprinting = grounded && speed > 7;
     if (sprintBurstThisFrame) {
       this.playMovementCue('dash');

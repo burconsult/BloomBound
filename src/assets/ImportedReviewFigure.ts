@@ -16,6 +16,7 @@ import type {
 } from './ImportedCharacterThemes';
 import {
   countRenderableMeshes,
+  getNormalizedImportedFootprint,
   normalizeImportedFigure,
 } from './ImportedFigureUtils';
 import {
@@ -23,6 +24,7 @@ import {
   findImportedClip,
 } from './ImportedAnimationUtils';
 import { styleImportedMaterials } from './ImportedMaterialStyling';
+import { createGroundingShadow } from './GroundingShadow';
 
 interface ImportedReviewFigureOptions {
   url: string;
@@ -40,6 +42,7 @@ interface ImportedReviewFigureOptions {
   stripTextures?: boolean;
   allowGlow?: boolean;
   preserveBaseColorMap?: boolean;
+  contactShadow?: boolean;
   meshTweaks?: ImportedMeshTweak[];
   minimumRenderableMeshes?: number;
   ambientClipMatchers?: string[];
@@ -137,6 +140,24 @@ export function createImportedReviewFigure(
       basePositionY = importedRoot.position.y;
       basePositionZ = importedRoot.position.z;
       group.add(importedRoot);
+      const rootScale = options.rootScale ?? [1, 1, 1];
+      const shouldAddContactShadow =
+        options.contactShadow !== false &&
+        options.motionMode !== 'hover' &&
+        options.motionMode !== 'glide' &&
+        !options.orbitRadius &&
+        options.targetHeight >= 0.24 &&
+        options.targetHeight <= 2.6;
+      if (shouldAddContactShadow) {
+        const [width, depth] = getNormalizedImportedFootprint(importedRoot);
+        group.add(
+          createGroundingShadow(
+            width * Math.abs(rootScale[0]),
+            depth * Math.abs(rootScale[2]),
+            options.targetHeight > 5 ? 0.16 : 0.22,
+          ),
+        );
+      }
 
       clips = loadedClips;
       const idleClip = findIdleClip(clips, options.idleClipMatchers ?? []);
@@ -400,6 +421,8 @@ function findIdleClip(
     findImportedClip(clips, ['idle_neutral']) ??
     findImportedClip(clips, ['|idle']) ??
     findImportedClip(clips, ['idle']) ??
+    findImportedClip(clips, ['stand', 'breath', 'look', 'talk', 'interact']) ??
+    clips.find((clip) => !/walk|run|gallop|jump|fly|swim/i.test(clip.name)) ??
     null
   );
 }

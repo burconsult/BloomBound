@@ -33,6 +33,7 @@ export class PostProcessingPipeline {
   private healingProgress = 0;
   private bloomIntensityScale = 1;
   private bloomThresholdLift = 0;
+  private reducedMotion = false;
 
   constructor(
     renderer: WebGLRenderer,
@@ -82,10 +83,17 @@ export class PostProcessingPipeline {
     this.updateEffects();
   }
 
+  setReducedMotion(reducedMotion: boolean): void {
+    this.reducedMotion = reducedMotion;
+    this.updateEffects();
+  }
+
   private updateEffects(): void {
     const clamped = this.healingProgress;
 
-    this.bloomEffect.intensity = (0.2 + clamped * 0.5) * this.bloomIntensityScale;
+    const motionScale = this.reducedMotion ? 0.42 : 1;
+    this.bloomEffect.intensity =
+      (0.2 + clamped * 0.5) * this.bloomIntensityScale * motionScale;
     this.bloomEffect.luminanceMaterial.threshold = Math.min(
       0.96,
       0.8 - clamped * 0.18 + this.bloomThresholdLift,
@@ -97,7 +105,8 @@ export class PostProcessingPipeline {
     this.hueSaturationEffect.saturation = -0.03 + clamped * 0.13;
 
     this.vignetteEffect.offset = 0.36 + clamped * 0.05;
-    this.vignetteEffect.darkness = 0.34 - clamped * 0.12;
+    this.vignetteEffect.darkness =
+      (0.34 - clamped * 0.12) * (this.reducedMotion ? 0.7 : 1);
   }
 
   render(delta: number): void {

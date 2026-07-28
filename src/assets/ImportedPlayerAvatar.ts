@@ -20,12 +20,17 @@ import {
 import { PLAYER_ADVENTURER_MODEL_URL } from './ImportedAssetUrls';
 import {
   countRenderableMeshes,
+  getNormalizedImportedFootprint,
   normalizeImportedFigure,
 } from './ImportedFigureUtils';
 import {
   findImportedAction,
 } from './ImportedAnimationUtils';
 import { styleImportedMaterials } from './ImportedMaterialStyling';
+import {
+  createGroundingShadow,
+  type GroundingShadow,
+} from './GroundingShadow';
 import type { RegionStage } from '../world/types';
 
 const PLAYER_MODEL_URL = PLAYER_ADVENTURER_MODEL_URL;
@@ -54,6 +59,7 @@ export function createImportedPlayerAvatar(
   let importedRoot: Group | null = null;
   let lastElapsed = 0;
   let importedReady = false;
+  let groundingShadow: GroundingShadow | null = null;
 
   void loadPlayerAsset()
     .then(({ scene, clips: loadedClips }) => {
@@ -71,6 +77,14 @@ export function createImportedPlayerAvatar(
       );
       applyImportedShadowPolicy(importedRoot);
       group.add(importedRoot);
+      const [footprintWidth, footprintDepth] =
+        getNormalizedImportedFootprint(importedRoot);
+      groundingShadow = createGroundingShadow(
+        footprintWidth,
+        footprintDepth,
+        0.25,
+      );
+      group.add(groundingShadow);
 
       mixer = new AnimationMixer(importedRoot);
       clips = loadedClips.map((clip) => clip.clone());
@@ -105,6 +119,11 @@ export function createImportedPlayerAvatar(
       fallback.updateMotion(elapsed, movementRatio, grounded, sprinting);
       updateAccentMotion(elapsed, movementRatio);
       group.position.y = PLAYER_VISUAL_BASE_Y;
+      if (groundingShadow) {
+        groundingShadow.visible = grounded;
+        groundingShadow.material.opacity =
+          0.25 - Math.min(movementRatio, 1) * 0.06;
+      }
 
       if (!importedReady || !importedRoot || !mixer) {
         return;
@@ -173,7 +192,15 @@ export function createImportedPlayerAvatar(
       const materials = Array.isArray(child.material) ? child.material : [child.material];
       for (const material of materials) {
         if (material instanceof MeshStandardMaterial) {
-          material.emissiveIntensity = stage === 'thriving' ? 0.08 : stage === 'awakening' ? 0.04 : 0.02;
+          const role = material.userData.importedRole;
+          const isAccent = role === 'accent' || role === 'trim';
+          material.emissiveIntensity = isAccent
+            ? stage === 'thriving'
+              ? 0.12
+              : stage === 'awakening'
+                ? 0.07
+                : 0.035
+            : 0;
         }
       }
     });
@@ -187,6 +214,9 @@ export function createImportedPlayerAvatar(
 
     next.reset();
     next.enabled = true;
+    next.setEffectiveTimeScale(
+      /run/i.test(name) ? 1.08 : /walk/i.test(name) ? 0.96 : 1,
+    );
     next.fadeIn(fadeDuration);
     next.play();
 

@@ -40,7 +40,12 @@ Bloombound is an instant-play browser 3D restoration game prototype for the Vibe
   - optional return portal from `?ref=...`
   - exit portal forwarding params to the jam portal target, including an early-leave path before full restoration
   - profile-aware `username`, `color`, `speed`, and `ref` handling with other non-portal params preserved
-- Save data in `localStorage` with version 3 progress reset for the compact portal-world redesign
+- Save data in `localStorage` with migration support through version 4
+- Versioned save migrations with malformed-save recovery backup
+- Non-blocking runtime diagnostics and optional third-party integrations
+- In-game accessibility and display settings for subtitles, reduced motion, high
+  contrast, larger text, and adaptive graphics quality
+- Unit tests, real-browser smoke tests, bundle budgets, and GitHub Actions release gates
 - Vercel Web Analytics plus optional Upstash Redis public stats for lightweight visit/completion counters
 - AI-generated audio files for music, ambience, voice notes, NPC dialogue, movement, and gameplay FX
 - ElevenLabs intro narration and short portal farewell note for the handoff flow
@@ -113,8 +118,14 @@ For a production build:
 
 ```bash
 npm run audit:full
+npm run test:smoke
 npm run preview
 ```
+
+`npm run audit:full` validates assets, runs unit tests, builds the production
+bundle, and enforces the current size budgets. `npm run test:smoke` launches the
+production preview in Chromium and verifies boot resilience, narration autoplay
+behavior, and accessibility-setting persistence.
 
 ## Analytics And Public Stats
 
@@ -203,9 +214,10 @@ The printable imported asset reference is generated at [public/asset-catalogue.h
 VITE_JAM_PORTAL_URL="https://your-confirmed-portal-url" npm run dev
 ```
 
-## Known Verification Constraint
+## Verification
 
-- `npm run audit:full` passes cleanly.
-- The expanded valley build is ready for desktop human review.
-- Touch/mobile players receive a desktop-browser notice instead of an unsupported input path.
-- Headless Chrome in this sandbox still cannot initialize WebGL, so automated screenshot smoke tests fail at renderer creation even though the bundle builds correctly. A normal desktop browser should be used for visual verification.
+- `npm run audit:full` is the non-browser release gate.
+- `npm run test:smoke` runs the critical first-player paths in headless Chromium
+  with software WebGL.
+- Manual Chrome, Safari, Firefox, touch-device, audio, and performance passes
+  remain required for a release candidate.

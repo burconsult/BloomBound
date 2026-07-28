@@ -1,6 +1,7 @@
 import {
   ACESFilmicToneMapping,
   Mesh,
+  PCFSoftShadowMap,
   PerspectiveCamera,
   Scene,
   SRGBColorSpace,
@@ -9,6 +10,8 @@ import {
 } from 'three';
 import { PostProcessingPipeline } from './PostProcessingPipeline';
 import { PortalVistaRig } from './PortalVistaRig';
+import type { SettingsStore } from '../core/SettingsStore';
+import type { SettingsData } from '../world/types';
 
 export class Renderer {
   readonly renderer: WebGLRenderer;
@@ -18,8 +21,12 @@ export class Renderer {
   private portalVista: PortalVistaRig | null = null;
   private contextLost = false;
   private contextLostOverlay: HTMLElement | null = null;
+  private readonly unsubscribeSettings: () => void;
 
-  constructor(private readonly root: HTMLElement) {
+  constructor(
+    private readonly root: HTMLElement,
+    settingsStore: SettingsStore,
+  ) {
     const canvas = document.createElement('canvas');
     const probeContext =
       canvas.getContext('webgl2') ??
@@ -39,12 +46,9 @@ export class Renderer {
     });
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = ACESFilmicToneMapping;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    // Real shadow maps have shown browser/GPU-specific bright halos on the
-    // deployed build, so imported assets avoid realtime shadow rendering until
-    // the cross-device artifact is isolated.
     this.renderer.shadowMap.enabled = false;
     this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.type = PCFSoftShadowMap;
 
     this.camera = new PerspectiveCamera(62, 1, 0.1, 160);
     this.post = new PostProcessingPipeline(
@@ -52,6 +56,9 @@ export class Renderer {
       this.camera,
       probeContext instanceof WebGL2RenderingContext ? 4 : 0,
     );
+    this.unsubscribeSettings = settingsStore.subscribe((settings) => {
+      this.applySettings(settings);
+    });
     this.root.appendChild(this.renderer.domElement);
 
     canvas.addEventListener('webglcontextlost', this.onContextLost);
@@ -93,6 +100,7 @@ export class Renderer {
   }
 
   dispose(): void {
+    this.unsubscribeSettings();
     window.removeEventListener('resize', this.resize);
     this.canvas.removeEventListener('webglcontextlost', this.onContextLost);
     this.canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
@@ -130,4 +138,31 @@ export class Renderer {
     this.portalVista?.setSize(width, height);
     this.post.setSize(width, height);
   };
+
+  private applySettings(settings: SettingsData): void {
+    const deviceMemory =
+      'deviceMemory' in navigator
+        ? Number((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 0)
+        : 0;
+    const autoLow =
+      (deviceMemory > 0 && deviceMemory <= 4) ||
+      (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
+    const maxPixelRatio =
+      settings.quality === 'low'
+        ? 1
+        : settings.quality === 'high'
+          ? 2
+          : autoLow
+            ? 1
+            : 1.5;
+    const enableRealtimeShadows =
+      settings.quality === 'high' ||
+      (settings.quality === 'auto' && !autoLow);
+    this.renderer.shadowMap.enabled = enableRealtimeShadows;
+    this.renderer.shadowMap.autoUpdate = enableRealtimeShadows;
+    this.renderer.shadowMap.needsUpdate = enableRealtimeShadows;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxPixelRatio));
+    this.post.setReducedMotion(settings.reducedMotion);
+    this.resize();
+  }
 }

@@ -167,7 +167,7 @@ export class IntroOverlay {
     });
 
     this.playNarrationButton.addEventListener('click', () => {
-      void this.beginNarration(false);
+      void this.beginNarration();
     });
 
     this.stopNarrationButton.addEventListener('click', () => {
@@ -198,7 +198,7 @@ export class IntroOverlay {
     this.nameInput.focus();
     this.nameInput.select();
     this.narration.preloadNarration();
-    void this.beginNarration(true);
+    this.narrationStatus.textContent = 'Opening voice note ready.';
   }
 
   hide(): void {
@@ -241,7 +241,7 @@ export class IntroOverlay {
     }
   }
 
-  private async beginNarration(auto: boolean): Promise<void> {
+  private async beginNarration(): Promise<void> {
     if (this.narrationPlaying) {
       return;
     }
@@ -253,9 +253,7 @@ export class IntroOverlay {
 
     this.playNarrationButton.disabled = true;
     this.stopNarrationButton.disabled = false;
-    this.narrationStatus.textContent = auto
-      ? 'Opening voice note starting...'
-      : 'Playing opening voice note...';
+    this.narrationStatus.textContent = 'Playing opening voice note...';
 
     const started = await this.narration.playNarration(() => {
       this.narrationPlaying = false;
@@ -268,9 +266,8 @@ export class IntroOverlay {
       this.narrationPlaying = false;
       this.playNarrationButton.disabled = false;
       this.stopNarrationButton.disabled = true;
-      this.narrationStatus.textContent = auto
-        ? 'Press Play Intro to hear the opening note.'
-        : 'Could not start the voice note. Try Play Intro again.';
+      this.narrationStatus.textContent =
+        'Could not start the voice note. Try Play Intro again.';
       return;
     }
 

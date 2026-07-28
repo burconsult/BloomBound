@@ -110,6 +110,7 @@ export interface ImportedAssetRenderSpec {
   stripTextures?: boolean;
   allowGlow?: boolean;
   preserveBaseColorMap?: boolean;
+  contactShadow?: boolean;
   meshTweaks?: ImportedMeshTweak[];
 }
 

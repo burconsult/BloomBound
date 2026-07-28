@@ -67,6 +67,9 @@ export interface SettingsData {
   muted: boolean;
   subtitles: boolean;
   reducedMotion: boolean;
+  highContrast: boolean;
+  textScale: 'default' | 'large';
+  quality: 'auto' | 'low' | 'high';
 }
 
 export interface RegionSnapshot {

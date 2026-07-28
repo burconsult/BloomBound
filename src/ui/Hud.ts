@@ -1,5 +1,7 @@
 import type { PortalContext } from '../utils/url';
 import { prefersTouchControls } from '../utils/device';
+import type { SettingsStore } from '../core/SettingsStore';
+import { SettingsPanel } from './SettingsPanel';
 
 type HudTone = 'done' | 'active' | 'idle';
 
@@ -79,8 +81,13 @@ export class Hud {
   private detailsOpen = false;
   private scoreOpen = true;
   private readonly guideToggleHandlers = new Set<(open: boolean) => void>();
+  private readonly settingsPanel: SettingsPanel;
 
-  constructor(parent: HTMLElement, portal: PortalContext) {
+  constructor(
+    parent: HTMLElement,
+    portal: PortalContext,
+    settingsStore: SettingsStore,
+  ) {
     this.layer.className = 'hud-layer';
 
     this.header.id = this.useTouchControls ? 'hud-mobile-score' : 'hud-score-panel';
@@ -227,6 +234,7 @@ export class Hud {
       </div>
       <a class="hud-credits-link" href="/credits.html" target="_blank" rel="noreferrer">Game Credits</a>
     `;
+    this.settingsPanel = new SettingsPanel(settingsStore);
 
     this.portalCopy.className = 'hud-portal';
     this.portalCopy.textContent = portal.fromPortal
@@ -249,9 +257,15 @@ export class Hud {
     this.resetButton.setAttribute('aria-label', 'Reset local save progress');
     buttons.append(this.muteButton, this.resetButton);
     if (this.useTouchControls) {
-      this.mobilePanel.append(this.header, mobileGuide, this.portalCopy, buttons);
+      this.mobilePanel.append(
+        this.header,
+        mobileGuide,
+        this.settingsPanel.element,
+        this.portalCopy,
+        buttons,
+      );
     } else {
-      this.corner.append(this.portalCopy, buttons);
+      this.corner.append(this.settingsPanel.element, this.portalCopy, buttons);
     }
 
     this.prompt.className = 'hud-card hud-prompt is-hidden';
@@ -416,6 +430,7 @@ export class Hud {
 
   dispose(): void {
     window.clearTimeout(this.toastTimer);
+    this.settingsPanel.dispose();
     this.layer.remove();
   }
 

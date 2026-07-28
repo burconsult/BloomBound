@@ -27,6 +27,7 @@ interface BloomBurst {
 
 export class BloomReactionSystem {
   private readonly bursts: BloomBurst[] = [];
+  private reducedMotion = false;
 
   constructor(private scene: Scene) {}
 
@@ -46,6 +47,13 @@ export class BloomReactionSystem {
     this.bursts.length = 0;
   }
 
+  setReducedMotion(reducedMotion: boolean): void {
+    this.reducedMotion = reducedMotion;
+    if (reducedMotion) {
+      this.clear();
+    }
+  }
+
   spawnBurst(position: Vector3, color: ColorRepresentation, spread = 1): void {
     const group = new Group();
     group.position.copy(position);
@@ -60,7 +68,7 @@ export class BloomReactionSystem {
     const ring = new Mesh(new RingGeometry(0.6, 0.82, 36), ringMaterial);
     ring.rotation.x = -Math.PI / 2;
 
-    const pointCount = 28;
+    const pointCount = this.reducedMotion ? 8 : 28;
     const positions = new Float32Array(pointCount * 3);
     const directions = new Float32Array(pointCount * 3);
 
@@ -97,9 +105,9 @@ export class BloomReactionSystem {
       points,
       pointsMaterial,
       directions,
-      duration: 1.15,
+      duration: this.reducedMotion ? 0.35 : 1.15,
       age: 0,
-      spread,
+      spread: this.reducedMotion ? Math.min(spread, 0.45) : spread,
     });
   }
 
