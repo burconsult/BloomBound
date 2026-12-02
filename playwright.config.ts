@@ -1,19 +1,21 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const inCI = Boolean(process.env.CI);
+
 export default defineConfig({
   testDir: './tests/smoke',
-  timeout: 30_000,
+  timeout: inCI ? 90_000 : 30_000,
   expect: {
     timeout: 8_000,
   },
   fullyParallel: true,
-  // Each context runs a complete software-rendered 3D world.
-  workers: 2,
-  retries: process.env.CI ? 2 : 0,
-  reporter: process.env.CI ? 'github' : 'list',
+  // SwiftShader shares the hosted runner's CPU with the game simulation.
+  workers: inCI ? 1 : 2,
+  retries: inCI ? 2 : 0,
+  reporter: inCI ? 'github' : 'list',
   use: {
     baseURL: 'http://127.0.0.1:4174',
-    trace: 'retain-on-failure',
+    trace: inCI ? 'on-first-retry' : 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
   projects: [
@@ -21,6 +23,7 @@ export default defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
+        viewport: { width: 960, height: 640 },
         launchOptions: {
           args: ['--use-angle=swiftshader'],
         },
@@ -30,7 +33,7 @@ export default defineConfig({
   webServer: {
     command: 'npm run build && npm run review',
     url: 'http://127.0.0.1:4174',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !inCI,
     timeout: 120_000,
   },
 });

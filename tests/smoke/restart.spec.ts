@@ -1,12 +1,14 @@
 import { expect, test } from '@playwright/test';
+import { openGame, waitForGameBoot } from './game';
 import { readFileSync } from 'node:fs';
 
 test('a started lantern trail can be continued before the first wick is lit', async ({ page }) => {
-  await page.goto('/');
+  await openGame(page, '/');
   await expect(page.getByRole('button', { name: 'Start new game' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Begin journey' }).click();
   await expect(page.locator('.hud-objective-title')).toHaveText('Wake the path lantern');
   await page.reload();
+  await waitForGameBoot(page);
   await page.getByRole('button', { name: 'Continue journey' }).click();
   await expect(page.locator('.hud-objective-title')).toHaveText('Wake the path lantern');
 });
@@ -29,7 +31,7 @@ test('a finished gardener can cancel or start a fresh journey and keep their pre
     localStorage.setItem('bloombound-profile', JSON.stringify({ username: 'Clover', color: '#8de3d0' }));
     localStorage.setItem('bloombound-settings', JSON.stringify({ muted: true, reducedMotion: true, quality: 'low' }));
   }, regions);
-  await page.goto('/');
+  await openGame(page, '/');
   const title = page.locator('.start-screen');
   const startNew = title.getByRole('button', { name: 'Start new game' });
   const confirm = page.getByRole('dialog', { name: 'Start a new game?' });

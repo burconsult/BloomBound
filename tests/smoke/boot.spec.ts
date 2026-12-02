@@ -1,12 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { openGame, waitForGameBoot } from './game';
 
 test('a portal arrival is playable with external services offline', async ({ page }) => {
   await page.route('https://**/*', (route) => route.abort());
-  await page.goto('/?portal=true&username=SmokeTester&color=%238de3d0');
+  await openGame(page, '/?portal=true&username=SmokeTester&color=%238de3d0');
 
-  await page.locator('#game-boot').waitFor({ state: 'detached' });
   await expect(page.locator('canvas')).toHaveCount(1);
-  await expect(page.locator('.boot-error')).toHaveCount(0);
   await expect(page.locator('.hud-help-toggle')).toBeVisible();
 });
 
@@ -16,7 +15,7 @@ test('a browser that blocks local storage can still play', async ({ page }) => {
       get() { throw new DOMException('Storage unavailable', 'SecurityError'); },
     });
   });
-  await page.goto('/');
+  await openGame(page, '/');
   await page.getByRole('button', { name: 'Begin journey' }).click();
   await page.locator('.hud-help-toggle').click();
   await expect(page.getByText('This browser can only keep progress while this tab is open.')).toBeVisible();
@@ -45,7 +44,7 @@ test('the opening waits for player input before narration', async ({ page }) => 
     }
   });
 
-  await page.goto('/');
+  await openGame(page, '/');
   await expect(page.getByRole('button', { name: 'Play Voice Note' })).toBeVisible();
   await expect(page.getByText('Opening voice note ready.')).toBeVisible();
   expect(autoplayWarnings).toEqual([]);
@@ -57,7 +56,7 @@ test('a named gardener can walk through a portal from the title screen', async (
     if (/\.gl(?:tf|b)(?:[?#]|$)/i.test(request.url())) importedModels.push(request.url());
   });
   await page.addInitScript(() => localStorage.setItem('bloombound-save', JSON.stringify({version: 5, regions: {}, journey: {firstBloomComplete: true}})));
-  await page.goto('/');
+  await openGame(page, '/');
   await page.getByRole('button', { name: /Customize gardener/ }).click();
   await page.getByLabel('Gardener name').fill('Marlow');
   await page.getByRole('button', { name: 'Tide mint' }).click();
@@ -71,7 +70,7 @@ test('a named gardener can walk through a portal from the title screen', async (
   await page.keyboard.down('w');
   await page.keyboard.down('d');
   try {
-    await expect(page.locator('.hud-prompt')).toContainText('Enter Mosslight Hollow', { timeout: 15000 });
+    await expect(page.locator('.hud-prompt')).toContainText('Enter Mosslight Hollow', { timeout: 30_000 });
   } finally {
     await page.keyboard.up('d');
     await page.keyboard.up('w');
@@ -82,7 +81,7 @@ test('a named gardener can walk through a portal from the title screen', async (
 });
 
 test('accessibility settings persist and apply immediately', async ({ page }) => {
-  await page.goto('/?portal=true');
+  await openGame(page, '/?portal=true');
   const guide = page.locator('.hud-help-toggle');
   await guide.click();
 
@@ -95,22 +94,24 @@ test('accessibility settings persist and apply immediately', async ({ page }) =>
   await expect(page.locator('html')).toHaveClass(/high-contrast/);
 
   await page.reload();
+  await waitForGameBoot(page);
   await expect(page.locator('html')).toHaveClass(/reduced-motion/);
   await expect(page.locator('html')).toHaveClass(/high-contrast/);
 });
 
 test('a new gardener can walk up the lantern path, kindle the wick, and resume there', async ({ page }) => {
-  await page.goto('/?portal=true');
+  await openGame(page, '/?portal=true');
   await expect(page.locator('.hud-objective-title')).toHaveText('Wake the path lantern');
   await page.keyboard.down('w');
   try {
-    await expect(page.locator('.hud-prompt')).toContainText('Kindle the path lantern', { timeout: 15000 });
+    await expect(page.locator('.hud-prompt')).toContainText('Kindle the path lantern', { timeout: 30_000 });
   } finally {
     await page.keyboard.up('w');
   }
   await page.keyboard.press('e');
   await expect(page.locator('.hud-objective-title')).toHaveText('Find Juniper at the Heart Tree');
   await page.reload();
+  await waitForGameBoot(page);
   await expect(page.locator('.hud-objective-title')).toHaveText('Find Juniper at the Heart Tree');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bloombound-save')!).journey.groveMilestone)).toBe('lantern');
 });
@@ -142,7 +143,7 @@ test('returning progress resumes with a restoration objective', async ({ page })
       }),
     );
   });
-  await page.goto('/?portal=true');
+  await openGame(page, '/?portal=true');
 
   await expect(page.getByText('Next restoration')).toBeVisible();
   await expect(page.getByText('Enter Sunken Garden')).toBeVisible();
