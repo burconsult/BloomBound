@@ -13,8 +13,8 @@ Workflow:
 
 1. Install local optimization dependencies.
 2. Add meshopt decode support to the imported runtime loaders.
-3. Run [optimize-imported-models.mjs](/Users/john/Developer/Bloombound/scripts/optimize-imported-models.mjs) against the highest-impact files.
-4. Regenerate [imported-asset-audit.md](/Users/john/Developer/Bloombound/docs/imported-asset-audit.md).
+3. Run [optimize-imported-models.mjs](../scripts/optimize-imported-models.mjs) against the highest-impact files.
+4. Regenerate [imported-asset-audit.md](imported-asset-audit.md).
 5. Verify with `npm run audit:imports` and `npm run build`.
 
 Files optimized in the first batch:
@@ -121,7 +121,7 @@ Files optimized in the intake batch:
 
 Additional workflow:
 
-- Added `npm run catalogue:assets`, which generates [public/asset-catalogue.html](/Users/john/Developer/Bloombound/public/asset-catalogue.html) from [credits.md](/Users/john/Developer/Bloombound/docs/credits.md) and a cached metadata crawl of the Poly Pizza source pages.
+- Added `npm run catalogue:assets`, which generates [model catalogue](../asset-catalogue.html) from [credits.md](credits.md) and a cached metadata crawl of the Poly Pizza source pages.
 
 Checks after the batch:
 

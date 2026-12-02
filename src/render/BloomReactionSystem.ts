@@ -54,7 +54,7 @@ export class BloomReactionSystem {
     }
   }
 
-  spawnBurst(position: Vector3, color: ColorRepresentation, spread = 1): void {
+  spawnBurst(position: Vector3, color: ColorRepresentation, spread = 1, kind: 'bloom' | 'pulse' = 'bloom'): void {
     const group = new Group();
     group.position.copy(position);
     group.position.y += 0.05;
@@ -65,7 +65,8 @@ export class BloomReactionSystem {
       opacity: 0.9,
       depthWrite: false,
     });
-    const ring = new Mesh(new RingGeometry(0.6, 0.82, 36), ringMaterial);
+    const pulse = kind === 'pulse';
+    const ring = new Mesh(new RingGeometry(pulse ? 0.78 : 0.77, 0.82, 48), ringMaterial);
     ring.rotation.x = -Math.PI / 2;
 
     const pointCount = this.reducedMotion ? 8 : 28;
@@ -87,12 +88,19 @@ export class BloomReactionSystem {
 
     const pointsMaterial = new PointsMaterial({
       color,
-      size: 0.22,
+      size: pulse ? 0.09 : 0.22,
       transparent: true,
       opacity: 0.95,
       depthWrite: false,
       blending: AdditiveBlending,
     });
+    pointsMaterial.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <alphamap_fragment>', `
+          #include <alphamap_fragment>
+          vec2 p = (gl_PointCoord - 0.5) * vec2(2.7, 2.0);
+          diffuseColor.a *= 1.0 - smoothstep(0.3, 1.0, dot(p, p));
+        `);
+    };
     const points = new Points(geometry, pointsMaterial);
 
     group.add(ring, points);

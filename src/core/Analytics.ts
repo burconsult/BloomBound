@@ -1,3 +1,4 @@
+import { browserStorage } from './BrowserStorage';
 import { inject, track } from '@vercel/analytics';
 import type { PortalContext } from '../utils/url';
 
@@ -136,7 +137,7 @@ function isLocalHost(): boolean {
 }
 
 function getOrCreateVisitorId(): string {
-  const existing = localStorage.getItem(VISITOR_ID_KEY);
+  const existing = browserStorage.getItem(VISITOR_ID_KEY);
   if (existing) {
     return existing;
   }
@@ -144,6 +145,6 @@ function getOrCreateVisitorId(): string {
   const next =
     crypto.randomUUID?.() ??
     `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-  localStorage.setItem(VISITOR_ID_KEY, next);
+  browserStorage.setItem(VISITOR_ID_KEY, next);
   return next;
 }

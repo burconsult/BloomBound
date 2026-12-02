@@ -16,396 +16,319 @@ export interface SouvenirCardData {
   completedAt: Date;
 }
 
-interface CardTemplate {
-  name: string;
-  background: [string, string, string];
-  glow: string;
-  seal: string;
-  phrase: string;
-}
+type Ink = CanvasRenderingContext2D;
 
-const CARD_WIDTH = 1400;
-const CARD_HEIGHT = 900;
-const templates: CardTemplate[] = [
-  {
-    name: 'Moonlit Grove',
-    background: ['#071520', '#143a36', '#f2c46d'],
-    glow: '#8de3d0',
-    seal: '#fff1bf',
-    phrase: 'The grove remembers every careful step.',
-  },
-  {
-    name: 'Festival Dawn',
-    background: ['#17101c', '#4f6f63', '#ffd98e'],
-    glow: '#ffb8c8',
-    seal: '#c7ffe5',
-    phrase: 'A small kindness became a valley-wide bloom.',
-  },
-  {
-    name: 'Cloudmill Aurora',
-    background: ['#091326', '#315f78', '#d8ecff'],
-    glow: '#b0d6ff',
-    seal: '#fff4d6',
-    phrase: 'The sky routes are singing again.',
-  },
-  {
-    name: 'Mosslight Lantern',
-    background: ['#061713', '#246a4f', '#8ff0b2'],
-    glow: '#8ff0b2',
-    seal: '#f8df9b',
-    phrase: 'Light returned where roots were listening.',
-  },
-];
+const width = 1600;
+const height = 1000;
+const display = '"Cormorant Garamond", Georgia, serif';
+const sans = '"Nunito Sans", system-ui, sans-serif';
+const green = '#243e34';
+const mutedInk = '#506553';
+const ochre = '#856534';
+const gilt = '#d6b878';
+let painting: HTMLImageElement | undefined;
+let prepared: Promise<void> | undefined;
 
-export function downloadSouvenirCard(data: SouvenirCardData): boolean {
-  const canvas = createSouvenirCard(data);
-  const filename = `bloombound-${slugify(data.playerName)}-souvenir.png`;
-
-  try {
-    // Keep export synchronous with the user's click while avoiding large
-    // data-URL downloads, which are unreliable in some browsers.
-    const blob = dataUrlToBlob(canvas.toDataURL('image/png'));
-    const url = URL.createObjectURL(blob);
-    downloadUrl(url, filename);
-    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    return true;
-  } catch (error) {
-    console.warn('Souvenir export failed.', error);
-    return false;
+/** Prepare the artwork ahead of the click so the PNG download retains its user gesture on iOS. */
+export function prepareSouvenirCard(): Promise<void> {
+  if (!prepared) {
+    const image = new Image();
+    image.src = '/ui/heart-grove.webp';
+    prepared = Promise.allSettled([
+      image.decode().then(() => { painting = image; }),
+      document.fonts.load('600 80px "Cormorant Garamond"'),
+      document.fonts.load('600 24px "Nunito Sans"'),
+    ]).then(([artwork]) => {
+      if (artwork.status === 'rejected') prepared = undefined;
+    });
   }
+  return prepared;
 }
 
 export function createSouvenirCard(data: SouvenirCardData): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
-  canvas.width = CARD_WIDTH;
-  canvas.height = CARD_HEIGHT;
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    return canvas;
-  }
-
-  const template = templates[hashString(data.playerName + data.completedAt.toDateString()) % templates.length];
-  const accent = normalizeCanvasColor(data.accentColor, template.glow);
-  drawBackground(ctx, template, accent);
-  drawPortalFrame(ctx, template, accent);
-  drawTitleBlock(ctx, data, template);
-  drawProgressSeals(ctx, data, accent);
-  drawFooter(ctx, data, template);
-
+  if (!ctx) throw new Error('Unable to draw the keepsake.');
+  const complete = data.totalActions > 0 && data.actionsCompleted >= data.totalActions;
+  drawPaper(ctx);
+  drawFrontispiece(ctx);
+  drawDedication(ctx, data, complete);
   return canvas;
 }
 
-function drawBackground(
-  ctx: CanvasRenderingContext2D,
-  template: CardTemplate,
-  accent: string,
-): void {
-  const gradient = ctx.createLinearGradient(0, 0, CARD_WIDTH, CARD_HEIGHT);
-  gradient.addColorStop(0, template.background[0]);
-  gradient.addColorStop(0.58, template.background[1]);
-  gradient.addColorStop(1, template.background[2]);
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
-
-  for (let index = 0; index < 36; index += 1) {
-    const x = (hashNumber(index, 17) % CARD_WIDTH) + Math.sin(index) * 24;
-    const y = (hashNumber(index, 31) % CARD_HEIGHT) + Math.cos(index * 1.7) * 24;
-    const radius = 24 + (hashNumber(index, 47) % 72);
-    const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
-    glow.addColorStop(0, withAlpha(index % 3 === 0 ? accent : template.seal, 0.22));
-    glow.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fill();
+export function downloadSouvenirCard(data: SouvenirCardData): boolean {
+  try {
+    const canvas = createSouvenirCard(data);
+    const base64 = canvas.toDataURL('image/png').split(',')[1];
+    if (!base64) throw new Error('Unable to encode the keepsake.');
+    const bytes = Uint8Array.from(atob(base64), char => char.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `bloombound-${data.playerName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32) || 'gardener'}-souvenir.png`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+    return true;
+  } catch (error) {
+    console.warn('Keepsake export failed.', error);
+    return false;
   }
-
-  ctx.strokeStyle = withAlpha('#fff4d8', 0.42);
-  ctx.lineWidth = 5;
-  roundRect(ctx, 42, 42, CARD_WIDTH - 84, CARD_HEIGHT - 84, 46);
-  ctx.stroke();
-
-  ctx.strokeStyle = withAlpha(accent, 0.34);
-  ctx.lineWidth = 2;
-  roundRect(ctx, 68, 68, CARD_WIDTH - 136, CARD_HEIGHT - 136, 34);
-  ctx.stroke();
 }
 
-function drawPortalFrame(
-  ctx: CanvasRenderingContext2D,
-  template: CardTemplate,
-  accent: string,
-): void {
-  const centerX = CARD_WIDTH * 0.5;
-  const centerY = 408;
-  const archWidth = 520;
-  const archHeight = 520;
+function drawPaper(ctx: Ink): void {
+  const paper = ctx.createLinearGradient(630, 0, width, height);
+  paper.addColorStop(0, '#fff6df');
+  paper.addColorStop(0.58, '#fcf4de');
+  paper.addColorStop(1, '#eee0bd');
+  ctx.fillStyle = paper;
+  ctx.fillRect(0, 0, width, height);
+  // A fixed scattering of fine paper fibres keeps reprints consistent.
+  let seed = 173;
+  const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  ctx.fillStyle = 'rgba(106, 80, 39, .075)';
+  for (let i = 0; i < 4500; i++) ctx.fillRect(630 + random() * 970, random() * height, 0.7 + random() * 2, 0.8);
+  ctx.strokeStyle = '#c5ad77';
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(650, 23, 927, 954);
+}
 
-  ctx.save();
-  ctx.shadowColor = accent;
-  ctx.shadowBlur = 46;
-  ctx.lineWidth = 24;
-  ctx.strokeStyle = withAlpha(template.seal, 0.88);
+function arch(ctx: Ink, x: number, y: number, w: number, h: number): void {
   ctx.beginPath();
-  ctx.moveTo(centerX - archWidth * 0.5, centerY + archHeight * 0.34);
-  ctx.bezierCurveTo(
-    centerX - archWidth * 0.5,
-    centerY - archHeight * 0.34,
-    centerX - archWidth * 0.24,
-    centerY - archHeight * 0.5,
-    centerX,
-    centerY - archHeight * 0.5,
-  );
-  ctx.bezierCurveTo(
-    centerX + archWidth * 0.24,
-    centerY - archHeight * 0.5,
-    centerX + archWidth * 0.5,
-    centerY - archHeight * 0.34,
-    centerX + archWidth * 0.5,
-    centerY + archHeight * 0.34,
-  );
-  ctx.stroke();
-
-  ctx.lineWidth = 10;
-  ctx.strokeStyle = withAlpha(accent, 0.82);
-  ctx.stroke();
-  ctx.restore();
-
-  for (let index = 0; index < 14; index += 1) {
-    const angle = -Math.PI * 0.98 + (index / 13) * Math.PI * 1.96;
-    const x = centerX + Math.cos(angle) * 286;
-    const y = centerY + Math.sin(angle) * 238 + 96;
-    ctx.fillStyle = index % 2 === 0 ? accent : template.seal;
-    ctx.globalAlpha = 0.82;
-    ctx.beginPath();
-    ctx.arc(x, y, 9 + (index % 3) * 3, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-}
-
-function drawTitleBlock(
-  ctx: CanvasRenderingContext2D,
-  data: SouvenirCardData,
-  template: CardTemplate,
-): void {
-  drawCenteredText(ctx, 'BLOOMBOUND SOUVENIR', 126, 28, '#ffe8ad', '700', 'Nunito Sans');
-  drawCenteredText(ctx, data.achievement, 196, 76, '#fff8e6', '800', 'Cormorant Garamond');
-  drawCenteredText(ctx, `Awarded to ${data.playerName}`, 272, 42, '#dff8ef', '800', 'Nunito Sans');
-
-  ctx.fillStyle = withAlpha('#071520', 0.44);
-  roundRect(ctx, 284, 318, CARD_WIDTH - 568, 114, 28);
-  ctx.fill();
-  drawWrappedCenteredText(ctx, data.phrase || template.phrase, 336, 372, CARD_WIDTH - 640, 30, '#fff2cf');
-}
-
-function drawProgressSeals(
-  ctx: CanvasRenderingContext2D,
-  data: SouvenirCardData,
-  accent: string,
-): void {
-  const stats = [
-    ['Worlds', `${data.worldsRestored}/${data.totalWorlds}`],
-    ['Actions', `${data.actionsCompleted}/${data.totalActions}`],
-    ['Charms', `${data.charmsCollected}/${data.totalCharms}`],
-    ['Guides', `${data.guidesHeard}/${data.totalGuides}`],
-    ['Creatures', `${data.creatureCare}/${data.totalCreatureCare}`],
-  ];
-  const startX = 210;
-  const gap = 245;
-  const y = 638;
-
-  stats.forEach(([label, value], index) => {
-    const x = startX + index * gap;
-    const radius = 66;
-    const sealGradient = ctx.createRadialGradient(x - 18, y - 20, 10, x, y, radius);
-    sealGradient.addColorStop(0, '#fff8e7');
-    sealGradient.addColorStop(0.48, index % 2 === 0 ? accent : '#f6c56d');
-    sealGradient.addColorStop(1, withAlpha('#071520', 0.1));
-
-    ctx.fillStyle = sealGradient;
-    ctx.shadowColor = index % 2 === 0 ? accent : '#f6c56d';
-    ctx.shadowBlur = 28;
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
-
-    drawCenteredText(ctx, value, y - 6, 34, '#06131a', '900', 'Nunito Sans', x);
-    drawCenteredText(ctx, label.toUpperCase(), y + 34, 15, '#102a2d', '900', 'Nunito Sans', x, 0.12);
-  });
-}
-
-function drawFooter(
-  ctx: CanvasRenderingContext2D,
-  data: SouvenirCardData,
-  template: CardTemplate,
-): void {
-  const date = new Intl.DateTimeFormat(undefined, {
-    dateStyle: 'medium',
-  }).format(data.completedAt);
-  drawCenteredText(ctx, `${template.name} • Completed ${date}`, 802, 28, '#f7e3b0', '700', 'Nunito Sans');
-}
-
-function drawCenteredText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  y: number,
-  size: number,
-  color: string,
-  weight: string,
-  family: string,
-  x = CARD_WIDTH / 2,
-  letterSpacing = 0,
-): void {
-  ctx.save();
-  ctx.fillStyle = color;
-  ctx.font = `${weight} ${size}px "${family}", serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  if (letterSpacing > 0) {
-    drawLetterSpacedText(ctx, text, x, y, letterSpacing * size);
-  } else {
-    ctx.fillText(text, x, y);
-  }
-  ctx.restore();
-}
-
-function drawWrappedCenteredText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  maxWidth: number,
-  lineHeight: number,
-  color: string,
-): void {
-  const words = text.split(/\s+/);
-  const lines: string[] = [];
-  let current = '';
-  ctx.font = '700 26px "Nunito Sans", sans-serif';
-  for (const word of words) {
-    const candidate = current ? `${current} ${word}` : word;
-    if (ctx.measureText(candidate).width > maxWidth && current) {
-      lines.push(current);
-      current = word;
-    } else {
-      current = candidate;
-    }
-  }
-  if (current) lines.push(current);
-
-  ctx.fillStyle = color;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  lines.forEach((line, index) => {
-    ctx.fillText(line, x + maxWidth / 2, y + (index - (lines.length - 1) / 2) * lineHeight);
-  });
-}
-
-function drawLetterSpacedText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  spacing: number,
-): void {
-  const chars = [...text];
-  const totalWidth =
-    chars.reduce((sum, char) => sum + ctx.measureText(char).width, 0) +
-    spacing * Math.max(chars.length - 1, 0);
-  let cursor = x - totalWidth / 2;
-  for (const char of chars) {
-    const width = ctx.measureText(char).width;
-    ctx.fillText(char, cursor + width / 2, y);
-    cursor += width + spacing;
-  }
-}
-
-function roundRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  radius: number,
-): void {
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.lineTo(x + width - radius, y);
-  ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
-  ctx.lineTo(x + width, y + height - radius);
-  ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-  ctx.lineTo(x + radius, y + height);
-  ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
-  ctx.lineTo(x, y + radius);
-  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.moveTo(x, y + h);
+  ctx.lineTo(x, y + w / 2);
+  ctx.arc(x + w / 2, y + w / 2, w / 2, Math.PI, Math.PI * 2);
+  ctx.lineTo(x + w, y + h);
   ctx.closePath();
 }
 
-function withAlpha(color: string, alpha: number): string {
-  const normalized = normalizeCanvasColor(color, '#ffffff').slice(1);
-  const value = Number.parseInt(normalized, 16);
-  const r = (value >> 16) & 255;
-  const g = (value >> 8) & 255;
-  const b = value & 255;
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-function normalizeCanvasColor(value: string, fallback: string): string {
-  return /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
-}
-
-function downloadUrl(url: string, filename: string): void {
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.rel = 'noopener';
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-}
-
-function dataUrlToBlob(dataUrl: string): Blob {
-  const [header, payload] = dataUrl.split(',');
-  if (!header || !payload) {
-    throw new Error('Invalid souvenir data URL');
+/** Line engraving used when a browser exports before the painting has decoded. */
+function drawEngraving(ctx: Ink): void {
+  const sky = ctx.createLinearGradient(0, 155, 0, 765);
+  sky.addColorStop(0, '#e2b991');
+  sky.addColorStop(0.47, '#edcd97');
+  sky.addColorStop(1, '#779184');
+  ctx.fillStyle = sky;
+  ctx.fillRect(48, 140, 540, 630);
+  ctx.fillStyle = '#f9dead';
+  ctx.beginPath();
+  ctx.arc(373, 343, 49, 0, Math.PI * 2);
+  ctx.fill();
+  for (const [tint, y, amplitude] of [['#929d88', 510, 49], ['#648475', 555, 37], ['#36584b', 634, 31], ['#284b3d', 691, 21]] as const) {
+    ctx.fillStyle = tint;
+    ctx.beginPath();
+    ctx.moveTo(40, 772);
+    for (let x = 40; x <= 590; x += 8) ctx.lineTo(x, y + amplitude * Math.sin(x / 87 + y) + 15 * Math.cos(x / 47));
+    ctx.lineTo(590, 772);
+    ctx.closePath();
+    ctx.fill();
   }
-
-  const mimeMatch = /^data:([^;]+);base64$/i.exec(header);
-  if (!mimeMatch) {
-    throw new Error('Unsupported souvenir data URL format');
-  }
-
-  const binary = atob(payload);
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index += 1) {
-    bytes[index] = binary.charCodeAt(index);
-  }
-
-  return new Blob([bytes], { type: mimeMatch[1] });
+  ctx.strokeStyle = '#a49572';
+  ctx.lineWidth = 33;
+  ctx.beginPath();
+  ctx.moveTo(206, 651);
+  ctx.lineTo(206, 514);
+  ctx.arc(317, 514, 111, Math.PI, 2 * Math.PI);
+  ctx.lineTo(428, 630);
+  ctx.stroke();
+  ctx.strokeStyle = '#d4bc8e';
+  ctx.lineWidth = 3;
+  ctx.stroke();
 }
 
-function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 32) || 'gardener';
-}
-
-function hashString(value: string): number {
-  let hash = 2166136261;
-  for (let index = 0; index < value.length; index += 1) {
-    hash ^= value.charCodeAt(index);
-    hash = Math.imul(hash, 16777619);
+function flower(ctx: Ink, x: number, y: number, radius: number, color: string): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(1, radius / 18);
+  for (let i = 0; i < 5; i++) {
+    ctx.beginPath();
+    ctx.moveTo(0, -radius * 0.16);
+    ctx.bezierCurveTo(-radius * 0.51, -radius * 0.62, -radius * 0.22, -radius * 1.05, 0, -radius);
+    ctx.bezierCurveTo(radius * 0.26, -radius * 0.96, radius * 0.44, -radius * 0.56, 0, -radius * 0.16);
+    ctx.stroke();
+    ctx.rotate(2 * Math.PI / 5);
   }
-  return hash >>> 0;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.14, 0, 2 * Math.PI);
+  ctx.stroke();
+  ctx.restore();
 }
 
-function hashNumber(value: number, salt: number): number {
-  return (
-    Math.imul(value + 31, 2654435761) ^
-    Math.imul(salt + 17, 1597334677)
-  ) >>> 0;
+function sprig(ctx: Ink, x: number, y: number, flip: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(flip, 1);
+  ctx.strokeStyle = '#c5ac70';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(-30, -36, -63, -77, -67, -121);
+  ctx.stroke();
+  for (const [lx, ly, angle] of [[-15,-18,-1.3],[-29,-37,0.2],[-42,-56,-1.22],[-54,-79,0.12],[-61,-96,-0.95]]) {
+    ctx.save();
+    ctx.translate(lx, ly);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-12, -15, 0, -33);
+    ctx.quadraticCurveTo(11, -14, 0, 0);
+    ctx.fillStyle = '#264a3d';
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+  flower(ctx, -67, -129, 12, '#f5deac');
+  ctx.restore();
+}
+
+function drawFrontispiece(ctx: Ink): void {
+  const cloth = ctx.createLinearGradient(0, 0, 630, height);
+  cloth.addColorStop(0, '#142e29');
+  cloth.addColorStop(0.5, '#244536');
+  cloth.addColorStop(1, '#142e2a');
+  ctx.fillStyle = cloth;
+  ctx.fillRect(0, 0, 630, height);
+  ctx.strokeStyle = '#7e835c';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(23, 23, 584, 954);
+  ctx.fillStyle = gilt;
+  ctx.fillRect(625, 0, 5, height);
+  flower(ctx, 179, 91, 21, gilt);
+  text(ctx, 'Bloombound', 221, 108, 55, '#fbefcc', display);
+
+  arch(ctx, 60, 156, 510, 596);
+  ctx.save();
+  ctx.clip();
+  if (painting?.naturalWidth) {
+    const sourceWidth = painting.naturalHeight * 510 / 596;
+    const cropX = (painting.naturalWidth - sourceWidth) * 0.87;
+    ctx.drawImage(painting, cropX, 0, sourceWidth, painting.naturalHeight, 60, 156, 510, 596);
+  } else {
+    drawEngraving(ctx);
+  }
+  ctx.restore();
+  ctx.strokeStyle = gilt;
+  ctx.lineWidth = 2;
+  arch(ctx, 59, 155, 512, 598);
+  ctx.stroke();
+  ctx.strokeStyle = '#889370';
+  ctx.lineWidth = 1;
+  arch(ctx, 49, 145, 532, 619);
+  ctx.stroke();
+  sprig(ctx, 170, 808, 1);
+  sprig(ctx, 460, 808, -1);
+  ctx.textAlign = 'center';
+  text(ctx, 'Heart Grove', 315, 868, 67, '#fff4d9', display);
+  ctx.strokeStyle = '#b39c68';
+  ctx.beginPath();
+  ctx.moveTo(222, 911); ctx.lineTo(291, 911);
+  ctx.moveTo(339, 911); ctx.lineTo(408, 911);
+  ctx.stroke();
+  flower(ctx, 315, 911, 14, gilt);
+  ctx.textAlign = 'left';
+}
+
+function text(ctx: Ink, value: string, x: number, y: number, size: number, color: string, family = sans): void {
+  ctx.fillStyle = color;
+  ctx.font = `600 ${size}px ${family}`;
+  ctx.fillText(value, x, y);
+}
+
+function fit(ctx: Ink, value: string, y: number, size: number, maxWidth: number, color: string): void {
+  ctx.font = `600 ${size}px ${display}`;
+  const fitted = Math.min(size, size * maxWidth / Math.max(1, ctx.measureText(value).width));
+  text(ctx, value, 717, y, fitted, color, display);
+}
+
+function smallCaps(ctx: Ink, value: string, x: number, y: number, color: string): void {
+  ctx.save();
+  ctx.font = `600 20px ${sans}`;
+  ctx.fillStyle = color;
+  // Drawing separated letters also works in browsers without Canvas letterSpacing.
+  for (const letter of value.toUpperCase()) {
+    ctx.fillText(letter, x, y);
+    x += ctx.measureText(letter).width + 3;
+  }
+  ctx.restore();
+}
+
+function drawInscription(ctx: Ink, phrase: string): void {
+  let size = 39;
+  let lines: string[] = [];
+  do {
+    ctx.font = `600 ${size}px ${display}`;
+    lines = [''];
+    for (const word of phrase.trim().split(/\s+/)) {
+      const last = lines.length - 1;
+      const candidate = lines[last] ? `${lines[last]} ${word}` : word;
+      if (lines[last] && ctx.measureText(candidate).width > 720) lines.push(word);
+      else lines[last] = candidate;
+    }
+    if (lines.length <= 3) break;
+    size -= 2;
+  } while (size > 23);
+  ctx.fillStyle = mutedInk;
+  for (const [i, line] of lines.slice(0, 3).entries()) {
+    ctx.fillText(line, 721, 492 + i * (size + 3), 760);
+  }
+}
+
+function drawSeal(ctx: Ink, accent: string): void {
+  ctx.save();
+  ctx.translate(758, 659);
+  // Coloured sealing wax carries the gardener's chosen glow. The inked flower stays legible on pale wax.
+  ctx.fillStyle = '#6d6848';
+  ctx.beginPath();
+  ctx.arc(1, 3, 40, 0, Math.PI * 2); ctx.fill();
+  const wax = /^#[a-f\d]{6}$/i.test(accent) ? accent : '#e5c684';
+  const [r, g, b] = [1, 3, 5].map(index => parseInt(wax.slice(index, index + 2), 16));
+  const stamp = 0.2126 * r + 0.7152 * g + 0.0722 * b < 100 ? '#f3dfaf' : '#304239';
+  ctx.fillStyle = wax;
+  ctx.beginPath();
+  for (let i = 0; i < 80; i++) {
+    const a = i * Math.PI / 40;
+    const r = 40 + 1.6 * Math.sin(5 * a) + 1.1 * Math.cos(9 * a);
+    const x = r * Math.cos(a), y = r * Math.sin(a);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255, 242, 200, .28)';
+  ctx.fill();
+  ctx.strokeStyle = stamp; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(0, 0, 32, 0, 2 * Math.PI); ctx.stroke();
+  flower(ctx, 0, 0, 23, stamp);
+  ctx.restore();
+}
+
+function drawDedication(ctx: Ink, data: SouvenirCardData, complete: boolean): void {
+  smallCaps(ctx, complete ? 'Night Bloom Festival' : 'A garden keepsake', 721, 116, ochre);
+  ctx.strokeStyle = '#baa674';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(721, 144); ctx.lineTo(1506, 144); ctx.stroke();
+  text(ctx, 'For', 721, 245, 41, mutedInk, display);
+  fit(ctx, data.playerName.trim() || 'Gardener', 345, 112, 788, green);
+  fit(ctx, complete ? data.achievement : 'Traveler of Heart Grove', 411, 50, 788, green);
+  drawInscription(ctx, complete ? data.phrase || 'The grove remembers every careful step.' : 'May the lanterns light your way back.');
+  drawSeal(ctx, data.accentColor);
+  text(ctx, complete ? 'Sable' : 'Heart Grove', 818, 658, 45, green, display);
+  text(ctx, complete ? 'Portal Warden' : 'The lantern path', 820, 683, 21, mutedInk);
+  ctx.beginPath(); ctx.moveTo(721, 739); ctx.lineTo(1506, 739); ctx.stroke();
+  const record = [
+    ['Gardens', data.worldsRestored, data.totalWorlds], ['Restorations', data.actionsCompleted, data.totalActions],
+    ['Bloom Charms', data.charmsCollected, data.totalCharms], ['Guides met', data.guidesHeard, data.totalGuides],
+    ['Creature care', data.creatureCare, data.totalCreatureCare],
+  ] as const;
+  for (const [i, [label, amount, total]] of record.entries()) {
+    const x = 721 + 159 * i;
+    text(ctx, String(amount), x, 811, 54, green, display);
+    const advance = ctx.measureText(String(amount)).width;
+    text(ctx, ` / ${total}`, x + advance + 1, 808, 28, mutedInk, display);
+    text(ctx, label, x + 1, 846, 21, mutedInk);
+  }
+  const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'long' }).format(data.completedAt);
+  text(ctx, `Pressed on ${date}`, 721, 932, 22, ochre);
 }

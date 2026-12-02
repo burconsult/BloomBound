@@ -24,6 +24,7 @@ import {
   findImportedClip,
 } from './ImportedAnimationUtils';
 import { styleImportedMaterials } from './ImportedMaterialStyling';
+import { registerLoadedCameraObstacle } from '../player/CameraObstacles';
 import { createGroundingShadow } from './GroundingShadow';
 
 interface ImportedReviewFigureOptions {
@@ -190,6 +191,7 @@ export function createImportedReviewFigure(
         applyResolvedTransform(0);
         importedRoot.updateMatrix();
         importedRoot.matrixAutoUpdate = false;
+        if (options.targetHeight >= 0.8 && !hasSkinnedMeshes) registerLoadedCameraObstacle(importedRoot);
       }
     })
     .catch((error) => {

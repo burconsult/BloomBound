@@ -1,6 +1,10 @@
-import { MathUtils, Vector3 } from 'three';
+import { browserStorage } from './BrowserStorage';
+import { MathUtils, Object3D, Vector3 } from 'three';
 import { EventBus } from './EventBus';
 import { Input } from './Input';
+import { fieldwork, type Fieldwork } from '../content/fieldwork';
+import { FieldworkPanel } from '../ui/FieldworkPanel';
+import { Wayfinder } from '../world/Wayfinder';
 import {
   ProfileStore,
   normalizePlayerProfile,
@@ -16,6 +20,12 @@ import { PlayerController } from '../player/PlayerController';
 import { TraversalCollisionSystem } from '../player/TraversalCollisionSystem';
 import { SettingsStore } from './SettingsStore';
 import { PerformanceMonitor } from './PerformanceMonitor';
+import { GROVE_ARRIVAL } from '../render/GroveJourney';
+import { groveChapter, groveEncounters, groveObjective, storyTarget, type GroveChapter, type GroveEncounter } from '../world/GroveStory';
+import { journeyLines } from '../content/dialogue/journey';
+import { festivalReel, ReelPlayhead } from '../content/festivalReel';
+import type { NPC } from '../entities/NPC';
+import { GroveConversation } from '../ui/GroveConversation';
 import {
   GameAnalytics,
   type PublicStats,
@@ -27,9 +37,9 @@ import type { HudPanelState } from '../ui/Hud';
 import { IntroOverlay } from '../ui/IntroOverlay';
 import { MobileControls } from '../ui/MobileControls';
 import { PortalFarewellOverlay } from '../ui/PortalFarewellOverlay';
-import { CompletionNotice } from '../ui/CompletionNotice';
 import {
   downloadSouvenirCard,
+  prepareSouvenirCard,
   type SouvenirCardData,
 } from '../ui/SouvenirCard';
 import { PortalSystem } from '../world/PortalSystem';
@@ -90,16 +100,26 @@ export class Game {
   private readonly interactionSensor = new InteractionSensor(3.2);
   private readonly hud: Hud;
   private readonly dialogue: DialoguePanel;
+  private readonly fieldPanel: FieldworkPanel;
+  private readonly wayfinder = new Wayfinder();
+  private fieldSite: Interactable | null = null;
+  private trail: { stops: Vector3[]; step: number; label: string; accent: string } | null = null;
   private readonly introOverlay: IntroOverlay;
   private readonly mobileControls: MobileControls;
   private readonly farewellOverlay: PortalFarewellOverlay;
-  private readonly completionNotice: CompletionNotice;
+  private readonly conversation: GroveConversation;
+  private chapter: GroveChapter = 'gardens';
+  private encounter: GroveEncounter | null = null;
+  private firstDance: { partner?: NPC; playhead: ReelPlayhead; lastAge: number } | null = null;
+  private chapterGreetingShown = false;
+  private pathVoiceStarted = false;
+  private festivalCuePending = false;
   private readonly regionControllers: RegionController[];
   private currentInteractable: Interactable | null = null;
+  private lastInteractionId: string | null = null;
   private activeRegionId = 'heart_grove';
-  private finaleAnnounced = false;
+  private observingGarden = false;
   private pendingPortalUrl: string | null = null;
-  private portalTransitionTimer = 0;
   private sceneTransitionTimer = 0;
   private rafId = 0;
   private readonly knownRegionStages = new Map<string, RegionStage>();
@@ -114,6 +134,10 @@ export class Game {
     this.root = root;
     this.worldMode = options.worldMode;
     this.sceneRuntimeFactory = options.sceneRuntimeFactory;
+    const initialSummary = this.world.getValleySummary();
+    const initialCharmSummary = this.world.getBloomCharmSummary();
+    this.chapter = this.worldMode === 'review' ? 'gardens'
+      : groveChapter(this.world.getGroveMilestone(), initialSummary.completedTasks === initialSummary.totalTasks);
     this.sceneRuntime = this.sceneRuntimeFactory(this.world, this.portal, 'hub');
     this.traversal = new TraversalCollisionSystem(
       this.sceneRuntime.colliders,
@@ -123,10 +147,16 @@ export class Game {
     this.renderer = new Renderer(root, this.settingsStore);
     this.renderer.attachScene(this.sceneRuntime.scene);
     this.renderer.setPortalSurfaces(this.sceneRuntime.portalSurfaces);
+    this.renderer.canvas.tabIndex = -1;
+    this.renderer.canvas.setAttribute('aria-label', 'Bloombound garden');
     this.input = new Input(this.renderer.canvas);
     this.cameraRig = new CameraRig(this.renderer.camera);
+    this.cameraRig.setScene(this.sceneRuntime.scene);
+    const onTrail = this.chapter === 'trail' || this.chapter === 'lantern';
+    const trailSpawn = new Vector3(...GROVE_ARRIVAL.spawn);
+    if (this.chapter === 'lantern') trailSpawn.set(GROVE_ARRIVAL.lantern[0] + 1.5, 1.1, GROVE_ARRIVAL.lantern[2] - 0.7);
     this.player = new PlayerController(
-      this.portal.getSpawnPoint(
+      onTrail ? trailSpawn : this.portal.getSpawnPoint(
         this.sceneRuntime.spawnPoint,
         this.sceneRuntime.portalSpawn,
       ),
@@ -134,9 +164,11 @@ export class Game {
       this.traversal,
       this.sceneRuntime.elevationSurfaces,
       this.sceneRuntime.boundsHalfExtent,
-      this.sceneRuntime.spawnFacingYaw,
+      onTrail ? GROVE_ARRIVAL.facingYaw : this.sceneRuntime.spawnFacingYaw,
     );
+    this.player.setBloomLeapUnlocked(initialCharmSummary.collected > 0);
     this.sceneRuntime.scene.add(this.player.group);
+    this.cameraRig.arrive(this.player.position, this.player.group.rotation.y);
 
     this.eventUnsubscribers.push(
       this.settingsStore.subscribe((settings) => {
@@ -146,20 +178,24 @@ export class Game {
 
     this.hud = new Hud(root, this.portal.context, this.settingsStore);
     this.dialogue = new DialoguePanel(root);
+    this.sceneRuntime.scene.add(this.wayfinder.group);
+    this.fieldPanel = new FieldworkPanel(
+      root,
+      () => this.endFieldwork(false),
+      () => this.endFieldwork(true),
+      (note) => this.audio.playFieldNote(note),
+    );
     this.mobileControls = new MobileControls(root, this.input, {
       onActivate: () => {
-        this.audio.activate();
+        this.wakeAudio();
       },
       onInteract: () => {
-        this.audio.activate();
+        this.wakeAudio();
         this.tryInteract();
       },
       onPulse: () => {
-        this.audio.activate();
+        this.wakeAudio();
         this.triggerPulse();
-      },
-      onGuide: () => {
-        this.hud.toggleGuide();
       },
     });
     this.introOverlay = new IntroOverlay(
@@ -183,7 +219,16 @@ export class Game {
           return;
         }
         root.classList.remove('intro-open');
+        this.performanceMonitor.reset();
+        if (this.worldMode !== 'review') this.world.beginJourney();
+        this.beginGroveVisit();
+        this.wakeAudio();
       },
+      (profile) => {
+        this.applyProfile(profile);
+        this.resetGame();
+      },
+      this.world.hasSavedJourney ? { ...initialSummary, chapter: this.chapter } : undefined,
     );
     this.farewellOverlay = new PortalFarewellOverlay(
       root,
@@ -194,28 +239,21 @@ export class Game {
         this.cancelPortalTransition();
       },
     );
-    this.completionNotice = new CompletionNotice(root, {
-      onStay: () => {
-        this.hideCompletionNotice();
-        this.hud.setToast('Stay as long as you like: collect charms, keepsakes, guide memories, and creature greetings.');
-      },
-      onPortal: () => {
-        this.hideCompletionNotice();
-        this.beginPortalTransition('exit', this.player.speed || this.portal.context.speed);
-      },
-      onReset: () => {
-        this.resetGame();
-      },
-    });
+    this.conversation = new GroveConversation(root,
+      () => this.closeConversation(true),
+      () => this.closeConversation(false),
+    );
 
     this.regionControllers = this.world.getRegionIds().map(
       (regionId) =>
         new RegionController(regionId, this.world, this.events, (snapshot) => {
-          this.sceneRuntime.applyRegion(regionId, snapshot);
+          this.sceneRuntime.applyRegion(regionId, snapshot, this.player.position);
         }),
     );
     this.captureRegionStages();
 
+    this.installStoryLantern();
+    this.syncGroveStory();
     this.registerEvents();
     this.applyProfile(this.portal.getProfile());
     this.syncNpcStates();
@@ -229,11 +267,13 @@ export class Game {
         : this.portal.getGreeting(),
     );
     this.hud.setMuted(this.audio.muted);
-    this.audio.applyStage(this.world.getRegionStage('heart_grove'));
 
     if (!this.portal.context.fromPortal) {
       root.classList.add('intro-open');
       this.introOverlay.show();
+    } else {
+      if (this.worldMode !== 'review') this.world.beginJourney();
+      this.beginGroveVisit();
     }
     void this.updatePublicStats(this.analytics.recordVisit());
   }
@@ -246,7 +286,7 @@ export class Game {
     this.renderer.canvas.addEventListener(
       'pointerdown',
       () => {
-        this.audio.activate();
+        this.wakeAudio();
       },
       { once: true },
     );
@@ -254,20 +294,36 @@ export class Game {
     window.addEventListener('keydown', this.handleKeyDown);
 
     this.eventUnsubscribers.push(
-      this.events.on('taskCompleted', () => {
+      this.events.on('taskCompleted', (result) => {
+        this.syncGroveStory();
         this.syncHud();
         this.syncNpcStates();
         this.syncRendererMood();
         this.syncAudioWorldState();
-        this.audio.applyStage(this.world.getRegionStage(this.activeRegionId));
+        const region = this.world.getRegionSnapshot(result.regionId);
+        const nextTask = this.world.getNextIncompleteTask(result.regionId);
+        this.hud.showReward({
+          kicker:
+            result.stage === 'thriving'
+              ? 'Pocket world restored'
+              : `+${result.reward} vitality`,
+          title:
+            result.stage === 'thriving'
+              ? `${region.displayName} is thriving`
+              : result.taskName,
+          copy:
+            result.stage === 'thriving'
+              ? this.chapter === 'homecoming'
+                ? 'All four gate lanterns are shining. Come home to Juniper for the Night Bloom Festival.'
+                : 'A flower joins your mantle. Follow the return arch to see this world’s lantern shine in Heart Grove.'
+              : nextTask?.regionId === result.regionId
+                ? nextTask.description
+                : 'Follow your Life Pulse to the next restoration.',
+          accent: region.accent,
+        });
 
         const summary = this.world.getValleySummary();
-        if (
-          !this.finaleAnnounced &&
-          summary.thrivingRegions === summary.totalRegions
-        ) {
-          this.finaleAnnounced = true;
-          this.showCompletionNotice();
+        if (summary.completedTasks === summary.totalTasks) {
           void this.updatePublicStats(this.analytics.recordGameComplete());
         }
       }),
@@ -287,8 +343,20 @@ export class Game {
         this.syncAudioWorldState();
       }),
 
-      this.events.on('collectibleCollected', () => {
+      this.events.on('collectibleCollected', (result) => {
+        const firstCharm = result.collected === 1;
+        this.player.setBloomLeapUnlocked(true);
         this.syncHud();
+        this.hud.showReward({
+          kicker: firstCharm ? 'First charm · Ability unlocked' : 'Bloom Charm found',
+          title: firstCharm ? 'Bloom Leap' : `${result.collected} of ${result.total} gathered`,
+          copy: firstCharm
+            ? this.mobileControls.isVisible
+              ? 'Tap Jump again in midair to spring from a bloom. Land to recharge.'
+              : 'Press Space again in midair to spring from a bloom. Land to recharge.'
+            : 'The charm is saved. Keep exploring the edges for hidden memories.',
+          accent: result.accent,
+        });
       }),
 
       this.events.on('npcInteracted', () => {
@@ -299,13 +367,12 @@ export class Game {
     this.hud.onToggleMute(() => {
       const muted = this.audio.toggleMute();
       this.hud.setMuted(muted);
-      this.syncUiNarrationState();
+      this.introOverlay.syncMuteState();
       this.hud.setToast(muted ? 'Audio muted.' : 'Audio restored.');
     });
 
-    this.hud.onReset(() => {
-      this.resetGame();
-    });
+    this.hud.onSaveKeepsake(() => downloadSouvenirCard(this.buildSouvenirCardData()));
+    if (this.worldMode !== 'review') this.hud.onReset(button => this.introOverlay.confirmNewGame(button));
 
     this.hud.onGuideToggle((open) => {
       this.syncGuideInputState(open);
@@ -313,39 +380,36 @@ export class Game {
   }
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
-    this.audio.activate();
+    this.wakeAudio();
 
     if (event.repeat) {
       return;
     }
 
-    if (this.farewellOverlay.isOpen) {
-      if (event.code === 'Escape') {
-        this.cancelPortalTransition();
-        return;
-      }
-
-      if (event.code !== 'KeyM') {
-        return;
-      }
+    if (this.fieldPanel.isModal && event.code !== 'KeyM') return;
+    if (this.hud.isGuideOpen && event.code !== 'Escape' && event.code !== 'KeyM') return;
+    if (this.trail && !this.hud.isGuideOpen && event.code === 'Escape') {
+      this.endFieldwork(false);
+      return;
     }
 
-    if (this.completionNotice.isOpen) {
-      if (event.code === 'Escape') {
-        this.hideCompletionNotice();
-      }
+    if (this.farewellOverlay.isOpen && event.code !== 'KeyM') return;
 
-      if (event.code !== 'KeyM') {
-        return;
+    if (this.conversation.isOpen && event.code !== 'KeyM') {
+      if (event.code === 'KeyE') {
+        event.preventDefault();
+        this.closeConversation(true);
       }
+      return; // Native dialog handles Escape, Tab and the focused button.
     }
 
-    if (this.introOverlay.isOpen && event.code !== 'KeyM') {
+    if (this.introOverlay.isOpen && (event.code !== 'KeyM' || event.target instanceof HTMLInputElement)) {
       return;
     }
 
     switch (event.code) {
       case 'Escape': {
+        event.preventDefault();
         this.hud.toggleGuide();
         break;
       }
@@ -361,9 +425,9 @@ export class Game {
       }
 
       case 'KeyM': {
-        const muted = this.audio.toggleMute();
+        const muted = this.audio.toggleMute(!this.introOverlay.isOpen);
         this.hud.setMuted(muted);
-        this.syncUiNarrationState();
+        this.introOverlay.syncMuteState();
         this.hud.setToast(muted ? 'Audio muted.' : 'Audio restored.');
         break;
       }
@@ -372,72 +436,108 @@ export class Game {
 
   private loop = (): void => {
     this.time.tick();
-    this.performanceMonitor.recordFrame(this.time.delta);
+    if (this.introOverlay.isOpen) {
+      this.input.clearJumpRequests();
+      this.mobileControls.setActive(false);
+      this.rafId = window.requestAnimationFrame(this.loop);
+      return;
+    }
+    this.performanceMonitor.recordFrame(this.time.frameSeconds);
+    this.renderer.observeFrame(this.time.frameSeconds);
 
     if (
-      this.introOverlay.isOpen ||
       this.farewellOverlay.isOpen ||
-      this.completionNotice.isOpen
+      this.conversation.isOpen ||
+      this.fieldPanel.isModal ||
+      this.hud.isGuideOpen
     ) {
+      this.input.clearJumpRequests();
       this.mobileControls.setActive(false);
+      if (this.encounter) {
+        const speakerId = journeyLines[this.encounter].speakerId;
+        for (const npc of this.sceneRuntime.npcs) {
+          const addressing = npc.id === speakerId;
+          npc.setSpeaking(addressing && this.audio.isDialoguePlaying(), this.player.position, this.currentSettings.reducedMotion, addressing);
+          npc.update(this.time.elapsed);
+          if (npc.id === speakerId) this.cameraRig.frameConversation(this.player.position, npc.object.position, this.time.delta, this.currentSettings.reducedMotion);
+        }
+      }
       this.sceneRuntime.tick(
         this.time.delta,
         this.time.elapsed,
         this.renderer.camera,
         this.audio,
+        this.player.position,
       );
       this.bloom.update(this.time.delta);
-      this.audio.update(this.time.delta);
+      this.audio.update(this.time.delta, this.player.position, this.cameraRig.yaw);
       this.renderer.render(this.sceneRuntime.scene, this.time.delta);
       this.rafId = window.requestAnimationFrame(this.loop);
       return;
     }
 
-    this.mobileControls.setActive(!this.hud.isGuideOpen);
-    const look = this.input.consumeLookDelta();
-    this.cameraRig.applyLook(look, this.input.isPointerLocked || this.mobileControls.isVisible);
-    this.player.update(this.time.delta, this.input, this.cameraRig.yaw);
+    this.mobileControls.setActive(!this.hud.isGuideOpen && !this.conversation.isOpen);
+    const look = this.input.consumeLookDelta(this.time.delta);
+    if (this.firstDance && Math.abs(look.x) + Math.abs(look.y) > 0.01) this.endDanceShot();
+    this.cameraRig.applyLook(look);
+    const bloomLeap = this.player.update(this.time.delta, this.input, this.cameraRig.yaw);
+    if (bloomLeap) {
+      this.bloom.spawnBurst(this.player.position, this.portal.getPlayerAccent(), 0.9);
+      this.audio.playFieldNote(2);
+    }
     this.updateActiveRegion();
     this.audio.updateMovement(
       this.time.delta,
-      this.player.speed,
+      this.player.travelSpeed,
       this.player.isGrounded,
       this.player.consumeJumpedThisFrame(),
       this.player.consumeLandedThisFrame(),
       this.player.consumeSprintBurstThisFrame(),
+      this.player.footing,
     );
-    this.audio.update(this.time.delta);
+    this.audio.update(this.time.delta, this.player.position, this.cameraRig.yaw);
 
     const activeSpeakerId = this.dialogue.getActiveSpeakerId();
     for (const npc of this.sceneRuntime.npcs) {
-      npc.setSpeaking(npc.id === activeSpeakerId);
-      npc.update(this.time.elapsed);
+      const addressing = npc.id === activeSpeakerId;
+      npc.setSpeaking(addressing && this.audio.isDialoguePlaying(), this.player.position, this.currentSettings.reducedMotion, addressing);
     }
 
     for (const interactable of this.sceneRuntime.interactables) {
       interactable.update?.(this.time.elapsed);
     }
 
-    this.currentInteractable = this.interactionSensor.resolve(
+    this.currentInteractable = this.nearbyStoryContact() ?? this.interactionSensor.resolve(
       this.player.position,
       this.sceneRuntime.interactables,
       this.world,
     );
 
+    if (this.observingGarden && (this.time.elapsed > this.interactionFocusExpiresAt || this.player.speed > 0.3 || Math.abs(look.x) + Math.abs(look.y) > 2)) {
+      this.clearInteractionFocus();
+    }
     const focus = this.resolveCameraFocus();
     this.cameraRig.setFocus(focus.target, focus.strength);
-    this.cameraRig.update(this.player.position);
+    const danceAge = this.firstDance?.playhead.age() ?? 0;
+    if (danceAge >= festivalReel.duration) this.endDanceShot();
+    if (this.firstDance?.partner && !this.currentSettings.reducedMotion) {
+      this.cameraRig.frameFirstDance(this.player.position, this.firstDance.partner.object.position, danceAge - this.firstDance.lastAge);
+      this.firstDance.lastAge = danceAge;
+    } else {
+      this.cameraRig.update(this.player.position, this.time.delta);
+    }
 
-    this.hud.setPrompt(
-      this.currentInteractable?.getPrompt(this.world) ??
-        this.getAmbientPrompt(),
-    );
+    this.greetAtHeartTree();
+    this.updateFieldTrail();
+    this.wayfinder.update(this.player.position, this.time.elapsed, this.currentSettings.reducedMotion);
+    this.hud.setPrompt(this.fieldSite || this.observingGarden ? null : this.storyPrompt() ?? this.currentInteractable?.getPrompt(this.world) ?? null);
 
     this.sceneRuntime.tick(
       this.time.delta,
       this.time.elapsed,
       this.renderer.camera,
       this.audio,
+      this.player.position,
     );
     this.bloom.update(this.time.delta);
     this.renderer.render(this.sceneRuntime.scene, this.time.delta);
@@ -447,6 +547,7 @@ export class Game {
 
   private syncGuideInputState(open = this.hud.isGuideOpen): void {
     if (open) {
+      this.endDanceShot();
       this.input.releasePointerLock();
       this.mobileControls.setActive(false);
       return;
@@ -459,11 +560,14 @@ export class Game {
     const canPlay =
       !this.introOverlay.isOpen &&
       !this.farewellOverlay.isOpen &&
-      !this.completionNotice.isOpen &&
+      !this.conversation.isOpen &&
+      !this.fieldPanel.isModal &&
       !this.hud.isGuideOpen;
 
+    this.input.clearJumpRequests();
     this.mobileControls.setActive(canPlay);
 
+    if (canPlay) this.renderer.canvas.focus({ preventScroll: true });
     if (canPlay && !this.mobileControls.isVisible) {
       this.input.requestPointerLock();
     }
@@ -471,6 +575,7 @@ export class Game {
 
   private syncHud(): void {
     this.hud.updatePanel(this.buildHudPanel());
+    this.hud.setKeepsakeAvailable(this.worldMode !== 'review' && this.chapter === 'farewell');
     const charmSummary = this.world.getBloomCharmSummary();
     this.hud.setCharmCount(charmSummary.collected, charmSummary.total);
   }
@@ -497,6 +602,7 @@ export class Game {
 
   private syncRendererMood(): void {
     const summary = this.world.getValleySummary();
+    this.player.setRestoredWorlds(summary.thrivingRegions);
     const progress =
       summary.totalTasks > 0 ? summary.completedTasks / summary.totalTasks : 0;
     this.renderer.setHealingProgress(progress);
@@ -510,6 +616,11 @@ export class Game {
     this.audio.updateWorldMix({
       valleyProgress,
       activeRegionId: this.activeRegionId,
+      localProgress: this.activeRegionId === 'heart_grove' ? valleyProgress
+        : ratio(this.world.getRegionSnapshot(this.activeRegionId).completedTasks.length,
+                this.world.getTasksForRegion(this.activeRegionId).length),
+      journeyMood: this.sceneRuntime.id !== 'hub' ? 'gardens' :
+        this.chapter === 'homecoming' || this.chapter === 'sendoff' ? 'festival' : this.chapter,
       tasks: {
         repairIrrigation: this.world.isTaskComplete('repair_irrigation'),
         freePollinators: this.world.isTaskComplete('free_pollinators'),
@@ -518,7 +629,7 @@ export class Game {
         restartWindmill: this.world.isTaskComplete('restart_windmill'),
         guideBirdsSkyward: this.world.isTaskComplete('guide_birds_skyward'),
       },
-    });
+    }, this.sceneRuntime.id === 'review' ? null : this.sceneRuntime.scene);
   }
 
   private updateActiveRegion(): void {
@@ -529,22 +640,28 @@ export class Game {
 
     this.activeRegionId = nextRegionId;
     this.sceneRuntime.setActiveRegion?.(nextRegionId);
-    this.audio.applyStage(this.world.getRegionStage(nextRegionId));
     this.syncAudioWorldState();
     this.syncHud();
   }
 
-  private beginSceneTransition(sceneId: GameSceneId): void {
-    if (this.worldMode === 'review' || this.sceneRuntime.id === sceneId) {
+  private beginSceneTransition(sceneId: GameSceneId, startOnTrail = false): void {
+    if (this.worldMode === 'review' || (this.sceneRuntime.id === sceneId && !startOnTrail)) {
       return;
     }
 
     window.clearTimeout(this.sceneTransitionTimer);
     this.root.classList.add('scene-transitioning');
 
+    this.festivalCuePending = false;
+    this.endDanceShot();
+    this.audio.stopDialogue();
+    this.wayfinder.hide();
+    this.wayfinder.group.removeFromParent();
     this.sceneRuntime.scene.remove(this.player.group);
     this.sceneRuntime.dispose?.();
     this.sceneRuntime = this.sceneRuntimeFactory(this.world, this.portal, sceneId);
+    this.cameraRig.setScene(this.sceneRuntime.scene);
+    this.sceneRuntime.scene.add(this.wayfinder.group);
     this.sceneRuntime.scene.add(this.player.group);
 
     this.traversal.configure(
@@ -553,20 +670,25 @@ export class Game {
     );
     this.player.setElevationSurfaces(this.sceneRuntime.elevationSurfaces);
     this.player.setBoundsHalfExtent(this.sceneRuntime.boundsHalfExtent);
-    this.player.teleport(
-      this.sceneRuntime.spawnPoint,
-      this.sceneRuntime.spawnFacingYaw,
-    );
+    const spawn = startOnTrail ? new Vector3(...GROVE_ARRIVAL.spawn) : this.sceneRuntime.spawnPoint;
+    const yaw = startOnTrail ? GROVE_ARRIVAL.facingYaw
+      : sceneId === 'hub' ? Math.atan2(-spawn.x, -spawn.z) : this.sceneRuntime.spawnFacingYaw;
+    this.player.teleport(spawn, yaw);
+    this.cameraRig.arrive(this.player.position, this.player.group.rotation.y);
 
     this.bloom.attachScene(this.sceneRuntime.scene);
     this.renderer.attachScene(this.sceneRuntime.scene);
     this.renderer.setPortalSurfaces(this.sceneRuntime.portalSurfaces);
     this.currentInteractable = null;
+    this.lastInteractionId = null;
     this.interactionSensor.clear();
     this.clearInteractionFocus();
     this.dialogue.clear();
 
     this.activeRegionId = sceneId === 'hub' ? 'heart_grove' : sceneId;
+    if (sceneId !== 'hub') this.world.completeFirstBloom();
+    this.installStoryLantern();
+    this.syncGroveStory();
     this.regionControllers.forEach((controller) => {
       controller.sync();
     });
@@ -575,13 +697,16 @@ export class Game {
     this.syncHud();
     this.syncRendererMood();
     this.syncAudioWorldState();
-    this.audio.applyStage(this.world.getRegionStage(this.activeRegionId));
-    this.hud.setToast(
-      sceneId === 'hub'
+    if (!startOnTrail) {
+      this.hud.setToast(sceneId === 'hub'
         ? 'Returned to Heart Grove.'
-        : `Entered ${this.world.getRegionDefinition(sceneId).displayName}.`,
-    );
+        : `Entered ${this.world.getRegionDefinition(sceneId).displayName}.`);
+    }
 
+    if (sceneId === 'hub') {
+      this.beginGroveVisit();
+      this.wakeAudio();
+    }
     this.sceneTransitionTimer = window.setTimeout(() => {
       this.root.classList.remove('scene-transitioning');
     }, 280);
@@ -596,6 +721,15 @@ export class Game {
           'A quiet reference grove for checking player scale, guide silhouettes, creature staging, portal readability, and prop proportions.',
         progressRatio: 1,
         progressLabel: 'Reference grove ready',
+        objective: {
+          kicker: 'Review objective',
+          title: 'Judge assets at gameplay distance',
+          description:
+            'Compare silhouette, scale, material response, grounding, and animation before promoting an asset.',
+          hint: 'Use E on a model to trigger its review interaction.',
+          progressLabel: 'Reference environment ready',
+          ratio: 1,
+        },
         journey: {
           ratio: 1,
           label: 'Reference pass',
@@ -620,31 +754,19 @@ export class Game {
     if (this.activeRegionId === 'heart_grove') {
       const heart = this.world.getRegionSnapshot('heart_grove');
       const summary = this.world.getValleySummary();
-      const regionLines = this.world.getOuterRegionIds().map((regionId) => {
-        const snapshot = this.world.getRegionSnapshot(regionId);
-        return {
-          text: `${snapshot.displayName} • ${snapshot.stage}`,
-          tone:
-            snapshot.stage === 'thriving'
-              ? 'done'
-              : snapshot.stage === 'awakening'
-                ? 'active'
-                : 'idle',
-        } as const;
-      });
-
       return {
         title: heart.displayName,
         stageLabel: heart.stage,
         copy:
           summary.thrivingRegions === summary.totalRegions
-            ? `The valley is restored. ${charmSummary.collected}/${charmSummary.total} Bloom Charms are gathered. Stay for extras, reset from the Guide, or use the Vibeverse arch to leave.`
-            : `Heart Grove brightens as the outer regions recover. ${summary.completedTasks}/${summary.totalTasks} restorative tasks are complete, and ${charmSummary.collected}/${charmSummary.total} Bloom Charms have been found.`,
+            ? `The Night Bloom Festival is underway. All four garden keepers are here, and ${charmSummary.collected} of ${charmSummary.total} Bloom Charms have been gathered.`
+            : 'Each garden you tend brings another branch of the Heart Tree into bloom.',
         progressRatio:
           summary.totalTasks === 0 ? 0 : summary.completedTasks / summary.totalTasks,
-        progressLabel: `${summary.thrivingRegions}/${summary.totalRegions} regions thriving`,
+        progressLabel: `${summary.completedTasks}/${summary.totalTasks} restorations complete`,
+        objective: this.buildObjectiveState(),
         journey: this.buildJourneyState(),
-        lines: regionLines,
+        lines: [],
       };
     }
 
@@ -655,14 +777,10 @@ export class Game {
     return {
       title: snapshot.displayName,
       stageLabel: snapshot.stage,
-      copy:
-        snapshot.stage === 'blighted'
-          ? `${snapshot.description} Start the first chain reaction here.`
-          : snapshot.stage === 'awakening'
-            ? `${snapshot.description} The region is answering back. Keep the momentum going.`
-            : `${snapshot.description} This region is thriving. Return to Bloom Valley / Heart Grove through the portal to choose another world.`,
+      copy: tasks.findLast(task => this.world.isTaskComplete(task.id))?.resultDescription ?? snapshot.description,
       progressRatio: snapshot.completionRatio,
       progressLabel: `${snapshot.completedTasks.length}/${snapshot.totalTasks} local tasks completed`,
+      objective: this.buildObjectiveState(),
       journey: this.buildJourneyState(),
       lines: tasks.map((task) => {
         return {
@@ -692,19 +810,9 @@ export class Game {
     const creatureMoments = creatureCareTasks + creatureInteractions;
 
     const taskRatio = ratio(summary.completedTasks, summary.totalTasks);
-    const worldRatio = ratio(summary.thrivingRegions, summary.totalRegions);
-    const charmRatio = ratio(charmSummary.collected, charmSummary.total);
-    const guideRatio = ratio(guidesHeard, guideTotal);
-    const creatureRatio = ratio(creatureMoments, CREATURE_CARE_GOAL);
-    const journeyRatio =
-      (taskRatio + worldRatio + charmRatio + guideRatio + creatureRatio) / 5;
-
     return {
-      ratio: journeyRatio,
-      label:
-        summary.thrivingRegions === summary.totalRegions
-          ? 'Festival bloom'
-          : 'Journey bloom',
+      ratio: taskRatio,
+      label: 'Restored',
       stats: [
         {
           label: 'Worlds',
@@ -741,7 +849,7 @@ export class Game {
         const snapshot = this.world.getRegionSnapshot(regionId);
         return {
           id: regionId,
-          label: getWorldShortLabel(regionId, snapshot.displayName),
+          label: snapshot.displayName,
           accent: snapshot.accent,
           ratio: snapshot.completionRatio,
           stage: snapshot.stage,
@@ -754,24 +862,6 @@ export class Game {
         };
       }),
     };
-  }
-
-  private getAmbientPrompt(): string {
-    if (this.worldMode === 'review') {
-      return 'Reference Garden: greet the cast, inspect the placards, and compare fit, scale, and style.';
-    }
-
-    if (this.activeRegionId === 'heart_grove') {
-      const summary = this.world.getValleySummary();
-      return summary.thrivingRegions === summary.totalRegions
-        ? 'Speak with the grove or step through the bloom arch.'
-        : 'Choose a glowing path and restore another region of the valley.';
-    }
-
-    const nextTask = this.world.getNextIncompleteTask(this.activeRegionId);
-    return nextTask
-      ? `Explore ${this.world.getRegionDefinition(this.activeRegionId).displayName}. Next: ${nextTask.displayName}.`
-      : `${this.world.getRegionDefinition(this.activeRegionId).displayName} is complete. Return to Bloom Valley / Heart Grove through the portal to choose another world.`;
   }
 
   private applyProfile(profile: PlayerProfile): void {
@@ -807,7 +897,10 @@ export class Game {
     if (this.currentSettings.reducedMotion) {
       return { target: null, strength: 0 };
     }
-    const activeSpeakerId = this.dialogue.getActiveSpeakerId();
+    if (this.observingGarden && this.time.elapsed <= this.interactionFocusExpiresAt) {
+      return {target: this.interactionFocusTarget, strength: this.interactionFocusStrength};
+    }
+    const activeSpeakerId = this.dialogue.getFocusSpeakerId();
     if (activeSpeakerId) {
       const speaker = this.sceneRuntime.npcs.find((npc) => npc.id === activeSpeakerId);
       if (
@@ -842,6 +935,7 @@ export class Game {
   }
 
   private captureInteractionFocus(interactable: Interactable): void {
+    this.observingGarden = false;
     const target = interactable.getFocusTarget?.() ?? interactable.object.position;
     if (!target) {
       this.clearInteractionFocus();
@@ -858,13 +952,218 @@ export class Game {
       this.time.elapsed + INTERACTION_FOCUS_HOLD_SECONDS;
   }
 
+  private syncGroveStory(): void {
+    if (this.worldMode === 'review') return;
+    const summary = this.world.getValleySummary();
+    this.chapter = groveChapter(this.world.getGroveMilestone(), summary.completedTasks === summary.totalTasks);
+    const phase = { trail: 'arrival', lantern: 'lantern', gardens: 'exploring', homecoming: 'homecoming', sendoff: 'farewell', farewell: 'farewell' } as const;
+    this.sceneRuntime.setJourneyScene?.(phase[this.chapter]);
+  }
+
+  private installStoryLantern(): void {
+    if (this.sceneRuntime.id !== 'hub' || this.chapter !== 'trail') return;
+    const object = new Object3D();
+    object.position.fromArray(GROVE_ARRIVAL.lantern);
+    this.sceneRuntime.interactables.push({
+      id: 'wick_lantern', object,
+      isActive: () => this.chapter === 'trail',
+      getPrompt: () => 'E Kindle the path lantern',
+      interact: () => this.lightWick(),
+    });
+  }
+
+  private beginGroveVisit(): void {
+    this.chapterGreetingShown = false;
+    if (this.sceneRuntime.id !== 'hub') return;
+    if (this.chapter === 'homecoming' || this.chapter === 'sendoff' || this.chapter === 'farewell') {
+      void prepareSouvenirCard();
+    }
+    if (this.chapter === 'trail') {
+      const { text } = journeyLines.path;
+      this.dialogue.show('A voice in the mist', text, { accent: '#efc38a', fieldCaption: true });
+    } else if (this.chapter === 'homecoming') {
+      this.festivalCuePending = true;
+      this.hud.showReward({ kicker: 'Heart Grove', title: 'The Night Bloom Festival', copy: 'Juniper and the garden keepers are waiting under the Heart Tree.', accent: '#f2c982' });
+      this.pointToStoryTarget();
+    } else if (this.chapter === 'lantern' || this.chapter === 'sendoff') {
+      this.pointToStoryTarget();
+    }
+  }
+
+  private wakeAudio(): void {
+    if (this.introOverlay?.isOpen) return;
+    this.audio.activate();
+    if (this.worldMode === 'review') return;
+    if (this.chapter === 'trail' && !this.pathVoiceStarted && !this.audio.muted) {
+      const { speakerId, text } = journeyLines.path;
+      this.audio.playDialogueLine(speakerId, text);
+      this.dialogue.show('A voice in the mist', text, { accent: '#efc38a', fieldCaption: true });
+      this.pathVoiceStarted = true;
+    }
+    if (this.festivalCuePending && !this.audio.muted) {
+      this.audio.playJourneyCue('lantern');
+      this.festivalCuePending = false;
+    }
+  }
+
+  private getStoryTarget(): string | null {
+    return storyTarget(this.chapter, this.sceneRuntime.id === 'hub', this.activeRegionId);
+  }
+
+  private pointToStoryTarget(): Interactable | undefined {
+    const id = this.getStoryTarget();
+    const target = this.sceneRuntime.interactables.find(item => item.id === id);
+    if (target) this.wayfinder.pointAt(target.object.position, '#ffe6a0', this.time.elapsed + 9);
+    return target;
+  }
+
+  private nearStoryPoint(target: Interactable, range: number): boolean {
+    const p = target.object.position;
+    return Math.hypot(this.player.position.x - p.x, this.player.position.z - p.z) < range;
+  }
+
+  private nearbyStoryContact(): Interactable | undefined {
+    if (this.sceneRuntime.id !== 'hub') return;
+    const id = this.getStoryTarget();
+    if (!id) return;
+    const contact = this.sceneRuntime.interactables.find(item => item.id === id);
+    if (contact && this.nearStoryPoint(contact, 3.2)) return contact;
+  }
+
+  private lightWick(): void {
+    if (!this.world.advanceGroveStory('lantern')) return;
+    this.audio.stopDialogue();
+    this.dialogue.clear();
+    this.wayfinder.hide();
+    const wick = new Vector3(...GROVE_ARRIVAL.lantern);
+    wick.y += 1.25;
+    this.player.playGesture('pulse');
+    this.bloom.spawnBurst(wick, '#ffdc86', 0.85);
+    this.audio.playJourneyCue('lantern');
+    this.syncGroveStory();
+    this.syncAudioWorldState();
+    this.syncHud();
+    this.hud.showReward({ kicker: 'A light answers', title: 'The wick catches', copy: 'One by one, the little lamps lead on to Juniper.', accent: '#eccb83' });
+    this.pointToStoryTarget();
+  }
+
+  private greetAtHeartTree(): void {
+    if (this.chapterGreetingShown || this.sceneRuntime.id !== 'hub' ||
+        (this.chapter !== 'lantern' && this.chapter !== 'homecoming')) return;
+    const juniper = this.currentInteractable;
+    if (juniper?.id === 'juniper') {
+      this.openConversation(this.chapter === 'lantern' ? 'mission' : 'welcome', juniper);
+    }
+  }
+
+  private storyPrompt(): string | null {
+    if (this.sceneRuntime.id !== 'hub') return null;
+    const id = this.currentInteractable?.id;
+    if (id === 'juniper' && this.chapter === 'lantern') return 'E Meet Juniper';
+    if (id === 'juniper' && this.chapter === 'homecoming') return 'E Join the festival';
+    if (id === 'sable' && this.chapter === 'sendoff') return 'E Receive Sable’s farewell';
+    if (id?.startsWith('portal_') && (this.chapter === 'trail' || this.chapter === 'lantern')) return 'E Listen at the quiet gate';
+    return null;
+  }
+
+  private tryStoryInteraction(target: Interactable): boolean {
+    if (this.sceneRuntime.id !== 'hub') return false;
+    if (target.id === 'juniper' && (this.chapter === 'lantern' || this.chapter === 'homecoming')) {
+      this.openConversation(this.chapter === 'lantern' ? 'mission' : 'welcome', target);
+      return true;
+    }
+    if (target.id === 'sable' && this.chapter === 'sendoff') {
+      this.openConversation('farewell', target);
+      return true;
+    }
+    if (target.id.startsWith('portal_') && (this.chapter === 'trail' || this.chapter === 'lantern')) {
+      this.hud.setToast(this.chapter === 'trail' ? 'The gate is quiet. Kindle the lantern on the south path first.' : 'Juniper is waiting by the Heart Tree before you set out.');
+      this.pointToStoryTarget();
+      return true;
+    }
+    return false;
+  }
+
+  private endDanceShot(): void {
+    if (!this.firstDance) return;
+    this.audio.stopFestivalReel(this.firstDance.playhead);
+    this.firstDance.playhead.finish();
+    this.firstDance = null;
+    this.root.classList.remove('first-dance');
+  }
+
+  private openConversation(kind: GroveEncounter, speaker: Interactable): void {
+    if (this.conversation.isOpen) return;
+    this.endDanceShot();
+    if (kind === 'welcome') this.audio.preloadJourneyCue('welcome');
+    this.chapterGreetingShown = true;
+    this.encounter = kind;
+    this.wayfinder.hide();
+    this.dialogue.clear();
+    this.audio.stopDialogue();
+    this.input.releasePointerLock();
+    this.mobileControls.setActive(false);
+    this.player.playGesture('greet', speaker.object);
+    const { speakerId, text } = journeyLines[kind];
+    const character = this.world.getNpcDefinition(speakerId);
+    this.world.recordNpcInteraction(speakerId);
+    this.audio.playDialogueLine(speakerId, text);
+    const beat = groveEncounters[kind];
+    this.root.classList.add('conversation-open');
+    this.conversation.show(beat.occasion, character.displayName, text, beat.answer, kind === 'farewell' ? this.buildSouvenirCardData() : undefined);
+  }
+
+  private closeConversation(accepted: boolean): void {
+    const kind = this.encounter;
+    if (!kind) return;
+    this.encounter = null;
+    this.conversation.hide();
+    this.root.classList.remove('conversation-open');
+    this.audio.stopDialogue();
+    this.clearInteractionFocus();
+    this.input.releasePointerLock();
+    if (this.currentSettings.reducedMotion) this.cameraRig.arrive(this.player.position, this.player.group.rotation.y);
+    if (accepted && this.world.advanceGroveStory(groveEncounters[kind].next)) {
+      this.syncGroveStory();
+      this.syncAudioWorldState();
+      if (kind === 'mission') {
+        this.hud.setToast('The gates are awake. Sunken Garden’s lantern is the color of river glass.');
+        const gate = this.sceneRuntime.interactables.find(item => item.id === 'portal_sunken_garden');
+        if (gate) this.wayfinder.pointAt(gate.object.position, '#9ff1dc', this.time.elapsed + 10);
+      } else if (kind === 'welcome') {
+        const partner = this.sceneRuntime.npcs.find(npc => npc.id === journeyLines.welcome.speakerId);
+        const playhead = new ReelPlayhead();
+        this.firstDance = { partner, playhead, lastAge: 0 };
+        partner?.joinFirstDance(playhead);
+        if (partner && !this.currentSettings.reducedMotion) this.root.classList.add('first-dance');
+        this.player.playGesture('dance', partner?.object, playhead);
+        this.audio.playJourneyCue('welcome', playhead);
+        this.hud.showReward({ kicker: 'The Night Bloom Festival', title: 'Gardener of the four gates', copy: 'Juniper takes the first dance.', accent: '#eccc86' });
+      } else {
+        this.audio.playJourneyCue('farewell');
+        this.player.playGesture('greet');
+        this.hud.setToast('Heart Grove will remember you. Stay for the music, or visit the Bloom Arch whenever you like.');
+      }
+    }
+    this.syncHud();
+    this.restorePlayableInput();
+  }
+
   private tryInteract(): void {
     const interactable = this.currentInteractable;
-    if (!interactable) {
+    if (!interactable || this.fieldSite || this.hud.isGuideOpen || !interactable.isActive(this.world)) {
       return;
     }
 
-    if (this.audio.isInteractionAudioBusy()) {
+    this.endDanceShot();
+    if (this.tryStoryInteraction(interactable)) return;
+    const activity = fieldwork[interactable.id];
+    if (activity) {
+      this.beginFieldwork(interactable, activity);
+      return;
+    }
+
+    if (this.lastInteractionId === interactable.id && this.audio.isInteractionAudioBusy()) {
       const remaining = this.audio.getInteractionAudioRemaining();
       this.hud.setToast(
         remaining > 1
@@ -874,7 +1173,15 @@ export class Game {
       return;
     }
 
+    this.performInteraction(interactable);
+  }
+
+  private performInteraction(interactable: Interactable): void {
+    this.lastInteractionId = interactable.id;
     this.captureInteractionFocus(interactable);
+    if (this.sceneRuntime.npcs.some(npc => npc === interactable)) {
+      this.player.playGesture('greet', interactable.object);
+    }
     interactable.interact({
       world: this.world,
       bloom: this.bloom,
@@ -884,6 +1191,7 @@ export class Game {
       portal: this.portal,
       playerSpeed: this.player.speed || this.portal.context.speed,
       recordCreatureInteraction: (creatureId) => {
+        this.player.playGesture('offer', interactable.object);
         this.world.recordCreatureInteraction(creatureId);
         this.syncHud();
       },
@@ -896,26 +1204,162 @@ export class Game {
     });
   }
 
+  private beginFieldwork(site: Interactable, activity: Fieldwork): void {
+    const task = this.world.getTaskDefinition(site.id);
+    const region = this.world.getRegionDefinition(task.regionId);
+    this.fieldSite = site;
+    this.wayfinder.hide();
+    this.dialogue.clear();
+    this.hud.setPrompt(null);
+    if (activity.kind === 'trail') {
+      const origin = site.object.getWorldPosition(new Vector3());
+      const stops = activity.stops.map(([x, z]) => new Vector3(origin.x + x, 0, origin.z + z));
+      this.trail = { stops, step: 0, label: activity.waypoint, accent: region.accent };
+      this.root.classList.add('field-trail-open');
+      this.fieldPanel.openTrail(task.displayName, activity.instruction, region.accent);
+      this.wayfinder.pointAt(stops[0], region.accent);
+      return;
+    }
+    this.input.releasePointerLock();
+    this.mobileControls.setActive(false);
+    this.root.classList.add('fieldwork-open');
+    this.fieldPanel.openDesk(activity, task.displayName, region.displayName, region.accent);
+  }
+
+  private updateFieldTrail(): void {
+    const trail = this.trail;
+    if (!trail) return;
+    const stop = trail.stops[trail.step];
+    const dx = stop.x - this.player.position.x;
+    const dz = stop.z - this.player.position.z;
+    const distance = Math.hypot(dx, dz);
+    if (distance > 1.4) {
+      this.fieldPanel.updateTrail(trail.label, trail.step, trail.stops.length, Math.ceil(distance), Math.atan2(dx, -dz) + this.cameraRig.yaw);
+      return;
+    }
+    this.wayfinder.markStop(trail.step, stop);
+    this.bloom.spawnBurst(stop, trail.accent, 0.85);
+    this.audio.playFieldNote(trail.step);
+    trail.step += 1;
+    if (trail.step === trail.stops.length) {
+      this.endFieldwork(true);
+    } else {
+      this.wayfinder.pointAt(trail.stops[trail.step], trail.accent);
+    }
+  }
+
+  private endFieldwork(completed: boolean): void {
+    const site = this.fieldSite;
+    if (!site) return;
+    this.fieldSite = null;
+    this.trail = null;
+    this.wayfinder.hide();
+    this.fieldPanel.close();
+    this.root.classList.remove('fieldwork-open', 'field-trail-open');
+    if (completed && site.isActive(this.world)) {
+      this.performInteraction(site);
+      if (this.world.isTaskComplete(site.id)) {
+        this.player.playGesture('tend');
+        const bed = site.getRestorationFocus?.();
+        this.interactionFocusTarget = bed ?? null;
+        this.interactionFocusStrength = bed ? 0.80 : 0;
+        this.interactionFocusExpiresAt = this.time.elapsed + 8.5;
+        this.observingGarden = true;
+      }
+    }
+    this.restorePlayableInput();
+  }
+
   private triggerPulse(): void {
-    this.bloom.spawnBurst(this.player.position.clone(), '#b6ffd7', 1.8);
+    this.endDanceShot();
+    this.player.playGesture('pulse');
+    const footing = this.player.position.clone();
+    footing.y -= 1.07;
+    this.bloom.spawnBurst(footing, '#b6ffd7', 1.8, 'pulse');
     this.audio.playPulseTone();
+    if (this.trail) {
+      this.wayfinder.pointAt(this.trail.stops[this.trail.step], this.trail.accent);
+      return;
+    }
+    const storyId = this.getStoryTarget();
+    if (storyId) {
+      const target = this.pointToStoryTarget();
+      if (storyId === 'wick_lantern' && target && this.nearStoryPoint(target, 3.2)) this.lightWick();
+      else this.hud.setToast(this.buildObjectiveState().title);
+      return;
+    }
+    const next = this.world.getNextIncompleteTask(this.activeRegionId);
+    const targetId = this.activeRegionId === 'heart_grove'
+      ? next ? `portal_${next.regionId}` : 'exit_portal'
+      : next?.regionId === this.activeRegionId ? next.id : `return_to_hub_${this.activeRegionId}`;
+    const target = this.sceneRuntime.interactables.find((item) => item.id === targetId);
+    if (target) {
+      this.wayfinder.pointAt(target.object.getWorldPosition(new Vector3()), '#f0dea5', this.time.elapsed + 10);
+    }
     this.hud.setToast(this.buildPulseHint());
   }
 
+  private buildObjectiveState(): HudPanelState['objective'] {
+    const story = groveObjective(this.chapter, this.sceneRuntime.id === 'hub', this.mobileControls.isVisible);
+    if (story) return story;
+    const summary = this.world.getValleySummary();
+    if (summary.thrivingRegions === summary.totalRegions) {
+      return {
+        kicker: 'The Night Bloom Festival',
+        title: this.sceneRuntime.id === 'hub' ? 'Stay for the festival' : 'Visit the blooming gardens',
+        description: 'The valley is yours to wander. Visit the keepers, greet the wildlife, or look for the hidden keepsakes.',
+        hint: 'The Bloom Arch in Heart Grove is open whenever you’re ready to leave.',
+        progressLabel: `${summary.completedTasks}/${summary.totalTasks} restorations complete`,
+        ratio: 1,
+      };
+    }
+
+    if (this.activeRegionId === 'heart_grove') {
+      const nextTask = this.world.getNextIncompleteTask('heart_grove');
+      const destination = nextTask
+        ? this.world.getRegionDefinition(nextTask.regionId)
+        : null;
+      return {
+        kicker: 'Next restoration',
+        title: destination ? `Enter ${destination.displayName}` : 'Choose a pocket world',
+        description: nextTask
+          ? `${nextTask.displayName} is the next care action waiting beyond its portal.`
+          : 'Choose any glowing portal whose lantern has not fully awakened.',
+        hint: this.mobileControls.isVisible ? 'Tap Pulse for a path to the gate.' : 'Press Q for a path to the gate.',
+        progressLabel: `${summary.completedTasks}/${summary.totalTasks} valley actions`,
+        ratio: ratio(summary.completedTasks, summary.totalTasks),
+      };
+    }
+
+    const region = this.world.getRegionSnapshot(this.activeRegionId);
+    const nextTask = this.world.getNextIncompleteTask(this.activeRegionId);
+    if (nextTask?.regionId === this.activeRegionId) {
+      return {
+        kicker: 'Current objective',
+        title: nextTask.displayName,
+        description: nextTask.description,
+        hint: this.mobileControls.isVisible ? 'Follow your Pulse to the site, then tap Use.' : 'Press Q to find the site, then E to begin.',
+        progressLabel: `${region.completedTasks.length}/${region.totalTasks} local actions`,
+        ratio: region.completionRatio,
+      };
+    }
+
+    return {
+      kicker: 'Pocket world restored',
+      title: 'Return to Heart Grove',
+      description:
+        'This world is thriving. Its portal lantern is now lit in the central grove.',
+      hint: 'Follow the return portal to choose the next pocket world.',
+      progressLabel: `${region.completedTasks.length}/${region.totalTasks} local actions`,
+      ratio: 1,
+    };
+  }
+
   private clearInteractionFocus(): void {
+    this.observingGarden = false;
     this.interactionFocusTarget = null;
     this.interactionFocusStrength = 0;
     this.interactionFocusExpiresAt = 0;
-  }
-
-  private syncUiNarrationState(): void {
-    this.introOverlay.syncMuteState();
-    this.farewellOverlay.syncMuteState(this.audio.muted);
-
-    if (this.farewellOverlay.isOpen && this.audio.muted) {
-      this.audio.stopUiNarration();
-      this.schedulePortalRedirect(1200);
-    }
   }
 
   private beginPortalTransition(
@@ -943,21 +1387,13 @@ export class Game {
       return;
     }
 
-    const title = isEarlyExit
-      ? 'Leave the Valley Early'
-      : kind === 'exit'
-        ? 'Carry the Bloom Forward'
-        : 'Return Through the Bloom';
-    const copy = isEarlyExit
-      ? 'Your progress is saved here. Carry your bloom color onward now, then return later to finish awakening the festival.'
-      : kind === 'exit'
-        ? 'Heart Grove will keep your color in its lanterns. A short note will play before the portal opens onward.'
-        : 'The grove will remember you. A short farewell note will play before the return bloom opens.';
-    const continueLabel = isEarlyExit
-      ? 'Leave Now'
-      : kind === 'exit'
-        ? 'Continue Now'
-        : 'Return Now';
+    const { completedTasks, totalTasks } = this.world.getValleySummary();
+    const title = kind === 'return' ? 'Return through the arch?' : 'Leave Heart Grove?';
+    const copy = browserStorage.temporary
+      ? 'This browser can keep your journey only while this page is open. Crossing the arch leaves this page.'
+      : completedTasks < totalTasks
+        ? 'The unfinished gardens will be here when you return. Your journey is saved in this browser.'
+        : 'The lanterns will be here when you return. Cross the arch whenever you’re ready.';
 
     this.pendingPortalUrl = target;
     this.pendingPortalTransitionKind = kind;
@@ -966,52 +1402,13 @@ export class Game {
     this.farewellOverlay.show({
       title,
       copy,
-      destinationLabel:
-        kind === 'exit'
-          ? `Next stop: ${host}`
-          : `Returning to: ${host}`,
-      continueLabel,
-      souvenir:
-        kind === 'exit' && !isEarlyExit
-          ? {
-              label: 'Save Souvenir',
-              onClick: () => {
-                const saved = downloadSouvenirCard(this.buildSouvenirCardData());
-                this.hud.setToast(
-                  saved
-                    ? 'Souvenir card saved.'
-                    : 'Souvenir export failed. Try again before leaving.',
-                );
-              },
-            }
-          : undefined,
+      destination: host,
+      continueLabel: kind === 'return' ? 'Return through the arch' : 'Cross the arch',
+      saveKeepsake: completedTasks === totalTasks
+        ? () => downloadSouvenirCard(this.buildSouvenirCardData()) : undefined,
     });
-
-    this.audio.activate();
-    this.audio.preloadUiNarration('farewell');
-    this.schedulePortalRedirect(this.audio.muted ? 1200 : 8500);
-    const status = isEarlyExit
-      ? 'Opening the portal onward. Your valley progress stays saved here.'
-      : this.audio.muted
-        ? 'Audio is muted. Opening the portal in a moment.'
-        : 'A short thank-you note is playing. You can continue now or wait for the portal to open.';
-    this.farewellOverlay.setStatus(status);
-
-    void this.audio
-      .playUiNarration('farewell', () => {
-        this.farewellOverlay.setStatus('Carrying bloom onward...');
-        this.schedulePortalRedirect(220);
-      })
-      .then((started) => {
-        if (!started) {
-          this.farewellOverlay.setStatus(
-            this.audio.muted
-              ? 'Audio is muted. Opening the portal in a moment.'
-              : 'Opening the portal...',
-          );
-          this.schedulePortalRedirect(this.audio.muted ? 1200 : 1600);
-        }
-      });
+    this.wakeAudio();
+    void this.audio.playUiNarration('farewell');
   }
 
   private buildSouvenirCardData(): SouvenirCardData {
@@ -1027,8 +1424,8 @@ export class Game {
     return {
       playerName: profile.username,
       accentColor: profile.color,
-      achievement: 'Valley Restorer',
-      phrase: getSouvenirPhrase(summary.completedTasks, charmSummary.collected),
+      achievement: summary.completedTasks === summary.totalTasks ? 'Gardener of the four gates' : 'Travelling gardener',
+      phrase: 'Whenever you come back, this gate will know your step.',
       worldsRestored: summary.thrivingRegions,
       totalWorlds: summary.totalRegions,
       actionsCompleted: summary.completedTasks,
@@ -1043,15 +1440,7 @@ export class Game {
     };
   }
 
-  private schedulePortalRedirect(delayMs: number): void {
-    window.clearTimeout(this.portalTransitionTimer);
-    this.portalTransitionTimer = window.setTimeout(() => {
-      this.completePortalTransition();
-    }, delayMs);
-  }
-
   private completePortalTransition(): void {
-    window.clearTimeout(this.portalTransitionTimer);
     const target = this.pendingPortalUrl;
     if (!target) {
       return;
@@ -1068,7 +1457,6 @@ export class Game {
   }
 
   private cancelPortalTransition(): void {
-    window.clearTimeout(this.portalTransitionTimer);
     this.pendingPortalUrl = null;
     this.pendingPortalTransitionKind = null;
     this.pendingPortalEarlyExit = false;
@@ -1079,25 +1467,24 @@ export class Game {
     this.restorePlayableInput();
   }
 
-  private showCompletionNotice(): void {
-    this.input.releasePointerLock();
-    this.root.classList.add('completion-open');
-    this.completionNotice.show();
-  }
-
-  private hideCompletionNotice(): void {
-    this.root.classList.remove('completion-open');
-    this.completionNotice.hide();
-    this.restorePlayableInput();
-  }
-
   private resetGame(): void {
-    this.world.reset();
-    window.location.reload();
+    this.root.classList.remove('intro-open');
+    if (this.fieldSite) this.endFieldwork(false);
+    this.audio.resetJourney();
+    this.hud.resetJourney();
+    this.input.releasePointerLock();
+    this.world.restartJourney();
+    this.captureRegionStages();
+    this.chapter = 'trail';
+    this.pathVoiceStarted = false;
+    this.player.setBloomLeapUnlocked(false);
+    this.performanceMonitor.reset();
+    this.beginSceneTransition('hub', true);
   }
 
   private applySettings(settings: SettingsData): void {
     this.currentSettings = settings;
+    this.player.setReducedMotion(settings.reducedMotion);
     document.documentElement.classList.toggle(
       'reduced-motion',
       settings.reducedMotion,
@@ -1134,7 +1521,7 @@ export class Game {
     if (this.activeRegionId !== 'heart_grove') {
       const summary = this.world.getValleySummary();
       return summary.thrivingRegions === summary.totalRegions
-        ? 'Life pulse: main restoration is complete. Return to Heart Grove for extras or the Vibeverse arch.'
+        ? 'The return arch leads back to the lanterns and music in Heart Grove.'
         : `Life pulse: ${activeRegion.displayName} is complete. Return to Heart Grove through the portal to choose another world.`;
     }
 
@@ -1143,17 +1530,18 @@ export class Game {
       return `Life pulse: take a portal to ${this.world.getRegionDefinition(nextTask.regionId).displayName} for ${nextTask.displayName}.`;
     }
 
-    return 'Life pulse: main restoration is complete. Stay for charms and creatures, reset from the Guide, or use the Vibeverse arch to leave.';
+    return 'The Bloom Arch is lit whenever you’re ready to leave. The festival is yours to enjoy.';
   }
 
   destroy(): void {
     window.cancelAnimationFrame(this.rafId);
-    window.clearTimeout(this.portalTransitionTimer);
     window.clearTimeout(this.sceneTransitionTimer);
     this.audio.stopUiNarration();
     window.removeEventListener('keydown', this.handleKeyDown);
     this.eventUnsubscribers.forEach((unsub) => unsub());
     this.eventUnsubscribers.length = 0;
+    this.fieldPanel.dispose();
+    this.wayfinder.dispose();
     this.input.dispose();
     this.bloom.clear();
     this.sceneRuntime.dispose?.();
@@ -1164,7 +1552,8 @@ export class Game {
     this.mobileControls.dispose();
     this.introOverlay.dispose();
     this.farewellOverlay.dispose();
-    this.completionNotice.dispose();
+    this.conversation.dispose();
+    this.audio.dispose();
   }
 }
 
@@ -1180,29 +1569,4 @@ function getProgressTone(current: number, total: number): 'done' | 'active' | 'i
     return 'done';
   }
   return current > 0 ? 'active' : 'idle';
-}
-
-function getWorldShortLabel(regionId: string, displayName: string): string {
-  switch (regionId) {
-    case 'sunken_garden':
-      return 'Garden';
-    case 'cinder_meadow':
-      return 'Cinder';
-    case 'mosslight_hollow':
-      return 'Mosslight';
-    case 'cloudmill_ridge':
-      return 'Cloudmill';
-    default:
-      return displayName;
-  }
-}
-
-function getSouvenirPhrase(actionsCompleted: number, charmsCollected: number): string {
-  const phrases = [
-    'You carried kindness through every portal and left the grove in bloom.',
-    'Every restored path now glows with your color.',
-    'The festival lanterns remember the gardener who woke them.',
-    'A pocket of the Vibeverse is brighter because you passed through.',
-  ];
-  return phrases[(actionsCompleted + charmsCollected) % phrases.length];
 }

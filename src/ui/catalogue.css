@@ -1,0 +1,138 @@
+@import './about.css';
+
+.catalogue-hero {
+  background-image:
+    linear-gradient(90deg, #122920f5, #1a3022d1 35%, transparent 82%),
+    linear-gradient(180deg, #14291dc9, transparent 33%),
+    url('/art/grove-horizon.webp');
+  background-position: center, center, center 54%;
+}
+.catalogue-hero .hero-copy { padding-block: clamp(45px, 5.5vw, 85px); }
+.catalogue-hero .hero-copy p { max-width: 32em; }
+.model-collection { padding-block: clamp(35px, 5vw, 70px) 36px; }
+.collection-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 22px; }
+.collection-heading p { margin-top: 13px; max-width: 67ch; text-wrap: pretty; }
+.model-collection button {
+  padding: .58em 1em;
+  color: var(--ink);
+  border: 1px solid #85937a;
+  border-radius: 4px;
+  background: #fdf9ed;
+  font: 800 .9rem/1.4 'Nunito Sans', sans-serif;
+  cursor: pointer;
+}
+.model-collection button:hover { background: #e6e7ce; }
+.model-collection :is(input, select, button):focus-visible { outline: 3px solid #40693f; outline-offset: 3px; }
+.print-button { flex: none; }
+.collection-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 15px;
+  padding-block: 20px 14px;
+  border-top: 1px solid #bdc0a7;
+  margin-top: 23px;
+}
+.collection-tools label { display: block; margin-bottom: 4px; font-size: .85rem; font-weight: 800; }
+.collection-tools :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  font: 400 1rem/1.4 'Nunito Sans', sans-serif;
+  color: var(--ink);
+  background-color: #fffaf0;
+  border: 1px solid #849079;
+  padding: 8px 10px;
+  border-radius: 4px;
+}
+.model-count { font-size: .86rem; color: #4f604a; margin: 0 0 19px; }
+.model-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 228px), 1fr)); gap: clamp(14px, 2vw, 24px); }
+.model-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: #fffaec;
+  border: 1px solid #c3c5aa;
+  border-radius: 6px;
+  overflow: hidden;
+  scroll-margin-top: 12px;
+}
+.model-card:target { outline: 3px solid #697f51; outline-offset: 3px; }
+.plate {
+  padding: 8px;
+  background: radial-gradient(ellipse at 48% 32%, #fffbe8, #e8e5ce 75%, #d2d4b8);
+  border-bottom: 1px solid #c8c9ae;
+}
+.plate span {
+  display: block;
+  width: 100%;
+  aspect-ratio: 256 / 168;
+  background-image: url('/art/model-plates.webp');
+  background-size: calc(var(--plate-columns) * 100%) calc(var(--plate-rows) * 100%);
+  background-repeat: no-repeat;
+}
+.model-details { padding: 14px 16px 16px; display: flex; flex-direction: column; flex: 1; }
+.model-category { font-size: .7rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: #5a6744; }
+.model-details h3 { font-size: 1.9rem; line-height: 1.03; margin-block: 3px 2px; }
+.model-author { color: #4b5947; font-size: .92rem; }
+.model-license { margin-top: 13px; font-weight: 600; font-size: .82rem; }
+.model-spec, .model-usage { font-size: .8rem; color: #57634f; }
+.model-usage { margin-bottom: 14px; }
+.model-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 5px 10px;
+  padding-top: 10px;
+  border-top: 1px solid #d3d3bd;
+  margin-top: auto;
+  font-size: .82rem;
+  font-weight: 800;
+}
+.model-links a { text-decoration-color: #8b9679; }
+.model-links a:hover { text-decoration-color: currentColor; }
+.empty-collection { padding: 26px 0; }
+.empty-collection button { margin-top: 10px; }
+.catalogue-footer { border-top: 1px solid #b7bda3; }
+.model-collection [hidden] { display: none; }
+@media (max-width: 560px) {
+  .catalogue-hero {
+    background-image:
+      linear-gradient(0deg, #132b1ff7 4%, #132b21e8 34%, #142b1ea4 62%, #14291e29 80%),
+      linear-gradient(180deg, #142b21ed, transparent 23%),
+      url('/art/grove-horizon.webp');
+    background-position: center, center, 65% 45%;
+  }
+  .catalogue-hero .hero-copy { padding-block: 60px 33px; }
+  .collection-heading { flex-direction: column; gap: 14px; }
+  .collection-tools { grid-template-columns: 1fr; gap: 9px; margin-top: 17px; padding-block: 13px; }
+}
+@media (forced-colors: active) {
+  .catalogue-hero { background-image: none; }
+}
+@media print {
+  @page { margin: 12mm; }
+  :root { font-size: 10pt; }
+  body, .catalogue-hero, .model-card { background: white; color: black; }
+  .page-width { width: 100%; }
+  .catalogue-hero { background-image: none; border-bottom: 1px solid #999; }
+  .catalogue-hero .hero-copy { padding: 0 0 1em; }
+  .catalogue-hero h1 { font-size: 36pt; }
+  .catalogue-hero h1 span { color: black; }
+  .catalogue-hero .hero-copy p { margin-top: 6pt; max-width: none; }
+  .model-collection { padding-block: 1em; }
+  .collection-heading h2 { font-size: 23pt; }
+  .collection-heading p { max-width: none; }
+  .model-count { display: none; }
+  .model-grid { display: block; columns: 2; column-gap: 12pt; margin-top: 12pt; }
+  .model-grid .model-card { display: inline-block; width: 100%; margin-bottom: 8pt; break-inside: avoid; border-radius: 0; }
+  .model-details { padding: 6pt; }
+  .model-details h3 { font-size: 18pt; }
+  .plate { float: right; width: 35%; border: 0; padding: 4pt; background: none; }
+  .plate span { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .model-card .model-usage { margin-bottom: 3pt; }
+  .model-links { display: block; overflow-wrap: anywhere; }
+  .model-links a:first-child { font-weight: 400; font-size: 0; }
+  .model-links a:first-child::after { content: attr(href); font-size: 8pt; }
+  .model-links a[download], .masthead, .skip-link, .catalogue-footer, .collection-tools,
+  .print-button, .empty-collection { display: none; }
+}

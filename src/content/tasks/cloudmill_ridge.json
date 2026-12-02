@@ -6,7 +6,8 @@
     "regionId": "cloudmill_ridge",
     "prerequisites": [],
     "vitalityReward": 30,
-    "description": "Turn the ridge mill back into motion so the updraft returns."
+    "description": "Turn the ridge mill back into motion so the updraft returns.",
+    "resultDescription": "The sails are turning again beside the miller’s cottage."
   },
   {
     "id": "mend_rope_route",
@@ -15,7 +16,8 @@
     "regionId": "cloudmill_ridge",
     "prerequisites": ["restart_windmill"],
     "vitalityReward": 30,
-    "description": "Repair the rope line and reconnect the ridge platforms."
+    "description": "Repair the rope line and reconnect the ridge platforms.",
+    "resultDescription": "New lashings hold the timber bridge across the millstream."
   },
   {
     "id": "guide_birds_skyward",
@@ -24,6 +26,7 @@
     "regionId": "cloudmill_ridge",
     "prerequisites": ["mend_rope_route"],
     "vitalityReward": 30,
-    "description": "Open the route so the migrating flock lifts into the valley breeze again."
+    "description": "Open the route so the migrating flock lifts into the valley breeze again.",
+    "resultDescription": "The flock has taken wing. Below it, the mill turns beside the mended crossing."
   }
 ]

@@ -1,13 +1,14 @@
 import {
   ACESFilmicToneMapping,
   Mesh,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   PerspectiveCamera,
   Scene,
   SRGBColorSpace,
-  Vector2,
   WebGLRenderer,
 } from 'three';
+import { AutoGraphicsQuality } from './AutoGraphicsQuality';
+import { setLandscapeDetail } from './ValleyLandscape';
 import { PostProcessingPipeline } from './PostProcessingPipeline';
 import { PortalVistaRig } from './PortalVistaRig';
 import type { SettingsStore } from '../core/SettingsStore';
@@ -16,10 +17,16 @@ import type { SettingsData } from '../world/types';
 export class Renderer {
   readonly renderer: WebGLRenderer;
   readonly camera: PerspectiveCamera;
-  readonly size = new Vector2();
+  private readonly maxSamples: number;
   private readonly post: PostProcessingPipeline;
   private portalVista: PortalVistaRig | null = null;
   private contextLost = false;
+  private currentScene: Scene | null = null;
+  private lowDetail = false;
+  private directRendering = false;
+  private settings: SettingsData;
+  private readonly autoQuality: AutoGraphicsQuality;
+  private reducedMotion = false;
   private contextLostOverlay: HTMLElement | null = null;
   private readonly unsubscribeSettings: () => void;
 
@@ -28,33 +35,32 @@ export class Renderer {
     settingsStore: SettingsStore,
   ) {
     const canvas = document.createElement('canvas');
-    const probeContext =
-      canvas.getContext('webgl2') ??
-      canvas.getContext('webgl') ??
-      canvas.getContext('experimental-webgl');
-
-    if (!probeContext) {
-      throw new Error(
-        'WebGL is unavailable in this browser or the current sandboxed environment.',
-      );
-    }
-
-    this.renderer = new WebGLRenderer({
-      canvas,
-      antialias: true,
+    const context = canvas.getContext('webgl2', {
+      alpha: false,
+      antialias: false, // The composer handles anti-aliasing at the selected quality.
       powerPreference: 'high-performance',
     });
+    if (!context) throw new Error('WebGL 2 is unavailable in this browser.');
+    const driverInfo = context.getExtension('WEBGL_debug_renderer_info');
+    const driver = context.getParameter(driverInfo?.UNMASKED_RENDERER_WEBGL ?? context.RENDERER);
+    this.autoQuality = new AutoGraphicsQuality(
+      String(driver), navigator.hardwareConcurrency,
+      (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 0,
+    );
+    this.settings = settingsStore.load();
+    this.maxSamples = Math.min(4, context.getParameter(context.MAX_SAMPLES));
+    this.renderer = new WebGLRenderer({ canvas, context });
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = false;
     this.renderer.shadowMap.autoUpdate = false;
-    this.renderer.shadowMap.type = PCFSoftShadowMap;
+    this.renderer.shadowMap.type = PCFShadowMap;
 
     this.camera = new PerspectiveCamera(62, 1, 0.1, 160);
     this.post = new PostProcessingPipeline(
       this.renderer,
       this.camera,
-      probeContext instanceof WebGL2RenderingContext ? 4 : 0,
+      0,
     );
     this.unsubscribeSettings = settingsStore.subscribe((settings) => {
       this.applySettings(settings);
@@ -66,6 +72,7 @@ export class Renderer {
 
     this.resize();
     window.addEventListener('resize', this.resize);
+    document.addEventListener('visibilitychange', this.resetFrameSample);
   }
 
   get canvas(): HTMLCanvasElement {
@@ -73,6 +80,9 @@ export class Renderer {
   }
 
   attachScene(scene: Scene): void {
+    this.currentScene = scene;
+    this.resetFrameSample();
+    setLandscapeDetail(scene, this.lowDetail, this.reducedMotion);
     this.post.attachScene(scene);
   }
 
@@ -82,10 +92,7 @@ export class Renderer {
 
   setPortalSurfaces(surfaces: Mesh[]): void {
     this.portalVista?.dispose();
-    this.portalVista = surfaces.length > 0 ? new PortalVistaRig(this.renderer, surfaces) : null;
-    if (this.portalVista) {
-      this.portalVista.setSize(this.size.x || 1, this.size.y || 1);
-    }
+    this.portalVista = surfaces.length > 0 ? new PortalVistaRig(surfaces) : null;
   }
 
   render(scene: Scene, delta: number): void {
@@ -94,14 +101,19 @@ export class Renderer {
       typeof scene.userData.toneMappingExposure === 'number'
         ? scene.userData.toneMappingExposure
         : 1;
-    this.post.attachScene(scene);
-    this.portalVista?.render(delta);
-    this.post.render(delta);
+    this.portalVista?.render(this.reducedMotion ? 0 : delta);
+    if (this.directRendering) {
+      this.renderer.render(scene, this.camera);
+    } else {
+      this.post.attachScene(scene);
+      this.post.render(delta);
+    }
   }
 
   dispose(): void {
     this.unsubscribeSettings();
     window.removeEventListener('resize', this.resize);
+    document.removeEventListener('visibilitychange', this.resetFrameSample);
     this.canvas.removeEventListener('webglcontextlost', this.onContextLost);
     this.canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
     this.portalVista?.dispose();
@@ -124,6 +136,7 @@ export class Renderer {
 
   private readonly onContextRestored = (): void => {
     this.contextLost = false;
+    this.resetFrameSample();
     this.contextLostOverlay?.remove();
     this.contextLostOverlay = null;
     this.resize();
@@ -132,32 +145,37 @@ export class Renderer {
   private readonly resize = (): void => {
     const width = window.innerWidth;
     const height = window.innerHeight;
-    this.size.set(width, height);
     this.camera.aspect = width / Math.max(height, 1);
     this.camera.updateProjectionMatrix();
-    this.portalVista?.setSize(width, height);
     this.post.setSize(width, height);
   };
 
+  private readonly resetFrameSample = (): void => {
+    this.autoQuality.resetSample();
+  };
+
+  observeFrame(frameSeconds: number): void {
+    if (this.settings.quality !== 'auto' || document.hidden || this.contextLost) return;
+    if (this.autoQuality.observe(frameSeconds)) this.applySettings(this.settings);
+  }
+
   private applySettings(settings: SettingsData): void {
-    const deviceMemory =
-      'deviceMemory' in navigator
-        ? Number((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 0)
-        : 0;
-    const autoLow =
-      (deviceMemory > 0 && deviceMemory <= 4) ||
-      (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
-    const maxPixelRatio =
-      settings.quality === 'low'
-        ? 1
-        : settings.quality === 'high'
-          ? 2
-          : autoLow
-            ? 1
-            : 1.5;
-    const enableRealtimeShadows =
-      settings.quality === 'high' ||
-      (settings.quality === 'auto' && !autoLow);
+    if (settings.quality !== this.settings.quality) this.resetFrameSample();
+    this.settings = settings;
+    const detail = settings.quality === 'auto'
+      ? this.autoQuality.detail
+      : settings.quality === 'high' ? 'full' : 'low';
+    const enableRealtimeShadows = detail === 'full';
+    const maxPixelRatio = settings.quality === 'high' ? 2
+      : detail === 'full' ? 1.5 : detail === 'low' ? 1 : 0.72;
+    this.lowDetail = !enableRealtimeShadows;
+    this.directRendering = detail === 'economy';
+    // The composer owns clears between passes; direct rendering clears its own depth buffer.
+    this.renderer.autoClear = this.directRendering;
+    if (this.directRendering) this.renderer.setRenderTarget(null);
+    this.reducedMotion = settings.reducedMotion;
+    if (this.currentScene) setLandscapeDetail(this.currentScene, this.lowDetail, this.reducedMotion);
+    this.post.setSamples(this.lowDetail ? 0 : this.maxSamples);
     this.renderer.shadowMap.enabled = enableRealtimeShadows;
     this.renderer.shadowMap.autoUpdate = enableRealtimeShadows;
     this.renderer.shadowMap.needsUpdate = enableRealtimeShadows;

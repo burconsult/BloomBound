@@ -452,13 +452,13 @@ export function createPlayerImportedTheme(
 ): ImportedCharacterTheme {
   return createTheme({
     skin: '#f3dfca',
-    primary: '#f3e6cb',
-    secondary: '#c7d6be',
+    primary: '#6b8467',
+    secondary: '#866a48',
     accent,
-    metal: '#d8c8aa',
-    trim: '#fff8eb',
-    hair: '#7d684f',
-    boots: '#705847',
+    metal: '#c5a574',
+    trim: '#e7ce9c',
+    hair: '#6a4a33',
+    boots: '#5a4132',
     neutral: '#8f8578',
     eyes: '#39423a',
   });

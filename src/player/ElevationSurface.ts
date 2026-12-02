@@ -1,3 +1,5 @@
+export type Footing = 'earth' | 'stone' | 'wood';
+
 export interface ElevationSurface {
   kind: 'box';
   x: number;
@@ -6,4 +8,5 @@ export interface ElevationSurface {
   halfZ: number;
   topY: number;
   rotation?: number;
+  footing?: Footing;
 }

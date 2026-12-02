@@ -21,14 +21,14 @@ export class DialoguePanel {
   show(
     speaker: string,
     line: string,
-    options?: { speakerId?: string; accent?: string; subtitle?: string },
+    options?: { speakerId?: string; accent?: string; subtitle?: string; fieldCaption?: boolean },
   ): void {
     this.activeSpeakerId = options?.speakerId ?? null;
     this.panel.style.setProperty('--dialogue-accent', options?.accent ?? '#f3d08b');
     this.speaker.textContent = speaker;
     this.subtitle.textContent = options?.subtitle ?? '';
-    this.subtitle.style.display = options?.subtitle ? 'block' : 'none';
     this.line.textContent = line;
+    this.panel.classList.toggle('field-caption', !!options?.fieldCaption);
     this.panel.classList.remove('is-hidden');
     window.clearTimeout(this.hideTimer);
     const holdTime = Math.min(Math.max(4200, 2600 + line.length * 42), 7600);
@@ -40,6 +40,10 @@ export class DialoguePanel {
 
   getActiveSpeakerId(): string | null {
     return this.activeSpeakerId;
+  }
+
+  getFocusSpeakerId(): string | null {
+    return this.panel.classList.contains('field-caption') ? null : this.activeSpeakerId;
   }
 
   clear(): void {

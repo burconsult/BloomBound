@@ -2,11 +2,11 @@
 
 This document records the exact process used to source, normalize, theme, review, and credit imported Poly Pizza / Quaternius assets for Bloombound.
 
-The current policy is:
+Bloombound 2.0 builds models for the playable gardens in Three.js. The Reference Garden at `?world=review` preserves the imported collection. The following rules describe how models were evaluated and placed for version 1.0.
 
 - the project uses a curated hybrid pipeline
 - imported assets are staged in the `Review Garden` first
-- only `approved` or `live` entries from [ImportedAssetCatalog.ts](/Users/john/Developer/Bloombound/src/assets/ImportedAssetCatalog.ts) may move into live regions
+- only `approved` or `live` entries from [ImportedAssetCatalog.ts](../src/assets/ImportedAssetCatalog.ts) may move into live regions
 - `GLB` is the preferred runtime format
 - raw `/models/*` references belong only in the catalog
 - live imported scenery is mounted through region decorators, not ad hoc scene placement
@@ -29,20 +29,19 @@ Use `GLB` for this project.
 
 Imported review assets currently enter the project through:
 
-- [ImportedAssetCatalog.ts](/Users/john/Developer/Bloombound/src/assets/ImportedAssetCatalog.ts)
-- [ImportedPlayerAvatar.ts](/Users/john/Developer/Bloombound/src/assets/ImportedPlayerAvatar.ts)
-- [ImportedReviewFigure.ts](/Users/john/Developer/Bloombound/src/assets/ImportedReviewFigure.ts)
-- [ImportedFigureUtils.ts](/Users/john/Developer/Bloombound/src/assets/ImportedFigureUtils.ts)
-- [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts)
-- [SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts)
-- [decoratorSpecs.ts](/Users/john/Developer/Bloombound/src/render/regions/decoratorSpecs.ts)
-- [importedValley.ts](/Users/john/Developer/Bloombound/src/render/regions/importedValley.ts)
+- [ImportedAssetCatalog.ts](../src/assets/ImportedAssetCatalog.ts)
+- [ImportedReviewFigure.ts](../src/assets/ImportedReviewFigure.ts)
+- [ImportedFigureUtils.ts](../src/assets/ImportedFigureUtils.ts)
+- [catalog.ts](../src/render/review/catalog.ts)
+- [SceneFactory.ts](../src/render/SceneFactory.ts)
+- [decoratorSpecs.ts](../src/render/regions/decoratorSpecs.ts)
+- [importedValley.ts](../src/render/regions/importedValley.ts)
 
 Supporting docs live in:
 
-- [credits.md](/Users/john/Developer/Bloombound/docs/credits.md)
-- [review-guide.md](/Users/john/Developer/Bloombound/docs/review-guide.md)
-- [public/asset-catalogue.html](/Users/john/Developer/Bloombound/public/asset-catalogue.html)
+- [credits.md](credits.md)
+- [review-guide.md](review-guide.md)
+- [model catalogue](../asset-catalogue.html)
 
 ## Selection Rules
 
@@ -187,7 +186,7 @@ No new animation architecture is required.
 
 ## Normalization Rules
 
-All imported review assets go through the same normalization layer in [ImportedFigureUtils.ts](/Users/john/Developer/Bloombound/src/assets/ImportedFigureUtils.ts).
+All imported review assets go through the same normalization layer in [ImportedFigureUtils.ts](../src/assets/ImportedFigureUtils.ts).
 
 Current normalization behavior:
 
@@ -235,9 +234,8 @@ The optimizer uses:
 
 Runtime support for meshopt-compressed files lives in:
 
-- [createImportedGLTFLoader.ts](/Users/john/Developer/Bloombound/src/assets/createImportedGLTFLoader.ts)
-- [ImportedPlayerAvatar.ts](/Users/john/Developer/Bloombound/src/assets/ImportedPlayerAvatar.ts)
-- [ImportedReviewFigure.ts](/Users/john/Developer/Bloombound/src/assets/ImportedReviewFigure.ts)
+- [createImportedGLTFLoader.ts](../src/assets/createImportedGLTFLoader.ts)
+- [ImportedReviewFigure.ts](../src/assets/ImportedReviewFigure.ts)
 
 Optimization commands:
 
@@ -247,9 +245,9 @@ npm run optimize:imports:core
 npm run sync:import-sizes
 ```
 
-Current behavior of [optimize-imported-models.mjs](/Users/john/Developer/Bloombound/scripts/optimize-imported-models.mjs):
+Current behavior of [optimize-imported-models.mjs](../scripts/optimize-imported-models.mjs):
 
-- reads [ImportedAssetCatalog.ts](/Users/john/Developer/Bloombound/src/assets/ImportedAssetCatalog.ts)
+- reads [ImportedAssetCatalog.ts](../src/assets/ImportedAssetCatalog.ts)
 - groups shared `.glb` files by catalog URL
 - unions the clip matchers used by runtime entries sharing the same file
 - strips textures for assets already marked `stripTextures: true`
@@ -265,7 +263,7 @@ npm run audit:imports
 npm run build
 ```
 
-Keep the generated audit in [imported-asset-audit.md](/Users/john/Developer/Bloombound/docs/imported-asset-audit.md) and append the run summary to [imported-optimization-log.md](/Users/john/Developer/Bloombound/docs/imported-optimization-log.md).
+Keep the generated audit in [imported-asset-audit.md](imported-asset-audit.md) and append the run summary to [imported-optimization-log.md](imported-optimization-log.md).
 
 This covers:
 
@@ -273,7 +271,7 @@ This covers:
 - generated imported-model payload audit and sizing report refresh
 - TypeScript + production build validation
 
-If you only want the lightweight governance check, run:
+To check that the legacy valley placements use approved entries and that raw model URLs stay in the catalog, run
 
 ```bash
 npm run audit:imports
@@ -281,25 +279,15 @@ npm run audit:imports
 
 ## Printable Asset Catalogue
 
-The repo now generates a print-friendly imported asset catalogue from [credits.md](/Users/john/Developer/Bloombound/docs/credits.md), enriched with live metadata and preview images from the Poly Pizza source pages.
+The [model catalogue](../asset-catalogue.html) preserves the 1.0 models and the candidates in the Reference Garden. It uses the sources in [credits.md](credits.md), the [cached Poly Pizza metadata](.asset-catalogue-cache.json), and local previews of the models.
 
-Generate it with:
+Regenerate the catalogue from the repository root with
 
 ```bash
 npm run catalogue:assets
 ```
 
-Output:
-
-- [public/asset-catalogue.html](/Users/john/Developer/Bloombound/public/asset-catalogue.html)
-
-The generator caches fetched Poly Pizza page metadata in:
-
-- [docs/.asset-catalogue-cache.json](/Users/john/Developer/Bloombound/docs/.asset-catalogue-cache.json)
-
-That script verifies two things:
-
-- raw `/models/*` paths do not appear outside the catalog
+To rebuild the previews as well, run `npm run catalogue:assets -- --render-previews`.
 
 ## Character Theming Rules
 
@@ -307,8 +295,8 @@ Imported characters should not be dropped into the review garden raw unless the 
 
 Current theming path:
 
-- map source material names to semantic roles in [ImportedCharacterThemes.ts](/Users/john/Developer/Bloombound/src/assets/ImportedCharacterThemes.ts)
-- apply a role palette in `applyImportedTheme()` inside [ImportedReviewFigure.ts](/Users/john/Developer/Bloombound/src/assets/ImportedReviewFigure.ts)
+- map source material names to semantic roles in [ImportedCharacterThemes.ts](../src/assets/ImportedCharacterThemes.ts)
+- apply a role palette in `applyImportedTheme()` inside [ImportedReviewFigure.ts](../src/assets/ImportedReviewFigure.ts)
 
 Material-role examples:
 
@@ -372,7 +360,7 @@ Important note:
 
 ### 1. Add metadata to the catalog
 
-Edit [catalog.ts](/Users/john/Developer/Bloombound/src/render/review/catalog.ts).
+Edit [catalog.ts](../src/render/review/catalog.ts).
 
 Character candidates belong in:
 
@@ -401,7 +389,7 @@ Scenery entries also define:
 
 ### 2. Let the scene factory mount them
 
-[SceneFactory.ts](/Users/john/Developer/Bloombound/src/render/SceneFactory.ts) reads both arrays and creates:
+[SceneFactory.ts](../src/render/SceneFactory.ts) reads both arrays and creates:
 
 - floor-level imported asset groups
 - imported asset groups
@@ -413,7 +401,7 @@ Scenery entries also define:
 
 Every imported candidate must be added to:
 
-- [credits.md](/Users/john/Developer/Bloombound/docs/credits.md)
+- [credits.md](credits.md)
 
 ## Promotion Rules
 

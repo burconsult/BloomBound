@@ -2,9 +2,10 @@
 
 ## Start
 
+From the repository root, run
+
 ```bash
-cd /Users/john/Developer/Bloombound
-npm install
+npm ci
 npm run audit:full
 npm run review
 ```

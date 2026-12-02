@@ -11,10 +11,11 @@ export interface ProceduralLandmarkRecipe extends LandmarkRecipe {
 export const BLOOM_CHARM_RECIPE: ProceduralPropRecipe = {
   kind: 'prop',
   id: 'bloom-charm',
-  silhouetteFamily: 'seed-crystal',
+  silhouetteFamily: 'enameled-heart',
   palette: {
     body: '#fff3d2',
     accent: '#ffdca2',
+    trim: '#d8af6b',
     glow: '#ffe8bb',
   },
   proportions: {
@@ -22,14 +23,13 @@ export const BLOOM_CHARM_RECIPE: ProceduralPropRecipe = {
     petals: 0.82,
     halo: 0.74,
   },
-  accessories: ['glow-halo', 'seed-petal'],
+  accessories: ['brass-bezel', 'pressed-flower-inlay'],
   motionNodes: [
-    { name: 'charm-core', behavior: 'hover', amplitude: 0.08, speed: 2.2 },
-    { name: 'charm-halo', behavior: 'orbit', amplitude: 0.12, speed: 1.8, axis: 'y' },
+    { name: 'Heart-shaped brass setting', behavior: 'hover', amplitude: 0.08, speed: 1.7 },
   ],
   footprintRadius: 0.22,
-  notes: ['Readable crystal-seed silhouette with soft halo.'],
-  glowIntensity: 1.1,
+  notes: ['Glazed flower medallion with a raised inlay on both sides.'],
+  glowIntensity: 0.35,
 };
 
 export const PATH_BEACON_RECIPE: ProceduralPropRecipe = {

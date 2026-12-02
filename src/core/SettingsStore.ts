@@ -1,3 +1,4 @@
+import { browserStorage } from './BrowserStorage';
 import type { SettingsData } from '../world/types';
 
 const SETTINGS_KEY = 'bloombound-settings';
@@ -29,7 +30,7 @@ export class SettingsStore {
 
   save(settings: SettingsData): SettingsData {
     this.settings = normalizeSettings(settings);
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings));
+    browserStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings));
     const snapshot = this.load();
     this.listeners.forEach((listener) => listener(snapshot));
     return snapshot;
@@ -44,7 +45,7 @@ export class SettingsStore {
   }
 
   private read(): SettingsData {
-    const raw = localStorage.getItem(SETTINGS_KEY);
+    const raw = browserStorage.getItem(SETTINGS_KEY);
     if (!raw) {
       return { ...DEFAULT_SETTINGS };
     }

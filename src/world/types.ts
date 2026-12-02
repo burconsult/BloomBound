@@ -25,6 +25,7 @@ export interface TaskDefinition {
   prerequisites: string[];
   vitalityReward: number;
   description: string;
+  resultDescription?: string;
 }
 
 export interface NpcDefinition {
@@ -47,6 +48,8 @@ export interface RegionSaveState {
   completedTasks: string[];
 }
 
+export type GroveMilestone = 'trail' | 'lantern' | 'gardens' | 'celebrated' | 'farewell';
+
 export interface SaveData {
   version: number;
   regions: Record<string, RegionSaveState>;
@@ -58,8 +61,10 @@ export interface SaveData {
     unlockFlags: string[];
   };
   journey?: {
+    groveMilestone?: GroveMilestone;
     talkedNpcIds: string[];
     interactedCreatureIds?: string[];
+    firstBloomComplete?: boolean;
   };
 }
 

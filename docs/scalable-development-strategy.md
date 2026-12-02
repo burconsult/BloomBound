@@ -1,10 +1,10 @@
-# Bloombound Scalable Development Strategy
+# Bloombound 1.0 development strategy
 
-## Official Direction
+This archive describes the original game’s imported-model policy. In Bloombound 2.0, the playable gardens use procedural models. The separate Reference Garden preserves the imported collection for inspection.
 
-Bloombound now uses a curated hybrid art pipeline.
+## Original art direction
 
-- Imported assets are allowed in the shipped game, but only through the canonical catalog in [ImportedAssetCatalog.ts](/Users/john/Developer/Bloombound/src/assets/ImportedAssetCatalog.ts).
+- Imported assets are allowed in the shipped game, but only through the canonical catalog in [ImportedAssetCatalog.ts](../src/assets/ImportedAssetCatalog.ts).
 - Procedural art remains the default for water, VFX, portals, task anchors, glow overlays, fallback visuals, and simple filler.
 - The Review Garden is the intake lane for experiments.
 - Only `approved` or `live` catalog entries with `liveAllowed: true` may be mounted in the playable valley.
@@ -17,7 +17,7 @@ Bloombound now uses a curated hybrid art pipeline.
   - minimum Heart Grove imported decorator set
   - immediate control, no blocking loader
 - Region decorator layer:
-  - imported scenery and fauna mounted by active region through [importedValley.ts](/Users/john/Developer/Bloombound/src/render/regions/importedValley.ts)
+  - imported scenery and fauna mounted by active region through [importedValley.ts](../src/render/regions/importedValley.ts)
   - non-Heart regions are mounted on first activation, not all at boot
 - Procedural support layer:
   - water
@@ -39,12 +39,12 @@ Bloombound now uses a curated hybrid art pipeline.
 
 The asset/decorator governance layer is formalized through:
 
-- [ImportedAssetCatalog.ts](/Users/john/Developer/Bloombound/src/assets/ImportedAssetCatalog.ts)
+- [ImportedAssetCatalog.ts](../src/assets/ImportedAssetCatalog.ts)
   - `AssetEntry`
   - `PromotionStatus`
   - `ColliderProfile`
   - `AnimationProfile`
-- [decoratorSpecs.ts](/Users/john/Developer/Bloombound/src/render/regions/decoratorSpecs.ts)
+- [decoratorSpecs.ts](../src/render/regions/decoratorSpecs.ts)
   - `BiomeKit`
   - `RegionDecoratorSpec`
   - `RepairStateVisualSpec`

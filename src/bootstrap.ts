@@ -3,27 +3,22 @@ function resolveWorldMode(): 'valley' | 'review' {
   return mode === 'review' ? 'review' : 'valley';
 }
 
-let fatalOverlay: HTMLPreElement | null = null;
-
-function renderFatalError(error: unknown): void {
-  const message = error instanceof Error ? error.stack ?? error.message : String(error);
-  if (fatalOverlay) {
-    fatalOverlay.textContent += `\n\n---\n\n${message}`;
-    return;
-  }
-  fatalOverlay = document.createElement('pre');
-  fatalOverlay.style.position = 'fixed';
-  fatalOverlay.style.inset = '16px';
-  fatalOverlay.style.zIndex = '9999';
-  fatalOverlay.style.padding = '16px';
-  fatalOverlay.style.borderRadius = '18px';
-  fatalOverlay.style.background = 'rgba(45, 8, 8, 0.92)';
-  fatalOverlay.style.color = '#ffe1d6';
-  fatalOverlay.style.font = '12px/1.6 ui-monospace, SFMono-Regular, monospace';
-  fatalOverlay.style.whiteSpace = 'pre-wrap';
-  fatalOverlay.style.overflow = 'auto';
-  fatalOverlay.textContent = `Bloombound failed to boot.\n\n${message}`;
-  document.body.appendChild(fatalOverlay);
+function showBootError(root: HTMLElement, error: Error): void {
+  const panel = document.createElement('section');
+  panel.className = 'boot-screen boot-error';
+  panel.setAttribute('role', 'alert');
+  const heading = document.createElement('h1');
+  const detail = document.createElement('p');
+  const graphicsUnavailable = /webgl|graphics context/i.test(error.message);
+  heading.textContent = graphicsUnavailable ? 'The grove needs 3D graphics' : 'The grove could not open';
+  detail.textContent = graphicsUnavailable
+    ? 'Enable hardware acceleration or open Bloombound in a browser with WebGL 2, then try again.'
+    : 'Reload to try opening the valley again.';
+  const retry = document.createElement('button');
+  retry.textContent = 'Try again';
+  retry.addEventListener('click', () => window.location.reload());
+  panel.append(heading, detail, retry);
+  root.replaceChildren(panel);
 }
 
 export async function bootstrap(): Promise<void> {
@@ -51,6 +46,7 @@ export async function bootstrap(): Promise<void> {
       sceneRuntimeFactory,
     });
     game.start();
+    document.getElementById('game-boot')?.remove();
     loadOptionalIntegrations();
   } catch (error) {
     const bootError = describeError(error);
@@ -59,7 +55,7 @@ export async function bootstrap(): Promise<void> {
       message: bootError.message,
       stack: bootError.stack,
     });
-    renderFatalError(error);
+    showBootError(root, bootError);
   }
 }
 import {

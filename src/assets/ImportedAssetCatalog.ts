@@ -818,7 +818,7 @@ export const IMPORTED_ASSET_ENTRIES: AssetEntry[] = [
     }),
     allowGlow: false,
   }),
-  entry('review-scenery-oak-tree', 'approved', 'landmark', 'Esdras Paravizo', 'CC0', 42, 'oak-landmark', { kind: 'circle', radius: 1.24 }, { kind: 'none' }, true, {
+  entry('review-scenery-oak-tree', 'approved', 'landmark', 'Esdras Paravizo', 'CC-BY', 42, 'oak-landmark', { kind: 'circle', radius: 1.24 }, { kind: 'none' }, true, {
     url: '/models/review-oak-tree.glb',
     targetHeight: 4.26,
     yaw: -0.18,

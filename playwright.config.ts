@@ -7,6 +7,8 @@ export default defineConfig({
     timeout: 8_000,
   },
   fullyParallel: true,
+  // Each context runs a complete software-rendered 3D world.
+  workers: 2,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? 'github' : 'list',
   use: {

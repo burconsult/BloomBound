@@ -5,8 +5,9 @@ const DIRECTION = new Vector3();
 
 interface AnimalVisualHandle {
   object: Group;
-  update?(elapsed: number): void;
-  setMoving?(moving: boolean, sprinting: boolean): void;
+  update?(elapsed: number, reducedMotion?: boolean): void;
+  setMoving?(moving: boolean, sprinting: boolean, speed?: number): void;
+  greet?(): void;
   triggerIdleGesture?(): void;
 }
 
@@ -28,9 +29,10 @@ export class AnimalActor {
   private tailBaseRotation = new Vector3();
   private earLeftBaseRotation = new Vector3();
   private earRightBaseRotation = new Vector3();
-  private readonly visualUpdate: ((elapsed: number) => void) | null = null;
-  private readonly motionSetter: ((moving: boolean, sprinting: boolean) => void) | null = null;
+  private readonly visualUpdate: ((elapsed: number, reducedMotion?: boolean) => void) | null = null;
+  private readonly motionSetter: ((moving: boolean, sprinting: boolean, speed?: number) => void) | null = null;
   private readonly idleGestureTrigger: (() => void) | null = null;
+  private readonly greetingTrigger: (() => void) | null = null;
   private lastMoving = false;
   private lastSprinting = false;
   private pauseRemaining = 0;
@@ -47,6 +49,7 @@ export class AnimalActor {
     } else {
       this.object = object.object;
       this.visualUpdate = object.update ?? null;
+      this.greetingTrigger = object.greet ?? null;
       this.motionSetter = object.setMoving ?? null;
       this.idleGestureTrigger = object.triggerIdleGesture ?? null;
     }
@@ -81,14 +84,22 @@ export class AnimalActor {
     this.syncMotionState(false, false);
   }
 
-  update(delta: number, elapsed: number): void {
+  greet(): void {
+    this.greetingTrigger?.();
+    this.pauseRemaining = 2.2;
+    this.nextPauseIn = 5.5;
+    this.pauseGesturePlayed = true;
+    this.syncMotionState(false, false);
+  }
+
+  update(delta: number, elapsed: number, reducedMotion = false): void {
     const moving = this.active && this.delay <= 0 && this.pauseRemaining <= 0;
-    this.syncMotionState(moving, false);
+    this.syncMotionState(moving, moving && this.moveSpeed > 1.5);
     this.object.position.y = this.baseHeight;
 
     if (!this.active) {
       this.animateRig(elapsed, false);
-      this.visualUpdate?.(elapsed);
+      this.visualUpdate?.(elapsed, reducedMotion);
       return;
     }
 
@@ -96,7 +107,7 @@ export class AnimalActor {
       this.delay = Math.max(0, this.delay - delta);
       this.animateRig(elapsed, false);
       this.syncMotionState(false, false);
-      this.visualUpdate?.(elapsed);
+      this.visualUpdate?.(elapsed, reducedMotion);
       return;
     }
 
@@ -115,7 +126,7 @@ export class AnimalActor {
         this.idleGestureTrigger?.();
       }
       this.animateRig(elapsed, false);
-      this.visualUpdate?.(elapsed);
+      this.visualUpdate?.(elapsed, reducedMotion);
       return;
     }
 
@@ -142,16 +153,17 @@ export class AnimalActor {
         this.syncMotionState(false, false);
       }
       this.animateRig(elapsed, true);
-      this.visualUpdate?.(elapsed);
+      this.visualUpdate?.(elapsed, reducedMotion);
       return;
     }
 
     DIRECTION.normalize();
     this.object.position.addScaledVector(DIRECTION, this.moveSpeed * delta);
     const facing = Math.atan2(DIRECTION.x, DIRECTION.z);
-    this.object.rotation.y = MathUtils.lerp(this.object.rotation.y, facing, 0.16);
+    const turn = facing - this.object.rotation.y;
+    this.object.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-10.5 * delta));
     this.animateRig(elapsed, true);
-    this.visualUpdate?.(elapsed);
+    this.visualUpdate?.(elapsed, reducedMotion);
   }
 
   private syncMotionState(moving: boolean, sprinting: boolean): void {
@@ -163,15 +175,13 @@ export class AnimalActor {
     }
     this.lastMoving = moving;
     this.lastSprinting = sprinting;
-    this.motionSetter?.(moving, sprinting);
+    this.motionSetter?.(moving, sprinting, this.moveSpeed);
   }
 
   private animateRig(elapsed: number, moving: boolean): void {
+    // A visual with its own rig owns the gait and keeps its authored placement scale.
+    if (this.motionSetter) return;
     this.resolveRig();
-    if (this.motionSetter && moving) {
-      this.object.scale.setScalar(1);
-      return;
-    }
 
     const idlePhase = elapsed * 2.3 + this.currentIndex * 0.6;
     const gaitPhase = elapsed * (moving ? 12 : 4.2) + this.currentIndex * 0.8;

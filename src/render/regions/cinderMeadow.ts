@@ -1,47 +1,30 @@
 import {
-  Color,
-  CylinderGeometry,
   Group,
   Mesh,
   MeshStandardMaterial,
   PerspectiveCamera,
   Scene,
-  SphereGeometry,
   Vector3,
 } from 'three';
-import {
-  createFoxVisual,
-  createImportedAnimalVisual,
-} from '../../assets/AnimalFactory';
-import { createMeadowCageProp } from '../../assets/PropFactory';
+import { createWoodlandAnimal } from '../../assets/AnimalFactory';
 import { AnimalActor } from '../../entities/AnimalActor';
 import type { Interactable } from '../../entities/Interactable';
 import type { TraversalCollider } from '../../player/TraversalCollisionSystem';
-import { ACTION_AREA_SCALE, REGION_LAYOUTS } from '../../content/layout/worldLayout';
+import { REGION_LAYOUTS } from '../../content/layout/worldLayout';
 import type { WorldState } from '../../world/WorldState';
 import type { RegionSnapshot } from '../../world/types';
 import type { RegionBundle } from './types';
-import {
-  createCharredStump,
-  createFlower,
-  createHeroChimeShrine,
-  createRockCluster,
-  createShrubCluster,
-  createTaskAnchor,
-  createTerrainRise,
-  pushBoxCollider,
-  pushCircleCollider,
-  setVisibleFraction,
-} from './regionPrimitives';
-import { createTerrainBreakupPatch } from './terrainBreakup';
-import { USE_IMPORTED_PLAYABLE_ART } from '../importedArtMode';
+import { pushBoxCollider, pushCircleCollider } from './regionPrimitives';
+import { getGardenTaskAge } from '../ValleyLandscape';
+import { createAshGarden, createFoxDen, createHurdlePen, createWindChimes } from './CinderLandmarks';
+import { createFieldShelter } from './CinderFieldShelter';
+import { mountCinderShelterbelt } from './CinderScenery';
+import { gardenGeometry } from '../BotanicalGeometry';
 
 const FOX_IDLE_OFFSETS = [
-  new Vector3(-0.24, 0.28, -0.1),
-  new Vector3(0.18, 0.24, 0.1),
+  new Vector3(-0.19, 0.025, -0.34),
+  new Vector3(0.22, 0.025, 0.33),
 ] as const;
-
-const ACTION_COLLIDER_SCALE = 1.12;
 
 export function buildCinderMeadowRegion(
   scene: Scene,
@@ -54,292 +37,114 @@ export function buildCinderMeadowRegion(
   const center = new Vector3(...layout.center);
   const regionGuide = 'ember';
 
-  const baseMaterial = new MeshStandardMaterial({
-    color: '#5d4741',
-    roughness: 0.96,
-  });
-  const base = new Mesh(
-    new CylinderGeometry(8.8 * ACTION_AREA_SCALE, 10.6 * ACTION_AREA_SCALE, 1.3, 32),
-    baseMaterial,
-  );
-  base.position.set(center.x, -0.58, center.z);
-  base.receiveShadow = true;
-  scene.add(base);
-
-  const reliefMounds: Mesh[] = [];
-  for (const mound of layout.reliefMounds) {
-    const rise = createTerrainRise(mound.scale, mound.color, USE_IMPORTED_PLAYABLE_ART);
-    rise.position.set(mound.position[0], mound.position[1], mound.position[2]);
-    reliefMounds.push(rise);
-    scene.add(rise);
+  mountCinderShelterbelt(scene, center, colliders);
+  scene.add(createFieldShelter(center, colliders));
+  const scentTrail = new Group();
+  scentTrail.name = 'Fox scent trail';
+  const print = gardenGeometry();
+  // Ground-level paw prints catch the light when the scent marks are reconnected.
+  for (const [cx, cz, width, depth] of [[0, 0, 0.085, 0.068], [-0.074, 0.064, 0.03, 0.041],
+    [-0.026, 0.093, 0.034, 0.047], [0.029, 0.095, 0.033, 0.046], [0.075, 0.067, 0.03, 0.04]]) {
+    const middle = print.vertex(cx, 0.033, cz, '#efba77');
+    const ring: number[] = [];
+    for (let i = 0; i < 10; i++) {
+      const a = i / 10 * Math.PI * 2;
+      ring.push(print.vertex(cx + Math.cos(a) * width, 0.026, cz + Math.sin(a) * depth, '#b8834e'));
+    }
+    ring.forEach((v, i) => print.tri(middle, ring[(i + 1) % ring.length], v));
   }
-
-  const ashChunks: Mesh[] = [];
-  for (const [x, z, radius] of [
-    [-33.6, -18.8, 0.92],
-    [-31.8, -18.1, 0.72],
-    [-30.3, -17.2, 0.62],
-    [-29.6, -16.4, 0.56],
-    [-28.4, -17.9, 0.48],
-    [-27.2, -18.3, 0.58],
-  ]) {
-    const expandedX = center.x + (x - center.x) * ACTION_AREA_SCALE;
-    const expandedZ = center.z + (z - center.z) * ACTION_AREA_SCALE;
-    const rock = new Mesh(
-      new SphereGeometry(radius, 12, 12),
-      new MeshStandardMaterial({
-        color: '#474040',
-        roughness: 0.96,
-      }),
-    );
-    rock.position.set(expandedX, radius * 0.36, expandedZ);
-    rock.scale.set(1.4, 0.55, 1.1);
-    ashChunks.push(rock);
-    scene.add(rock);
-  }
-
-  const meadowFlowers: Group[] = [];
-  const groundPatchBaseMaterials: MeshStandardMaterial[] = [];
-  const groundPatchAccentMaterials: MeshStandardMaterial[] = [];
-  const shrubs: Group[] = [];
-  const stones: Group[] = [];
-  if (!USE_IMPORTED_PLAYABLE_ART) {
-    for (const [x, z, scale] of [
-      [-35.4, -20.4, 1.2],
-      [-33.8, -12.9, 0.96],
-      [-26.1, -22.1, 1.1],
-      [-23.3, -17.8, 0.88],
-      [-24.6, -11.6, 1.06],
-    ]) {
-      const stump = createCharredStump(scale);
-      stump.position.set(x, 0, z);
-      scene.add(stump);
-      pushCircleCollider(colliders, x, z, 0.4 * scale + 0.2);
-    }
-
-    for (let index = 0; index < 38; index += 1) {
-      const tuft = createFlower('#f6c570', '#ffc57b', 0.72 + (index % 5) * 0.08);
-      const angle = (index / 38) * Math.PI * 2;
-      const radius = 2.4 + (index % 7) * 0.82;
-      tuft.position.set(
-        center.x + Math.cos(angle) * radius,
-        0.18,
-        center.z + Math.sin(angle) * (2.4 + (index % 5) * 0.88),
-      );
-      meadowFlowers.push(tuft);
-      scene.add(tuft);
-    }
-
-    for (const [x, z, scale] of [
-      [-34.6, -12.8, 0.96],
-      [-32.4, -10.9, 0.88],
-      [-30.8, -12.4, 0.82],
-      [-26.2, -11.2, 0.92],
-      [-24.1, -13.3, 0.88],
-      [-27.1, -22.4, 0.94],
-      [-23.8, -20.8, 0.78],
-    ]) {
-      const shrub = createShrubCluster('#8d7742', '#ffcf7f', scale);
-      shrub.position.set(x, 0, z);
-      shrubs.push(shrub);
-      scene.add(shrub);
-    }
-
-    for (const [x, z, scale] of [
-      [-36.2, -15.6, 0.96],
-      [-32.8, -21.8, 0.82],
-      [-25.2, -20.4, 0.9],
-      [-23.8, -15.2, 0.74],
-    ]) {
-      const rocks = createRockCluster('#5d4f49', '#84624d', scale);
-      rocks.position.set(x, 0, z);
-      stones.push(rocks);
-      scene.add(rocks);
-    }
-
-    for (const patch of [
-      { position: [-34.2, 0, -18.6], scale: 1.08, rotation: 0.42, baseColor: '#5f4a43', accentColor: '#f3aa63', kind: 'ash' as const },
-      { position: [-31.1, 0, -13.7], scale: 0.92, rotation: -0.24, baseColor: '#684f45', accentColor: '#ffc57b', kind: 'petal' as const },
-      { position: [-27.2, 0, -20.6], scale: 1.02, rotation: 0.88, baseColor: '#705444', accentColor: '#f6c570', kind: 'ash' as const },
-      { position: [-25.3, 0, -12.1], scale: 0.96, rotation: -0.62, baseColor: '#735748', accentColor: '#ffcf7f', kind: 'petal' as const },
-    ]) {
-      const terrainPatch = createTerrainBreakupPatch({
-        ...patch,
-        blossomColor: '#ffe3b3',
-        stoneColor: '#4a4040',
-      });
-      scene.add(terrainPatch.group);
-      groundPatchBaseMaterials.push(...terrainPatch.baseMaterials);
-      groundPatchAccentMaterials.push(...terrainPatch.accentMaterials);
+  const printGeo = print.finish();
+  const printMaterial = new MeshStandardMaterial({vertexColors:true, emissive:'#f5b970', emissiveIntensity:0.035});
+  const route = layout.landmarks.foxPath;
+  for (let i = 1; i < route.length; i++) {
+    const [ax, az] = route[i - 1], [bx, bz] = route[i];
+    const yaw = Math.atan2(bx - ax, bz - az);
+    for (let step = 0; step < 3; step++) {
+      const t = (step + 0.5) / 3;
+      const paw = new Mesh(printGeo, printMaterial);
+      paw.position.set(ax + (bx - ax) * t + Math.cos(yaw) * (step % 2 ? 0.11 : -0.11), 0.01,
+        az + (bz - az) * t - Math.sin(yaw) * (step % 2 ? 0.11 : -0.11));
+      paw.rotation.y = yaw;
+      scentTrail.add(paw);
     }
   }
+  scene.add(scentTrail);
 
-  const pathLanterns: Mesh[] = [];
-  for (const [index, [x, z]] of layout.landmarks.foxPath.entries()) {
-    const lantern = new Mesh(
-      new SphereGeometry(0.1 + (index % 2) * 0.02, 12, 12),
-      new MeshStandardMaterial({
-        color: '#fff0ce',
-        emissive: new Color('#f3aa63'),
-        emissiveIntensity: 0.12,
-        roughness: 0.24,
-      }),
-    );
-    lantern.position.set(x, 0.42 + (index % 2) * 0.03, z);
-    lantern.userData.baseY = lantern.position.y;
-    pathLanterns.push(lantern);
-    scene.add(lantern);
-  }
-
-  const foxTrailFlowers: Group[] = [];
-  if (!USE_IMPORTED_PLAYABLE_ART) {
-    for (const [index, [x, z]] of layout.landmarks.foxPath.entries()) {
-      if (index === 0 || index === layout.landmarks.foxPath.length - 1) {
-        continue;
-      }
-      const tuft = createFlower('#ffd88d', '#ffc57b', 0.56 + (index % 3) * 0.06);
-      tuft.position.set(
-        x + (index % 2 === 0 ? -0.34 : 0.34),
-        0.12,
-        z + (index % 2 === 0 ? 0.2 : -0.2),
-      );
-      foxTrailFlowers.push(tuft);
-      scene.add(tuft);
-    }
-  }
-
-  const chimeAnchor = createTaskAnchor(layout.landmarks.chimeAnchor, '#f6c570');
-  const chimeShrine = createHeroChimeShrine('#f6c570');
-  chimeAnchor.add(chimeShrine.structure);
+  const chimes = createWindChimes();
+  const chimeAnchor = chimes.group;
+  chimeAnchor.position.fromArray(layout.landmarks.chimeAnchor);
   scene.add(chimeAnchor);
-  pushBoxCollider(
-    colliders,
-    layout.landmarks.chimeAnchor[0],
-    layout.landmarks.chimeAnchor[2],
-    1.6 * ACTION_COLLIDER_SCALE,
-    0.82 * ACTION_COLLIDER_SCALE,
-  );
+  pushBoxCollider(colliders, chimeAnchor.position.x, chimeAnchor.position.z, 1.58, 0.27);
 
-  const ashAnchor = createTaskAnchor(layout.landmarks.ashAnchor, '#ffb56c');
+  const beds = createAshGarden();
+  const ashAnchor = beds.group;
+  ashAnchor.position.fromArray(layout.landmarks.ashAnchor);
   scene.add(ashAnchor);
 
-  const burrowAnchor = createTaskAnchor(layout.landmarks.burrow, '#ffc57b');
-  const burrowRing = new Mesh(
-    new SphereGeometry(0.92, 16, 16),
-    new MeshStandardMaterial({
-      color: '#6b543f',
-      roughness: 0.94,
-    }),
-  );
-  burrowRing.scale.set(1.32, 0.38, 1.05);
-  burrowRing.position.y = 0.18;
-  const burrowMouth = new Mesh(
-    new SphereGeometry(0.46, 12, 12),
-    new MeshStandardMaterial({
-      color: '#2a231f',
-      roughness: 1,
-    }),
-  );
-  burrowMouth.position.set(0.2, 0.22, 0.32);
-  burrowMouth.scale.set(1.22, 0.6, 0.72);
-  burrowAnchor.add(burrowRing, burrowMouth);
+  const burrowAnchor = new Group();
+  burrowAnchor.position.fromArray(layout.landmarks.burrow);
+  const den = createFoxDen();
+  const approach = route[route.length - 2];
+  den.rotation.y = Math.atan2(approach[0] - burrowAnchor.position.x, approach[1] - burrowAnchor.position.z);
+  burrowAnchor.add(den);
   scene.add(burrowAnchor);
-  pushCircleCollider(
-    colliders,
-    layout.landmarks.burrow[0],
-    layout.landmarks.burrow[2],
-    1.06 * ACTION_COLLIDER_SCALE,
-  );
+  pushCircleCollider(colliders, burrowAnchor.position.x, burrowAnchor.position.z, 0.86);
 
-  const burrowGarden: Group[] = [];
-  if (!USE_IMPORTED_PLAYABLE_ART) {
-    for (const [x, z, scale] of [
-      [layout.landmarks.burrow[0] - 1.12, layout.landmarks.burrow[2] - 0.38, 0.84],
-      [layout.landmarks.burrow[0] + 0.96, layout.landmarks.burrow[2] - 0.16, 0.72],
-      [layout.landmarks.burrow[0] - 0.68, layout.landmarks.burrow[2] + 0.92, 0.76],
-    ]) {
-      const shrub = createShrubCluster('#8d7742', '#ffc57b', scale);
-      shrub.position.set(x, 0, z);
-      burrowGarden.push(shrub);
-      scene.add(shrub);
-    }
-  }
-
-  const foxCageAnchor = createTaskAnchor(layout.landmarks.foxCage, '#ffc57b');
+  const cage = createHurdlePen();
+  const foxCageAnchor = cage.group;
+  foxCageAnchor.position.fromArray(layout.landmarks.foxCage);
   scene.add(foxCageAnchor);
-  pushBoxCollider(
-    colliders,
-    layout.landmarks.foxCage[0],
-    layout.landmarks.foxCage[2],
-    1.28 * ACTION_COLLIDER_SCALE,
-    0.92 * ACTION_COLLIDER_SCALE,
-  );
-
-  const cageFlowers: Group[] = [];
-  if (!USE_IMPORTED_PLAYABLE_ART) {
-    for (const [x, z, scale] of [
-      [layout.landmarks.foxCage[0] - 0.92, layout.landmarks.foxCage[2] - 0.72, 0.62],
-      [layout.landmarks.foxCage[0] + 0.94, layout.landmarks.foxCage[2] - 0.66, 0.68],
-      [layout.landmarks.foxCage[0] - 0.76, layout.landmarks.foxCage[2] + 0.84, 0.58],
-    ]) {
-      const tuft = createFlower('#ffd996', '#ffb56c', scale);
-      tuft.position.set(x, 0.1, z);
-      cageFlowers.push(tuft);
-      scene.add(tuft);
-    }
-  }
-
-  const cageProp = createMeadowCageProp('#ffc57b');
-  foxCageAnchor.add(cageProp.group);
-  let cageDoorHinge: Group | null = cageProp.doorHinge;
+  const pen = foxCageAnchor.position;
+  pushBoxCollider(colliders, pen.x - 1.18, pen.z, 0.065, 0.86);
+  for (const side of [-1, 1]) pushBoxCollider(colliders, pen.x, pen.z + side * 0.86, 1.18, 0.065);
+  const doorCollider = { kind: 'box' as const, x: pen.x + 1.18, z: pen.z, halfX: 0.055, halfZ: 0.84, rotation: 0 };
+  colliders.push(doorCollider);
 
   const foxActors = FOX_IDLE_OFFSETS.map((offset, index) => {
-    const actor = new AnimalActor(createFoxVisual('#ffc57b'), 2.2, 0.02 + index * 0.004);
+    const actor = new AnimalActor(createWoodlandAnimal('fox'), 2.2, 0.02 + index * 0.004);
     actor.setPosition(
-      new Vector3(layout.landmarks.foxCage[0], 0.32, layout.landmarks.foxCage[2]).add(offset),
+      foxCageAnchor.position.clone().add(offset),
     );
-    actor.object.visible = true;
+    actor.object.scale.setScalar(0.76);
+    actor.object.rotation.y = Math.PI * 0.47 + index * 0.22;
     scene.add(actor.object);
     return actor;
   });
+  const localRoute = (points: number[][]) => points.map(([x, z]) => new Vector3(center.x + x, 0.02, center.z + z));
   const deerActors = [
     {
       id: 'cinder_meadow_deer_1',
       path: [
-        [-35.6, 0.02, -18.2],
-        [-32.8, 0.02, -21.0],
-        [-28.4, 0.02, -20.4],
-        [-26.4, 0.02, -16.8],
-        [-30.8, 0.02, -14.2],
-        [-35.6, 0.02, -18.2],
+        [-8.18, -2.73],
+        [-4.74, -6.12],
+        [0.30, -5.60],
+        [0.44, -3.24],
+        [2.80, -1.0],
+        [-2.0, 1.50],
+        [-3.55, -0.44],
+        [-6.0, -0.60],
+        [-8.18, -2.73],
       ],
     },
     {
       id: 'cinder_meadow_deer_2',
       path: [
-        [-22.8, 0.02, -13.0],
-        [-19.8, 0.02, -15.8],
-        [-20.6, 0.02, -20.4],
-        [-24.6, 0.02, -22.0],
-        [-26.1, 0.02, -17.4],
-        [-22.8, 0.02, -13.0],
+        [7.69, 3.72],
+        [11.41, 0.24],
+        [10.42, -5.45],
+        [5.46, -7.44],
+        [5.50, -3.2],
+        [3.60, -1.74],
+        [7.69, 3.72],
       ],
     },
   ].map((spec, index) => {
     const actor = new AnimalActor(
-      createImportedAnimalVisual('review-animal-deer', {
-        targetHeight: 0.9,
-      }),
+      createWoodlandAnimal('deer', 0.9, {antlers: index === 1}),
       0.72,
       0.018,
     );
-    const path = spec.path.map(([x, y, z]) => (
-      new Vector3(
-        center.x + (x - center.x) * ACTION_AREA_SCALE,
-        y,
-        center.z + (z - center.z) * ACTION_AREA_SCALE,
-      )
-    ));
+    const path = localRoute(spec.path);
     actor.setPosition(path[0]);
     actor.object.rotation.y = index === 0 ? 0.8 : -1.1;
     scene.add(actor.object);
@@ -348,40 +153,32 @@ export function buildCinderMeadowRegion(
   });
 
   const foxPathWorld = layout.landmarks.foxPath.map(
-    ([x, z]) => new Vector3(x, 0.28, z),
+    ([x, z]) => new Vector3(x, 0.025, z),
   );
-  const perimeterLoop: Vector3[] = [
-    [-25.8, -12.0],
-    [-24.2, -14.4],
-    [-23.0, -17.6],
-    [-25.4, -20.2],
-    [-28.8, -21.0],
-    [-32.4, -19.4],
-    [-34.8, -16.6],
-    [-35.2, -13.2],
-    [-33.4, -11.4],
-    [-30.0, -11.0],
-  ].map(([x, z]) => (
-    new Vector3(
-      center.x + (x - center.x) * ACTION_AREA_SCALE,
-      0.02,
-      center.z + (z - center.z) * ACTION_AREA_SCALE,
-    )
-  ));
-  const foxRoamStarted = [false, false];
+  const perimeterLoop = localRoute([
+    [3.08, 4.28],
+    [5.95, 1.98],
+    [7.44, -1.98],
+    [4.46, -5.21],
+    [0.25, -6.20],
+    [-4.22, -4.22],
+    [-7.19, -0.74],
+    [-7.68, 3.47],
+    [-5.46, 5.70],
+    [-1.24, 6.20],
+  ]);
   let foxesReleased = world.isTaskComplete('guide_foxes_home');
-  let foxReleaseStarted = false;
-  let doorOpen = foxesReleased ? 1 : 0;
+  const roamPaths = foxActors.map((_, index) => {
+    const offset = foxesReleased && index === 1 ? Math.floor(perimeterLoop.length / 2) : 0;
+    return [...perimeterLoop.slice(offset), ...perimeterLoop.slice(0, offset)];
+  });
+  let foxReleaseStarted = foxesReleased;
+  const openAngle = Math.PI * 0.54;
+  let doorOpen = foxesReleased ? openAngle : 0;
   if (foxesReleased) {
     foxActors.forEach((fox, index) => {
-      fox.setPosition(perimeterLoop[index * 5 % perimeterLoop.length].clone());
-      const offset = index * 5;
-      const loopPath = [
-        ...perimeterLoop.slice(offset),
-        ...perimeterLoop.slice(0, offset),
-      ];
-      fox.startPath(loopPath, 0);
-      foxRoamStarted[index] = true;
+      fox.setPosition(roamPaths[index][0]);
+      fox.startPath(roamPaths[index], 0);
     });
   }
 
@@ -404,26 +201,18 @@ export function buildCinderMeadowRegion(
   );
 
   tickers.push((delta, elapsed) => {
-    chimeShrine.bells.forEach((bell, index) => {
-      bell.rotation.z =
-        world.isTaskComplete('ring_wind_chimes')
-          ? Math.sin(elapsed * 2.6 + index) * 0.18
-          : 0;
-    });
-    chimeShrine.streamers.forEach((streamer, index) => {
-      streamer.rotation.z = Math.sin(elapsed * 1.7 + index * 0.8) * 0.12;
-    });
-    chimeShrine.embers.forEach((ember, index) => {
-      ember.position.y =
-        (ember.userData.baseY as number) + Math.sin(elapsed * 2.2 + index * 0.7) * 0.08;
+    beds.update(getGardenTaskAge(scene, 'clear_ash_beds'));
+    const singing = world.isTaskComplete('ring_wind_chimes');
+    chimes.bells.forEach((bell, i) => {
+      bell.rotation.z = Math.sin(elapsed * (1.34 + i * 0.225) + i * 2.1) * (singing ? 0.14 : 0.022);
     });
 
-    if (cageDoorHinge) {
-      const target = foxesReleased ? Math.PI * 0.68 : 0;
-      doorOpen += (target - doorOpen) * 0.1;
-      cageDoorHinge.rotation.y = -doorOpen;
-    }
-
+    const target = foxesReleased ? openAngle : 0;
+    doorOpen += (target - doorOpen) * (1 - Math.exp(-delta * 7.4));
+    cage.door.rotation.y = doorOpen;
+    doorCollider.rotation = -doorOpen;
+    doorCollider.x = pen.x + 1.18 + Math.sin(doorOpen) * doorCollider.halfZ;
+    doorCollider.z = pen.z - 0.86 + Math.cos(doorOpen) * doorCollider.halfZ;
     if (foxesReleased && !foxReleaseStarted) {
       foxActors.forEach((fox, index) => {
         fox.startPath(foxPathWorld.slice(index), index * 0.28);
@@ -432,71 +221,25 @@ export function buildCinderMeadowRegion(
     }
 
     foxActors.forEach((fox, index) => {
-      fox.update(delta, elapsed);
+      fox.update(delta, elapsed, scene.userData.reducedMotion);
       if (foxesReleased && foxReleaseStarted && !fox.isActive) {
-        const offset = (index * 5 + (foxRoamStarted[index] ? 3 : 0)) % perimeterLoop.length;
-        const loopPath = [
-          ...perimeterLoop.slice(offset),
-          ...perimeterLoop.slice(0, offset),
-        ];
-        fox.startPath(loopPath, 0.6 + index * 0.4);
-        foxRoamStarted[index] = true;
+        fox.startPath(roamPaths[index], 0.6 + index * 0.4);
       }
     });
     deerActors.forEach((deer) => {
-      deer.actor.update(delta, elapsed);
+      deer.actor.update(delta, elapsed, scene.userData.reducedMotion);
       if (!deer.actor.isActive) {
         deer.actor.startPath(deer.path, deer.loopDelay);
       }
     });
 
-    pathLanterns.forEach((lantern, index) => {
-      lantern.position.y =
-        (lantern.userData.baseY as number) + Math.sin(elapsed * 1.8 + index * 0.6) * 0.06;
-      const material = lantern.material as MeshStandardMaterial;
-      material.emissiveIntensity =
-        0.12 +
-        (world.isTaskComplete('guide_foxes_home') ? 0.72 : 0) +
-        Math.sin(elapsed * 2 + index) * 0.05;
-    });
   });
 
   return {
     center,
     apply(snapshot: RegionSnapshot) {
-      const ratio = snapshot.completionRatio;
-      baseMaterial.color.copy(new Color('#5b4541').lerp(new Color('#8a7547'), ratio));
-
-      ashChunks.forEach((rock, index) => {
-        const scale = Math.max(0.001, 1 - ratio * 1.18 - (index % 3) * 0.04);
-        rock.scale.set(1.4 * scale, 0.55 * scale, 1.1 * scale);
-        rock.visible = scale > 0.03;
-      });
-
-      setVisibleFraction(meadowFlowers, Math.round(meadowFlowers.length * Math.max(ratio, 0.12)));
-      setVisibleFraction(shrubs, Math.round(shrubs.length * Math.max(ratio, 0.28)));
-      setVisibleFraction(foxTrailFlowers, Math.round(foxTrailFlowers.length * Math.max(ratio, 0.42)));
-      setVisibleFraction(burrowGarden, Math.round(burrowGarden.length * Math.max(ratio, 0.36)));
-      setVisibleFraction(cageFlowers, Math.round(cageFlowers.length * Math.max(0.22, 1 - ratio * 0.42)));
-
-      chimeShrine.bellMaterials.forEach((material, index) => {
-        material.emissiveIntensity = 0.24 + ratio * 0.84 + (index % 2) * 0.04;
-      });
-      chimeShrine.trimMaterials.forEach((material, index) => {
-        material.emissiveIntensity = 0.08 + ratio * 0.42 + (index % 2) * 0.04;
-      });
-      chimeShrine.emberMaterials.forEach((material) => {
-        material.emissiveIntensity = 0.28 + ratio * 0.92;
-      });
-      groundPatchBaseMaterials.forEach((material) => {
-        material.color.lerp(new Color('#8a744f'), ratio * 0.24);
-      });
-      groundPatchAccentMaterials.forEach((material, index) => {
-        material.emissiveIntensity = 0.08 + ratio * 0.52 + (index % 3) * 0.04;
-      });
-
-      const burrowAccent = (burrowAnchor.children[0] as Mesh).material as MeshStandardMaterial;
-      burrowAccent.emissiveIntensity = 0.08 + ratio * 0.24;
+      chimes.bronze.emissiveIntensity = 0.04 + snapshot.completionRatio * 0.21;
+      printMaterial.emissiveIntensity = world.isTaskComplete('guide_foxes_home') ? 0.57 : 0.035;
       foxesReleased = world.isTaskComplete('guide_foxes_home');
     },
   };
@@ -562,9 +305,9 @@ export function buildCinderMeadowRegion(
         return foxesReleased ? 'E Greet the meadow fox' : null;
       },
       interact(context) {
+        actor.greet();
         context.recordCreatureInteraction(`cinder_meadow_fox_${index + 1}`);
         context.audio.playReviewAnimalCue('fox');
-        context.bloom.spawnBurst(actor.object.position.clone(), '#ffc57b', 0.7);
         context.hud.setToast('A fox chirped and darted through the warm grass.');
       },
       getFocusTarget() {
@@ -588,9 +331,9 @@ export function buildCinderMeadowRegion(
         return 'E Greet the meadow deer';
       },
       interact(context) {
+        deer.actor.greet();
         context.recordCreatureInteraction(deer.id);
         context.audio.playReviewAnimalCue('deer');
-        context.bloom.spawnBurst(deer.actor.object.position.clone(), '#f3aa63', 0.7);
         context.hud.setToast('The meadow deer snorted softly and kept to the warm grass.');
       },
       getFocusTarget() {
@@ -644,6 +387,7 @@ function createStandardTaskInteractable(
       const line = world.pickNpcDialogue(guideNpcId, stage);
       context.dialogue.show(npc.displayName, line, {
         speakerId: guideNpcId,
+        fieldCaption: true,
         accent: npc.accent,
         subtitle: npc.title ?? npc.role,
       });

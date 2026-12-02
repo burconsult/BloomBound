@@ -3,7 +3,9 @@ import { reportDiagnostic } from './Diagnostics';
 const VIBE_WIDGET_URL = 'https://vibej.am/2026/widget.js';
 
 export function loadOptionalIntegrations(): void {
-  loadOptionalScript(VIBE_WIDGET_URL, 'vibe-jam-widget');
+  if (import.meta.env.VITE_JAM_WIDGET_ENABLED === 'true') {
+    loadOptionalScript(VIBE_WIDGET_URL, 'vibe-jam-widget');
+  }
 }
 
 function loadOptionalScript(url: string, id: string): void {

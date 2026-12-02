@@ -1,3 +1,4 @@
+import { browserStorage } from './BrowserStorage';
 export interface PlayerProfile {
   username: string;
   color: string;
@@ -59,7 +60,7 @@ export function normalizePlayerProfile(profile: Partial<PlayerProfile>): PlayerP
 
 export class ProfileStore {
   load(): PlayerProfile {
-    const raw = localStorage.getItem(PROFILE_KEY);
+    const raw = browserStorage.getItem(PROFILE_KEY);
     if (!raw) {
       return { ...defaultProfile };
     }
@@ -73,6 +74,6 @@ export class ProfileStore {
   }
 
   save(profile: PlayerProfile): void {
-    localStorage.setItem(PROFILE_KEY, JSON.stringify(normalizePlayerProfile(profile)));
+    browserStorage.setItem(PROFILE_KEY, JSON.stringify(normalizePlayerProfile(profile)));
   }
 }

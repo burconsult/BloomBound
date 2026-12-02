@@ -5,10 +5,12 @@ import type { GameEvents } from '../core/GameEvents';
 import { SAVE_VERSION, SaveStore } from '../core/SaveStore';
 import {
   type BloomCharmResult,
+  type GroveMilestone,
   type NpcDefinition,
   type RegionDefinition,
   type RegionSnapshot,
   type RegionStage,
+  type SaveData,
   type TaskCompletionResult,
   type TaskDefinition,
   type ValleySummary,
@@ -35,6 +37,9 @@ export class WorldState {
   private readonly interactedCreatureIds = new Set<string>();
   private readonly collectedCharmIds = new Set<string>();
   private readonly unlockFlags = new Set<string>();
+  private firstBloomComplete = false;
+  private groveMilestone: GroveMilestone = 'trail';
+  private journeyStarted = false;
   private unspentBloomCharms = 0;
   private lifetimeBloomCharms = 0;
 
@@ -56,7 +61,9 @@ export class WorldState {
       this.npcs.set(definition.id, definition);
     }
 
-    this.hydrate();
+    const saved = this.saveStore.load();
+    this.journeyStarted = saved !== null;
+    this.hydrate(saved);
     this.syncNpcStages();
   }
 
@@ -248,6 +255,34 @@ export class WorldState {
     this.persist();
   }
 
+  hasCompletedFirstBloom(): boolean {
+    return this.firstBloomComplete;
+  }
+
+  getGroveMilestone(): GroveMilestone {
+    return this.groveMilestone;
+  }
+
+  advanceGroveStory(next: Exclude<GroveMilestone, 'trail'>): boolean {
+    const previous = { lantern: 'trail', gardens: 'lantern', celebrated: 'gardens', farewell: 'celebrated' } as const;
+    if (this.groveMilestone !== previous[next]) return false;
+    if (next === 'celebrated') {
+      const valley = this.getValleySummary();
+      if (valley.completedTasks !== valley.totalTasks) return false;
+    }
+    this.groveMilestone = next;
+    this.persist();
+    return true;
+  }
+
+  completeFirstBloom(): void {
+    if (this.firstBloomComplete) {
+      return;
+    }
+    this.firstBloomComplete = true;
+    this.persist();
+  }
+
   getValleySummary(): ValleySummary {
     const outerSnapshots = this.getOuterRegionIds().map((regionId) =>
       this.getRegionSnapshot(regionId),
@@ -319,21 +354,30 @@ export class WorldState {
     return pool[cursor % pool.length] ?? pool[0] ?? 'The valley is listening.';
   }
 
-  reset(): void {
-    this.saveStore.reset();
+  get hasSavedJourney(): boolean {
+    return this.journeyStarted;
   }
 
-  private hydrate(): void {
-    const saved = this.saveStore.load();
+  beginJourney(): void {
+    if (!this.journeyStarted) this.persist();
+  }
 
+  restartJourney(): void {
+    this.hydrate(null);
+    this.dialogueCursor.clear();
+    this.syncNpcStages();
+    this.persist();
+  }
+
+  private hydrate(saved: SaveData | null): void {
     for (const definition of regionDefinitions) {
       const snapshot = saved?.regions?.[definition.id];
       this.progress.set(definition.id, {
-        vitality:
+        vitality: this.vitalitySystem.clamp(
+          definition.id,
           snapshot?.vitality ??
-          (definition.initialState === 'blighted'
-            ? 0
-            : definition.vitality.awakeningThreshold),
+            (definition.initialState === 'blighted' ? 0 : definition.vitality.awakeningThreshold),
+        ),
         completedTasks: new Set(snapshot?.completedTasks ?? []),
       });
     }
@@ -358,6 +402,8 @@ export class WorldState {
     for (const creatureId of saved?.journey?.interactedCreatureIds ?? []) {
       this.interactedCreatureIds.add(creatureId);
     }
+    this.firstBloomComplete = saved?.journey?.firstBloomComplete ?? false;
+    this.groveMilestone = saved?.journey?.groveMilestone ?? 'trail';
   }
 
   private syncNpcStages(): void {
@@ -391,10 +437,13 @@ export class WorldState {
         unlockFlags: [...this.unlockFlags],
       },
       journey: {
+        groveMilestone: this.groveMilestone,
         talkedNpcIds: [...this.talkedNpcIds],
         interactedCreatureIds: [...this.interactedCreatureIds],
+        firstBloomComplete: this.firstBloomComplete,
       },
     });
+    this.journeyStarted = true;
   }
 
   private snapshotTaskResult(task: TaskDefinition): TaskCompletionResult {

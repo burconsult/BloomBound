@@ -7,7 +7,8 @@
     "animated": true,
     "triangles": 3388,
     "imageUrl": "https://static.poly.pizza/bbe369ee-a686-42c7-adad-14356f5f2f15.jpg",
-    "glbUrl": "https://static.poly.pizza/bbe369ee-a686-42c7-adad-14356f5f2f15.glb"
+    "glbUrl": "https://static.poly.pizza/bbe369ee-a686-42c7-adad-14356f5f2f15.glb",
+    "localFile": "review-adventurer.glb"
   },
   "https://poly.pizza/m/7pn3R6hPvE": {
     "title": "Farmer",
@@ -17,7 +18,8 @@
     "animated": true,
     "triangles": 3716,
     "imageUrl": "https://static.poly.pizza/81f2f0cf-6f53-4b57-92ea-dba0928620f2.jpg",
-    "glbUrl": "https://static.poly.pizza/81f2f0cf-6f53-4b57-92ea-dba0928620f2.glb"
+    "glbUrl": "https://static.poly.pizza/81f2f0cf-6f53-4b57-92ea-dba0928620f2.glb",
+    "localFile": "review-farmer.glb"
   },
   "https://poly.pizza/m/ZwF0K7WBmu": {
     "title": "Adventurer",
@@ -27,7 +29,8 @@
     "animated": true,
     "triangles": 3452,
     "imageUrl": "https://static.poly.pizza/69689495-028d-4b81-8678-792338a5693e.jpg",
-    "glbUrl": "https://static.poly.pizza/69689495-028d-4b81-8678-792338a5693e.glb"
+    "glbUrl": "https://static.poly.pizza/69689495-028d-4b81-8678-792338a5693e.glb",
+    "localFile": "review-adventurer-f.glb"
   },
   "https://poly.pizza/m/y9KWOVG21R": {
     "title": "Hooded Adventurer",
@@ -37,7 +40,8 @@
     "animated": true,
     "triangles": 3412,
     "imageUrl": "https://static.poly.pizza/3186b8e9-afd5-4d48-846c-b2b530cd23e2.jpg",
-    "glbUrl": "https://static.poly.pizza/3186b8e9-afd5-4d48-846c-b2b530cd23e2.glb"
+    "glbUrl": "https://static.poly.pizza/3186b8e9-afd5-4d48-846c-b2b530cd23e2.glb",
+    "localFile": "review-hooded-adventurer.glb"
   },
   "https://poly.pizza/m/Yg2bQZO6Hj": {
     "title": "Worker",
@@ -47,7 +51,8 @@
     "animated": true,
     "triangles": 3350,
     "imageUrl": "https://static.poly.pizza/3a5f3056-ffe6-42eb-bd52-122afcbd22b2.jpg",
-    "glbUrl": "https://static.poly.pizza/3a5f3056-ffe6-42eb-bd52-122afcbd22b2.glb"
+    "glbUrl": "https://static.poly.pizza/3a5f3056-ffe6-42eb-bd52-122afcbd22b2.glb",
+    "localFile": "review-worker.glb"
   },
   "https://poly.pizza/m/nIItLV9nxS": {
     "title": "Animated Woman",
@@ -57,7 +62,8 @@
     "animated": true,
     "triangles": 3282,
     "imageUrl": "https://static.poly.pizza/46d6db5a-3c9f-4238-8cdf-8eb7194498dc.jpg",
-    "glbUrl": "https://static.poly.pizza/46d6db5a-3c9f-4238-8cdf-8eb7194498dc.glb"
+    "glbUrl": "https://static.poly.pizza/46d6db5a-3c9f-4238-8cdf-8eb7194498dc.glb",
+    "localFile": "review-animated-woman.glb"
   },
   "https://poly.pizza/m/zMyPlQXBzq": {
     "title": "Woman in Dress",
@@ -67,7 +73,8 @@
     "animated": true,
     "triangles": "",
     "imageUrl": "https://static.poly.pizza/a642af96-e239-4c5f-b50d-7661ff51deec.jpg",
-    "glbUrl": "https://static.poly.pizza/a642af96-e239-4c5f-b50d-7661ff51deec.glb"
+    "glbUrl": "https://static.poly.pizza/a642af96-e239-4c5f-b50d-7661ff51deec.glb",
+    "localFile": "review-woman-dress.glb"
   },
   "https://poly.pizza/m/DLptRuewTn": {
     "title": "Man in Long Sleeves",
@@ -77,7 +84,8 @@
     "animated": true,
     "triangles": "",
     "imageUrl": "https://static.poly.pizza/e6019b9f-aed0-400c-8df4-ce5b648e9b82.jpg",
-    "glbUrl": "https://static.poly.pizza/e6019b9f-aed0-400c-8df4-ce5b648e9b82.glb"
+    "glbUrl": "https://static.poly.pizza/e6019b9f-aed0-400c-8df4-ce5b648e9b82.glb",
+    "localFile": "review-man-long-sleeves.glb"
   },
   "https://poly.pizza/m/oJJIRwv6Bo": {
     "title": "House",
@@ -87,7 +95,8 @@
     "animated": false,
     "triangles": 2336,
     "imageUrl": "https://static.poly.pizza/65d155f6-705c-4e6c-9e3a-b9974bb82324.jpg",
-    "glbUrl": "https://static.poly.pizza/65d155f6-705c-4e6c-9e3a-b9974bb82324.glb"
+    "glbUrl": "https://static.poly.pizza/65d155f6-705c-4e6c-9e3a-b9974bb82324.glb",
+    "localFile": "review-house.glb"
   },
   "https://poly.pizza/m/oYtDty0fR6": {
     "title": "Pine Trees",
@@ -97,7 +106,8 @@
     "animated": false,
     "triangles": 3666,
     "imageUrl": "https://static.poly.pizza/1d499f8b-5a1b-4966-9a35-10c0d3841e91.jpg",
-    "glbUrl": "https://static.poly.pizza/1d499f8b-5a1b-4966-9a35-10c0d3841e91.glb"
+    "glbUrl": "https://static.poly.pizza/1d499f8b-5a1b-4966-9a35-10c0d3841e91.glb",
+    "localFile": "review-pine-trees-small.glb"
   },
   "https://poly.pizza/m/jUzojhHoYR": {
     "title": "Trees",
@@ -107,7 +117,8 @@
     "animated": false,
     "triangles": 4776,
     "imageUrl": "https://static.poly.pizza/953dfd22-7041-4a2b-a234-0e1088bb8340.jpg",
-    "glbUrl": "https://static.poly.pizza/953dfd22-7041-4a2b-a234-0e1088bb8340.glb"
+    "glbUrl": "https://static.poly.pizza/953dfd22-7041-4a2b-a234-0e1088bb8340.glb",
+    "localFile": "review-tree-cluster-rts.glb"
   },
   "https://poly.pizza/m/7rvJk5Cc9T0": {
     "title": "Wheelbarrow",
@@ -117,7 +128,8 @@
     "animated": false,
     "triangles": 788,
     "imageUrl": "https://static.poly.pizza/5b8ce068-5989-4610-8bc7-784db4003483.jpg",
-    "glbUrl": "https://static.poly.pizza/5b8ce068-5989-4610-8bc7-784db4003483.glb"
+    "glbUrl": "https://static.poly.pizza/5b8ce068-5989-4610-8bc7-784db4003483.glb",
+    "localFile": "review-wheelbarrow-google.glb"
   },
   "https://poly.pizza/m/4MJWbyd6vw": {
     "title": "Hut",
@@ -127,7 +139,8 @@
     "animated": false,
     "triangles": 632,
     "imageUrl": "https://static.poly.pizza/36d65045-d2ff-4689-a34d-a4acbe1873cb.jpg",
-    "glbUrl": "https://static.poly.pizza/36d65045-d2ff-4689-a34d-a4acbe1873cb.glb"
+    "glbUrl": "https://static.poly.pizza/36d65045-d2ff-4689-a34d-a4acbe1873cb.glb",
+    "localFile": "review-hut-rts.glb"
   },
   "https://poly.pizza/m/8BQFbUMOeC": {
     "title": "Farm Dirt",
@@ -137,7 +150,8 @@
     "animated": false,
     "triangles": 800,
     "imageUrl": "https://static.poly.pizza/0a2ecf5d-4134-4294-b07d-d699255da589.jpg",
-    "glbUrl": "https://static.poly.pizza/0a2ecf5d-4134-4294-b07d-d699255da589.glb"
+    "glbUrl": "https://static.poly.pizza/0a2ecf5d-4134-4294-b07d-d699255da589.glb",
+    "localFile": "review-farm-dirt-rts.glb"
   },
   "https://poly.pizza/m/UAXFoEBU8S": {
     "title": "Cobblestone tile",
@@ -147,7 +161,8 @@
     "animated": false,
     "triangles": 361,
     "imageUrl": "https://static.poly.pizza/c38b5ba4-0933-4615-afd8-91462fae7ff8.jpg",
-    "glbUrl": "https://static.poly.pizza/c38b5ba4-0933-4615-afd8-91462fae7ff8.glb"
+    "glbUrl": "https://static.poly.pizza/c38b5ba4-0933-4615-afd8-91462fae7ff8.glb",
+    "localFile": "review-cobblestone-tile.glb"
   },
   "https://poly.pizza/m/4MUaQTcDdc": {
     "title": "Rock",
@@ -157,7 +172,8 @@
     "animated": false,
     "triangles": 162,
     "imageUrl": "https://static.poly.pizza/de15e8eb-53a1-4e7e-a4c5-fc2299f57158.jpg",
-    "glbUrl": "https://static.poly.pizza/de15e8eb-53a1-4e7e-a4c5-fc2299f57158.glb"
+    "glbUrl": "https://static.poly.pizza/de15e8eb-53a1-4e7e-a4c5-fc2299f57158.glb",
+    "localFile": "review-rock-rts.glb"
   },
   "https://poly.pizza/m/Gl3pcrdnpW": {
     "title": "Rocks",
@@ -167,7 +183,8 @@
     "animated": false,
     "triangles": 426,
     "imageUrl": "https://static.poly.pizza/88886889-dca6-4ccc-83f3-aa19ace86743.jpg",
-    "glbUrl": "https://static.poly.pizza/88886889-dca6-4ccc-83f3-aa19ace86743.glb"
+    "glbUrl": "https://static.poly.pizza/88886889-dca6-4ccc-83f3-aa19ace86743.glb",
+    "localFile": "review-rocks-rts.glb"
   },
   "https://poly.pizza/m/r93I0pFAE7": {
     "title": "Gold rocks",
@@ -177,7 +194,8 @@
     "animated": false,
     "triangles": 988,
     "imageUrl": "https://static.poly.pizza/edd2df9d-37a5-4564-bb00-7d2642a8706d.jpg",
-    "glbUrl": "https://static.poly.pizza/edd2df9d-37a5-4564-bb00-7d2642a8706d.glb"
+    "glbUrl": "https://static.poly.pizza/edd2df9d-37a5-4564-bb00-7d2642a8706d.glb",
+    "localFile": "review-gold-rocks-rts.glb"
   },
   "https://poly.pizza/m/iw6l7gqcdQ": {
     "title": "Grass",
@@ -187,7 +205,8 @@
     "animated": false,
     "triangles": 408,
     "imageUrl": "https://static.poly.pizza/75a19389-fb56-4884-851b-b011bf25a56a.jpg",
-    "glbUrl": "https://static.poly.pizza/75a19389-fb56-4884-851b-b011bf25a56a.glb"
+    "glbUrl": "https://static.poly.pizza/75a19389-fb56-4884-851b-b011bf25a56a.glb",
+    "localFile": "review-grass-rts.glb"
   },
   "https://poly.pizza/m/UGTOzcO3P2": {
     "title": "Grass",
@@ -197,7 +216,8 @@
     "animated": false,
     "triangles": "",
     "imageUrl": "https://static.poly.pizza/99357ca2-6364-4990-8d4c-9bc5a1a5e859.jpg",
-    "glbUrl": "https://static.poly.pizza/99357ca2-6364-4990-8d4c-9bc5a1a5e859.glb"
+    "glbUrl": "https://static.poly.pizza/99357ca2-6364-4990-8d4c-9bc5a1a5e859.glb",
+    "localFile": "review-grass-quaternius-alt.glb"
   },
   "https://poly.pizza/m/RP8p3h7JHJ": {
     "title": "Flowers",
@@ -207,7 +227,8 @@
     "animated": false,
     "triangles": 496,
     "imageUrl": "https://static.poly.pizza/3926ca9e-43cb-458f-a366-478fe4de61e1.jpg",
-    "glbUrl": "https://static.poly.pizza/3926ca9e-43cb-458f-a366-478fe4de61e1.glb"
+    "glbUrl": "https://static.poly.pizza/3926ca9e-43cb-458f-a366-478fe4de61e1.glb",
+    "localFile": "review-flowers-creative.glb"
   },
   "https://poly.pizza/m/w9VBrh7Nz0": {
     "title": "Mountains",
@@ -217,7 +238,8 @@
     "animated": false,
     "triangles": 2008,
     "imageUrl": "https://static.poly.pizza/37567fee-ed12-4122-a1ae-ffe14b378739.jpg",
-    "glbUrl": "https://static.poly.pizza/37567fee-ed12-4122-a1ae-ffe14b378739.glb"
+    "glbUrl": "https://static.poly.pizza/37567fee-ed12-4122-a1ae-ffe14b378739.glb",
+    "localFile": "review-mountains-quaternius.glb"
   },
   "https://poly.pizza/m/a52gSEEq8X": {
     "title": "Mountain Group",
@@ -227,7 +249,8 @@
     "animated": false,
     "triangles": 717,
     "imageUrl": "https://static.poly.pizza/f01e8d13-d978-4d21-8980-d03b907fe362.jpg",
-    "glbUrl": "https://static.poly.pizza/f01e8d13-d978-4d21-8980-d03b907fe362.glb"
+    "glbUrl": "https://static.poly.pizza/f01e8d13-d978-4d21-8980-d03b907fe362.glb",
+    "localFile": "review-mountain-group-quaternius.glb"
   },
   "https://poly.pizza/m/RtLRqYjfMs": {
     "title": "Rock",
@@ -237,7 +260,8 @@
     "animated": false,
     "triangles": 632,
     "imageUrl": "https://static.poly.pizza/87d3dfd2-de47-4b03-b9f1-4c84c2a605b0.jpg",
-    "glbUrl": "https://static.poly.pizza/87d3dfd2-de47-4b03-b9f1-4c84c2a605b0.glb"
+    "glbUrl": "https://static.poly.pizza/87d3dfd2-de47-4b03-b9f1-4c84c2a605b0.glb",
+    "localFile": "review-rock-user.glb"
   },
   "https://poly.pizza/m/Azj9hJwwwG": {
     "title": "Bonfire",
@@ -247,7 +271,8 @@
     "animated": false,
     "triangles": 602,
     "imageUrl": "https://static.poly.pizza/e96d5573-fa3a-47ad-bae0-0ef9640026fa.jpg",
-    "glbUrl": "https://static.poly.pizza/e96d5573-fa3a-47ad-bae0-0ef9640026fa.glb"
+    "glbUrl": "https://static.poly.pizza/e96d5573-fa3a-47ad-bae0-0ef9640026fa.glb",
+    "localFile": "review-bonfire-quaternius.glb"
   },
   "https://poly.pizza/m/l7bDe7ak6j": {
     "title": "Cart",
@@ -257,7 +282,8 @@
     "animated": false,
     "triangles": 2659,
     "imageUrl": "https://static.poly.pizza/94b32c91-4d46-4172-aadd-10176a4eb543.jpg",
-    "glbUrl": "https://static.poly.pizza/94b32c91-4d46-4172-aadd-10176a4eb543.glb"
+    "glbUrl": "https://static.poly.pizza/94b32c91-4d46-4172-aadd-10176a4eb543.glb",
+    "localFile": "review-cart-quaternius.glb"
   },
   "https://poly.pizza/m/df8uCl1YpK": {
     "title": "Hedge",
@@ -267,7 +293,8 @@
     "animated": false,
     "triangles": 956,
     "imageUrl": "https://static.poly.pizza/c9493f96-5158-4a5a-8742-79eaf50676a5.jpg",
-    "glbUrl": "https://static.poly.pizza/c9493f96-5158-4a5a-8742-79eaf50676a5.glb"
+    "glbUrl": "https://static.poly.pizza/c9493f96-5158-4a5a-8742-79eaf50676a5.glb",
+    "localFile": "review-hedge-quaternius.glb"
   },
   "https://poly.pizza/m/ZuRHRsKWoz": {
     "title": "Path Straight",
@@ -277,7 +304,8 @@
     "animated": false,
     "triangles": 506,
     "imageUrl": "https://static.poly.pizza/7eb6f9bc-5995-413b-88c9-7809ebd16bf7.jpg",
-    "glbUrl": "https://static.poly.pizza/7eb6f9bc-5995-413b-88c9-7809ebd16bf7.glb"
+    "glbUrl": "https://static.poly.pizza/7eb6f9bc-5995-413b-88c9-7809ebd16bf7.glb",
+    "localFile": "review-path-straight-quaternius.glb"
   },
   "https://poly.pizza/m/QlqncKYxXb": {
     "title": "Well",
@@ -287,7 +315,8 @@
     "animated": false,
     "triangles": 1870,
     "imageUrl": "https://static.poly.pizza/0e044203-f62e-4dad-ad3e-c3cb6cb393ac.jpg",
-    "glbUrl": "https://static.poly.pizza/0e044203-f62e-4dad-ad3e-c3cb6cb393ac.glb"
+    "glbUrl": "https://static.poly.pizza/0e044203-f62e-4dad-ad3e-c3cb6cb393ac.glb",
+    "localFile": "review-well-quaternius.glb"
   },
   "https://poly.pizza/m/j4KsIuJYnq": {
     "title": "Small Bridge",
@@ -297,7 +326,8 @@
     "animated": false,
     "triangles": 2880,
     "imageUrl": "https://static.poly.pizza/e36966b4-e13e-46e8-aa2c-f9b643536d46.jpg",
-    "glbUrl": "https://static.poly.pizza/e36966b4-e13e-46e8-aa2c-f9b643536d46.glb"
+    "glbUrl": "https://static.poly.pizza/e36966b4-e13e-46e8-aa2c-f9b643536d46.glb",
+    "localFile": "review-small-bridge-quaternius.glb"
   },
   "https://poly.pizza/m/QwWdOcNIMh": {
     "title": "Arch",
@@ -307,7 +337,8 @@
     "animated": false,
     "triangles": 4376,
     "imageUrl": "https://static.poly.pizza/b4f2ce7f-e692-4b4c-aa2e-0d6b6e42d552.jpg",
-    "glbUrl": "https://static.poly.pizza/b4f2ce7f-e692-4b4c-aa2e-0d6b6e42d552.glb"
+    "glbUrl": "https://static.poly.pizza/b4f2ce7f-e692-4b4c-aa2e-0d6b6e42d552.glb",
+    "localFile": "review-arch-quaternius.glb"
   },
   "https://poly.pizza/m/k6cozoNfLH": {
     "title": "Birch Tree",
@@ -317,7 +348,8 @@
     "animated": false,
     "triangles": "",
     "imageUrl": "https://static.poly.pizza/f51ba6c2-51e9-43ce-b2a9-ccb0230b55e6.jpg",
-    "glbUrl": "https://static.poly.pizza/f51ba6c2-51e9-43ce-b2a9-ccb0230b55e6.glb"
+    "glbUrl": "https://static.poly.pizza/f51ba6c2-51e9-43ce-b2a9-ccb0230b55e6.glb",
+    "localFile": "review-birch-tree-quaternius.glb"
   },
   "https://poly.pizza/m/FuOkF3WBrx": {
     "title": "Flag",
@@ -327,7 +359,8 @@
     "animated": false,
     "triangles": "",
     "imageUrl": "https://static.poly.pizza/4cd7e950-9c30-4005-8a7d-81b4d555715e.jpg",
-    "glbUrl": "https://static.poly.pizza/4cd7e950-9c30-4005-8a7d-81b4d555715e.glb"
+    "glbUrl": "https://static.poly.pizza/4cd7e950-9c30-4005-8a7d-81b4d555715e.glb",
+    "localFile": "review-flag-quaternius.glb"
   },
   "https://poly.pizza/m/1yCRUwFnwX": {
     "title": "Heart",
@@ -337,7 +370,8 @@
     "animated": false,
     "triangles": "",
     "imageUrl": "https://static.poly.pizza/a53d4e74-46dd-43d3-9815-82cef1fa8ccc.jpg",
-    "glbUrl": "https://static.poly.pizza/a53d4e74-46dd-43d3-9815-82cef1fa8ccc.glb"
+    "glbUrl": "https://static.poly.pizza/a53d4e74-46dd-43d3-9815-82cef1fa8ccc.glb",
+    "localFile": "review-heart-icon-quaternius.glb"
   },
   "https://poly.pizza/m/cIzO4MBPqI": {
     "title": "Sail Ship",
@@ -347,7 +381,8 @@
     "animated": false,
     "triangles": 3302,
     "imageUrl": "https://static.poly.pizza/941391c3-04a0-43fe-9f7a-c8e7d3b3a77d.jpg",
-    "glbUrl": "https://static.poly.pizza/941391c3-04a0-43fe-9f7a-c8e7d3b3a77d.glb"
+    "glbUrl": "https://static.poly.pizza/941391c3-04a0-43fe-9f7a-c8e7d3b3a77d.glb",
+    "localFile": "review-sail-ship-quaternius.glb"
   },
   "https://poly.pizza/m/e02PFKKhbr": {
     "title": "Fence",
@@ -357,7 +392,8 @@
     "animated": false,
     "triangles": 188,
     "imageUrl": "https://static.poly.pizza/ee42b0f4-fbcd-425f-804e-02d791bc35f6.jpg",
-    "glbUrl": "https://static.poly.pizza/ee42b0f4-fbcd-425f-804e-02d791bc35f6.glb"
+    "glbUrl": "https://static.poly.pizza/ee42b0f4-fbcd-425f-804e-02d791bc35f6.glb",
+    "localFile": "review-fence-quaternius.glb"
   },
   "https://poly.pizza/m/F5I0Q7TwO5": {
     "title": "Dead Trees",
@@ -367,7 +403,8 @@
     "animated": false,
     "triangles": "",
     "imageUrl": "https://static.poly.pizza/65539ff7-ff6b-4036-ad02-8233b6ce748f.jpg",
-    "glbUrl": "https://static.poly.pizza/65539ff7-ff6b-4036-ad02-8233b6ce748f.glb"
+    "glbUrl": "https://static.poly.pizza/65539ff7-ff6b-4036-ad02-8233b6ce748f.glb",
+    "localFile": "review-dead-trees-quaternius.glb"
   },
   "https://poly.pizza/m/UTJHANd25O": {
     "title": "Sawmill",
@@ -377,7 +414,8 @@
     "animated": false,
     "triangles": 830,
     "imageUrl": "https://static.poly.pizza/7fadc165-8e58-4f51-9c2f-60ba8d5a0452.jpg",
-    "glbUrl": "https://static.poly.pizza/7fadc165-8e58-4f51-9c2f-60ba8d5a0452.glb"
+    "glbUrl": "https://static.poly.pizza/7fadc165-8e58-4f51-9c2f-60ba8d5a0452.glb",
+    "localFile": "review-sawmill-quaternius.glb"
   },
   "https://poly.pizza/m/6pwiq7hSrHr": {
     "title": "Tree",
@@ -387,7 +425,8 @@
     "animated": false,
     "triangles": 157,
     "imageUrl": "https://static.poly.pizza/25df0593-9c28-4487-81dc-1ff8ec9527dc.jpg",
-    "glbUrl": "https://static.poly.pizza/25df0593-9c28-4487-81dc-1ff8ec9527dc.glb"
+    "glbUrl": "https://static.poly.pizza/25df0593-9c28-4487-81dc-1ff8ec9527dc.glb",
+    "localFile": "review-tree-google.glb"
   },
   "https://poly.pizza/m/L4E32Wee6C": {
     "title": "Wood Log",
@@ -397,7 +436,8 @@
     "animated": false,
     "triangles": 202,
     "imageUrl": "https://static.poly.pizza/89d5c7b9-0735-4640-913d-87261dfecd32.jpg",
-    "glbUrl": "https://static.poly.pizza/89d5c7b9-0735-4640-913d-87261dfecd32.glb"
+    "glbUrl": "https://static.poly.pizza/89d5c7b9-0735-4640-913d-87261dfecd32.glb",
+    "localFile": "review-wood-log-quaternius.glb"
   },
   "https://poly.pizza/m/8C9NBoi9cA": {
     "title": "Wooden Wall",
@@ -407,7 +447,8 @@
     "animated": false,
     "triangles": 404,
     "imageUrl": "https://static.poly.pizza/43bf4a38-5d5d-4704-860c-ea13a894ff09.jpg",
-    "glbUrl": "https://static.poly.pizza/43bf4a38-5d5d-4704-860c-ea13a894ff09.glb"
+    "glbUrl": "https://static.poly.pizza/43bf4a38-5d5d-4704-860c-ea13a894ff09.glb",
+    "localFile": "review-wooden-wall-quaternius.glb"
   },
   "https://poly.pizza/m/YyAS0OHd4i": {
     "title": "Wood Chest",
@@ -417,7 +458,8 @@
     "animated": false,
     "triangles": 2914,
     "imageUrl": "https://static.poly.pizza/add356e4-ea70-46a0-82b1-a7ab1286abb7.jpg",
-    "glbUrl": "https://static.poly.pizza/add356e4-ea70-46a0-82b1-a7ab1286abb7.glb"
+    "glbUrl": "https://static.poly.pizza/add356e4-ea70-46a0-82b1-a7ab1286abb7.glb",
+    "localFile": "review-wood-chest-quaternius.glb"
   },
   "https://poly.pizza/m/8kjEXzHC0S": {
     "title": "Chest Open",
@@ -427,7 +469,8 @@
     "animated": false,
     "triangles": 2914,
     "imageUrl": "https://static.poly.pizza/df5d81d8-fcc3-49d4-ba73-885f6339923d.jpg",
-    "glbUrl": "https://static.poly.pizza/df5d81d8-fcc3-49d4-ba73-885f6339923d.glb"
+    "glbUrl": "https://static.poly.pizza/df5d81d8-fcc3-49d4-ba73-885f6339923d.glb",
+    "localFile": "review-chest-open-quaternius.glb"
   },
   "https://poly.pizza/m/9dubDMkAcZ5": {
     "title": "Flower",
@@ -437,7 +480,8 @@
     "animated": false,
     "triangles": 298,
     "imageUrl": "https://static.poly.pizza/30188ab9-1129-4335-b96c-d1625e2498b0.jpg",
-    "glbUrl": "https://static.poly.pizza/30188ab9-1129-4335-b96c-d1625e2498b0.glb"
+    "glbUrl": "https://static.poly.pizza/30188ab9-1129-4335-b96c-d1625e2498b0.glb",
+    "localFile": "review-flower-zoe.glb"
   },
   "https://poly.pizza/m/7EfDXOcziyF": {
     "title": "Water Can",
@@ -447,7 +491,8 @@
     "animated": false,
     "triangles": 566,
     "imageUrl": "https://static.poly.pizza/1de3bd62-5b00-4aca-bc27-b91167d90603.jpg",
-    "glbUrl": "https://static.poly.pizza/1de3bd62-5b00-4aca-bc27-b91167d90603.glb"
+    "glbUrl": "https://static.poly.pizza/1de3bd62-5b00-4aca-bc27-b91167d90603.glb",
+    "localFile": "review-water-can-zoe.glb"
   },
   "https://poly.pizza/m/WHc7dwttlk": {
     "title": "Fountain",
@@ -457,7 +502,8 @@
     "animated": false,
     "triangles": "",
     "imageUrl": "https://static.poly.pizza/45b4ed51-5391-4d9b-8788-726eb883fb9a.jpg",
-    "glbUrl": "https://static.poly.pizza/45b4ed51-5391-4d9b-8788-726eb883fb9a.glb"
+    "glbUrl": "https://static.poly.pizza/45b4ed51-5391-4d9b-8788-726eb883fb9a.glb",
+    "localFile": "review-fountain-isa.glb"
   },
   "https://poly.pizza/m/fq_bAKD1Khg": {
     "title": "Birds nest",
@@ -467,7 +513,8 @@
     "animated": false,
     "triangles": 619,
     "imageUrl": "https://static.poly.pizza/da7d3c58-4cfa-4ce7-9b04-dc1724d267cb.jpg",
-    "glbUrl": "https://static.poly.pizza/da7d3c58-4cfa-4ce7-9b04-dc1724d267cb.glb"
+    "glbUrl": "https://static.poly.pizza/da7d3c58-4cfa-4ce7-9b04-dc1724d267cb.glb",
+    "localFile": "review-birdnest-google.glb"
   },
   "https://poly.pizza/m/2lRubrT6Na": {
     "title": "Autumn Tree",
@@ -477,7 +524,8 @@
     "animated": false,
     "triangles": "",
     "imageUrl": "https://static.poly.pizza/653f3101-2c31-4d15-9e54-3d81aeca345a.jpg",
-    "glbUrl": "https://static.poly.pizza/653f3101-2c31-4d15-9e54-3d81aeca345a.glb"
+    "glbUrl": "https://static.poly.pizza/653f3101-2c31-4d15-9e54-3d81aeca345a.glb",
+    "localFile": "review-autumn-tree.glb"
   },
   "https://poly.pizza/m/56cDueZB7TR": {
     "title": "Oak Tree",
@@ -487,7 +535,8 @@
     "animated": false,
     "triangles": 1311,
     "imageUrl": "https://static.poly.pizza/8ce879fe-5bb3-4865-8cb0-0af039dd0c7b.jpg",
-    "glbUrl": "https://static.poly.pizza/8ce879fe-5bb3-4865-8cb0-0af039dd0c7b.glb"
+    "glbUrl": "https://static.poly.pizza/8ce879fe-5bb3-4865-8cb0-0af039dd0c7b.glb",
+    "localFile": "review-oak-tree.glb"
   },
   "https://poly.pizza/m/db1tjMhmiA": {
     "title": "Mushroom",
@@ -497,7 +546,8 @@
     "animated": false,
     "triangles": "",
     "imageUrl": "https://static.poly.pizza/c30dcc3b-c43d-4ce8-9b2d-6dd942b81fd7.jpg",
-    "glbUrl": "https://static.poly.pizza/c30dcc3b-c43d-4ce8-9b2d-6dd942b81fd7.glb"
+    "glbUrl": "https://static.poly.pizza/c30dcc3b-c43d-4ce8-9b2d-6dd942b81fd7.glb",
+    "localFile": "review-mushroom-quaternius.glb"
   },
   "https://poly.pizza/m/uwJ1rwrZlB": {
     "title": "Plant Big",
@@ -507,7 +557,8 @@
     "animated": false,
     "triangles": 112,
     "imageUrl": "https://static.poly.pizza/ddf51174-fd7b-4225-9696-1dce54f945c2.jpg",
-    "glbUrl": "https://static.poly.pizza/ddf51174-fd7b-4225-9696-1dce54f945c2.glb"
+    "glbUrl": "https://static.poly.pizza/ddf51174-fd7b-4225-9696-1dce54f945c2.glb",
+    "localFile": "review-plant-big-quaternius.glb"
   },
   "https://poly.pizza/m/7HYR2s9JVi": {
     "title": "Mountain",
@@ -517,7 +568,8 @@
     "animated": false,
     "triangles": 194,
     "imageUrl": "https://static.poly.pizza/5642bd4a-1742-4025-9700-511a7a55c0b2.jpg",
-    "glbUrl": "https://static.poly.pizza/5642bd4a-1742-4025-9700-511a7a55c0b2.glb"
+    "glbUrl": "https://static.poly.pizza/5642bd4a-1742-4025-9700-511a7a55c0b2.glb",
+    "localFile": "review-mountain-rts.glb"
   },
   "https://poly.pizza/m/faUostvShTI": {
     "title": "Ocean",
@@ -527,7 +579,8 @@
     "animated": false,
     "triangles": 800,
     "imageUrl": "https://static.poly.pizza/24a1b3b5-fc90-47bc-8e22-02914324cf8d.jpg",
-    "glbUrl": "https://static.poly.pizza/24a1b3b5-fc90-47bc-8e22-02914324cf8d.glb"
+    "glbUrl": "https://static.poly.pizza/24a1b3b5-fc90-47bc-8e22-02914324cf8d.glb",
+    "localFile": "review-ocean-google.glb"
   },
   "https://poly.pizza/m/WUbU1Nct2W": {
     "title": "Windmill",
@@ -537,7 +590,8 @@
     "animated": false,
     "triangles": 1714,
     "imageUrl": "https://static.poly.pizza/6bf79810-ea32-4451-84e9-221e69020a40.jpg",
-    "glbUrl": "https://static.poly.pizza/6bf79810-ea32-4451-84e9-221e69020a40.glb"
+    "glbUrl": "https://static.poly.pizza/6bf79810-ea32-4451-84e9-221e69020a40.glb",
+    "localFile": "review-windmill-rts.glb"
   },
   "https://poly.pizza/m/c1-hm3Zs-8U": {
     "title": "Lighthouse",
@@ -547,7 +601,8 @@
     "animated": false,
     "triangles": 1642,
     "imageUrl": "https://static.poly.pizza/f718bd9c-448a-43c5-8d61-0068afd98d29.jpg",
-    "glbUrl": "https://static.poly.pizza/f718bd9c-448a-43c5-8d61-0068afd98d29.glb"
+    "glbUrl": "https://static.poly.pizza/f718bd9c-448a-43c5-8d61-0068afd98d29.glb",
+    "localFile": "review-lighthouse-cgart.glb"
   },
   "https://poly.pizza/m/CygapExMf5": {
     "title": "Small Watch Tower",
@@ -557,7 +612,8 @@
     "animated": false,
     "triangles": 588,
     "imageUrl": "https://static.poly.pizza/8bec6466-329a-4f83-99d9-600a00e2c437.jpg",
-    "glbUrl": "https://static.poly.pizza/8bec6466-329a-4f83-99d9-600a00e2c437.glb"
+    "glbUrl": "https://static.poly.pizza/8bec6466-329a-4f83-99d9-600a00e2c437.glb",
+    "localFile": "review-watch-tower-rts.glb"
   },
   "https://poly.pizza/m/nELNHkk0Uh": {
     "title": "Small Farm",
@@ -567,7 +623,8 @@
     "animated": false,
     "triangles": 2232,
     "imageUrl": "https://static.poly.pizza/78185f81-eaee-42bb-896b-03b4af09985f.jpg",
-    "glbUrl": "https://static.poly.pizza/78185f81-eaee-42bb-896b-03b4af09985f.glb"
+    "glbUrl": "https://static.poly.pizza/78185f81-eaee-42bb-896b-03b4af09985f.glb",
+    "localFile": "review-small-farm-rts.glb"
   },
   "https://poly.pizza/m/jSqGy8V0MQ": {
     "title": "Market Stalls",
@@ -577,7 +634,8 @@
     "animated": false,
     "triangles": 3896,
     "imageUrl": "https://static.poly.pizza/5db05200-3d40-4d9b-b1b1-7ffec481e1b4.jpg",
-    "glbUrl": "https://static.poly.pizza/5db05200-3d40-4d9b-b1b1-7ffec481e1b4.glb"
+    "glbUrl": "https://static.poly.pizza/5db05200-3d40-4d9b-b1b1-7ffec481e1b4.glb",
+    "localFile": "review-market-stalls-rts.glb"
   },
   "https://poly.pizza/m/JrFL3mLOKg": {
     "title": "Storage Shed",
@@ -587,7 +645,8 @@
     "animated": false,
     "triangles": 5236,
     "imageUrl": "https://static.poly.pizza/5f6fd867-1979-4bd1-a2f9-99627cf86ac3.jpg",
-    "glbUrl": "https://static.poly.pizza/5f6fd867-1979-4bd1-a2f9-99627cf86ac3.glb"
+    "glbUrl": "https://static.poly.pizza/5f6fd867-1979-4bd1-a2f9-99627cf86ac3.glb",
+    "localFile": "review-storage-shed-rts.glb"
   },
   "https://poly.pizza/m/0TsHLxX6CB": {
     "title": "Village Market",
@@ -597,7 +656,8 @@
     "animated": false,
     "triangles": 6986,
     "imageUrl": "https://static.poly.pizza/d99b4be3-5157-4dda-b308-ad77acbe8801.jpg",
-    "glbUrl": "https://static.poly.pizza/d99b4be3-5157-4dda-b308-ad77acbe8801.glb"
+    "glbUrl": "https://static.poly.pizza/d99b4be3-5157-4dda-b308-ad77acbe8801.glb",
+    "localFile": "review-village-market-rts.glb"
   },
   "https://poly.pizza/m/cwWP6GkoJc": {
     "title": "Wooden Fortress",
@@ -607,7 +667,8 @@
     "animated": false,
     "triangles": 8372,
     "imageUrl": "https://static.poly.pizza/fc0c763a-3a76-4af3-b89e-8901dcb39abb.jpg",
-    "glbUrl": "https://static.poly.pizza/fc0c763a-3a76-4af3-b89e-8901dcb39abb.glb"
+    "glbUrl": "https://static.poly.pizza/fc0c763a-3a76-4af3-b89e-8901dcb39abb.glb",
+    "localFile": "review-wooden-fortress-rts.glb"
   },
   "https://poly.pizza/m/1HreVSktbPG": {
     "title": "Hummingbird",
@@ -617,7 +678,8 @@
     "animated": false,
     "triangles": 352,
     "imageUrl": "https://static.poly.pizza/d55473c8-ebe6-4eab-8cd7-d8825918df77.jpg",
-    "glbUrl": "https://static.poly.pizza/d55473c8-ebe6-4eab-8cd7-d8825918df77.glb"
+    "glbUrl": "https://static.poly.pizza/d55473c8-ebe6-4eab-8cd7-d8825918df77.glb",
+    "localFile": "review-hummingbird.glb"
   },
   "https://poly.pizza/m/1MIvWQ5Q3R9": {
     "title": "Crow",
@@ -627,7 +689,8 @@
     "animated": false,
     "triangles": 682,
     "imageUrl": "https://static.poly.pizza/1c028e7d-76a8-4711-b6e9-b279e71f985b.jpg",
-    "glbUrl": "https://static.poly.pizza/1c028e7d-76a8-4711-b6e9-b279e71f985b.glb"
+    "glbUrl": "https://static.poly.pizza/1c028e7d-76a8-4711-b6e9-b279e71f985b.glb",
+    "localFile": "review-crow.glb"
   },
   "https://poly.pizza/m/6ktZgxSVVn1": {
     "title": "Bee",
@@ -637,7 +700,8 @@
     "animated": false,
     "triangles": 568,
     "imageUrl": "https://static.poly.pizza/6586f5d6-ca05-4838-950c-7d008a610ab0.jpg",
-    "glbUrl": "https://static.poly.pizza/6586f5d6-ca05-4838-950c-7d008a610ab0.glb"
+    "glbUrl": "https://static.poly.pizza/6586f5d6-ca05-4838-950c-7d008a610ab0.glb",
+    "localFile": "review-bee-jeremy.glb"
   },
   "https://poly.pizza/m/Bc97C66HKi": {
     "title": "Fox",
@@ -647,7 +711,8 @@
     "animated": true,
     "triangles": 1826,
     "imageUrl": "https://static.poly.pizza/e18e86df-1692-48d8-ac6e-1e25ab4ad574.jpg",
-    "glbUrl": "https://static.poly.pizza/e18e86df-1692-48d8-ac6e-1e25ab4ad574.glb"
+    "glbUrl": "https://static.poly.pizza/e18e86df-1692-48d8-ac6e-1e25ab4ad574.glb",
+    "localFile": "review-fox-quaternius.glb"
   },
   "https://poly.pizza/m/tQdzbZ1Cmw": {
     "title": "Stag",
@@ -657,7 +722,8 @@
     "animated": true,
     "triangles": 1933,
     "imageUrl": "https://static.poly.pizza/a9c69fbc-bf7c-4585-9a49-a82e0be1ac6b.jpg",
-    "glbUrl": "https://static.poly.pizza/a9c69fbc-bf7c-4585-9a49-a82e0be1ac6b.glb"
+    "glbUrl": "https://static.poly.pizza/a9c69fbc-bf7c-4585-9a49-a82e0be1ac6b.glb",
+    "localFile": "review-stag-quaternius.glb"
   },
   "https://poly.pizza/m/T6Cs7tmMHJ": {
     "title": "Deer",
@@ -667,7 +733,8 @@
     "animated": true,
     "triangles": 1892,
     "imageUrl": "https://static.poly.pizza/4b6c2a41-43c7-404c-ae37-e8c4645ff93b.jpg",
-    "glbUrl": "https://static.poly.pizza/4b6c2a41-43c7-404c-ae37-e8c4645ff93b.glb"
+    "glbUrl": "https://static.poly.pizza/4b6c2a41-43c7-404c-ae37-e8c4645ff93b.glb",
+    "localFile": "review-deer-quaternius.glb"
   },
   "https://poly.pizza/m/P1gU3Qkr9r": {
     "title": "Wolf",
@@ -677,7 +744,8 @@
     "animated": true,
     "triangles": 1928,
     "imageUrl": "https://static.poly.pizza/f1d12388-e39b-4157-b32a-646a1d089fc4.jpg",
-    "glbUrl": "https://static.poly.pizza/f1d12388-e39b-4157-b32a-646a1d089fc4.glb"
+    "glbUrl": "https://static.poly.pizza/f1d12388-e39b-4157-b32a-646a1d089fc4.glb",
+    "localFile": "review-wolf-quaternius.glb"
   },
   "https://poly.pizza/m/y4wdQpg767": {
     "title": "Shiba Inu",
@@ -687,6 +755,7 @@
     "animated": true,
     "triangles": 1812,
     "imageUrl": "https://static.poly.pizza/ba6d0ee3-bcc0-4ef0-9d3c-a3e245b41c77.jpg",
-    "glbUrl": "https://static.poly.pizza/ba6d0ee3-bcc0-4ef0-9d3c-a3e245b41c77.glb"
+    "glbUrl": "https://static.poly.pizza/ba6d0ee3-bcc0-4ef0-9d3c-a3e245b41c77.glb",
+    "localFile": "review-shiba-quaternius.glb"
   }
 }

@@ -5,10 +5,8 @@ interface MobileControlsCallbacks {
   onActivate: () => void;
   onInteract: () => void;
   onPulse: () => void;
-  onGuide: () => void;
 }
 
-const JOYSTICK_RADIUS = 46;
 const LOOK_SENSITIVITY = 1.15;
 
 export class MobileControls {
@@ -39,19 +37,19 @@ export class MobileControls {
     this.stick.className = 'mobile-stick';
     this.knob.className = 'mobile-stick-knob';
     this.stick.appendChild(this.knob);
-    const moveLabel = document.createElement('div');
-    moveLabel.className = 'mobile-control-label';
-    moveLabel.textContent = 'Move';
-    moveCluster.append(this.stick, moveLabel);
+    this.stick.setAttribute('aria-label', 'Movement pad');
+    moveCluster.append(this.stick);
 
     const buttons = document.createElement('div');
     buttons.className = 'mobile-action-cluster';
     buttons.append(
       this.createHoldButton('Dash', 'ShiftLeft', callbacks.onActivate),
-      this.createTapButton('Jump', 'Space', callbacks.onActivate),
+      this.createActionButton('Jump', () => {
+        callbacks.onActivate();
+        this.input.requestJump();
+      }),
       this.createActionButton('Use', callbacks.onInteract, true),
       this.createActionButton('Pulse', callbacks.onPulse),
-      this.createActionButton('Guide', callbacks.onGuide),
     );
 
     this.root.append(this.lookPad, moveCluster, buttons);
@@ -79,7 +77,7 @@ export class MobileControls {
       this.resetStick();
       this.resetLook();
       this.input.setVirtualKey('ShiftLeft', false);
-      this.input.setVirtualKey('Space', false);
+      this.input.clearJumpRequests();
     }
   }
 
@@ -100,7 +98,7 @@ export class MobileControls {
 
   private bindStick(): void {
     this.stick.addEventListener('pointerdown', (event) => {
-      if (!this.visible || !this.active) {
+      if (!this.visible || !this.active || this.activeStickPointer !== null) {
         return;
       }
       event.preventDefault();
@@ -118,16 +116,16 @@ export class MobileControls {
       this.updateStick(event);
     });
 
-    for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-      this.stick.addEventListener(eventName, () => {
-        this.resetStick();
+    for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
+      this.stick.addEventListener(eventName, event => {
+        if (event.pointerId === this.activeStickPointer) this.resetStick();
       });
     }
   }
 
   private bindLookPad(): void {
     this.lookPad.addEventListener('pointerdown', (event) => {
-      if (!this.visible || !this.active) {
+      if (!this.visible || !this.active || this.activeLookPointer !== null) {
         return;
       }
       event.preventDefault();
@@ -151,9 +149,9 @@ export class MobileControls {
       this.lastLookY = event.clientY;
     });
 
-    for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-      this.lookPad.addEventListener(eventName, () => {
-        this.resetLook();
+    for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
+      this.lookPad.addEventListener(eventName, event => {
+        if (event.pointerId === this.activeLookPointer) this.resetLook();
       });
     }
   }
@@ -164,13 +162,14 @@ export class MobileControls {
     const centerY = bounds.top + bounds.height / 2;
     const rawX = event.clientX - centerX;
     const rawY = event.clientY - centerY;
-    const distance = Math.min(JOYSTICK_RADIUS, Math.hypot(rawX, rawY));
+    const radius = Math.max(1, (this.stick.clientWidth - this.knob.offsetWidth) / 2);
+    const distance = Math.min(radius, Math.hypot(rawX, rawY));
     const angle = Math.atan2(rawY, rawX);
     const x = Math.cos(angle) * distance;
     const y = Math.sin(angle) * distance;
 
     this.knob.style.transform = `translate(${x}px, ${y}px)`;
-    this.input.setVirtualMove(x / JOYSTICK_RADIUS, -y / JOYSTICK_RADIUS);
+    this.input.setVirtualMove(x / radius, -y / radius);
   }
 
   private resetStick(): void {
@@ -203,26 +202,6 @@ export class MobileControls {
         this.input.setVirtualKey(keyCode, false);
       });
     }
-    return button;
-  }
-
-  private createTapButton(
-    label: string,
-    keyCode: string,
-    onActivate: () => void,
-  ): HTMLButtonElement {
-    const button = this.createButton(label);
-    button.addEventListener('pointerdown', (event) => {
-      if (!this.active) {
-        return;
-      }
-      event.preventDefault();
-      onActivate();
-      this.input.setVirtualKey(keyCode, true);
-      window.setTimeout(() => {
-        this.input.setVirtualKey(keyCode, false);
-      }, 160);
-    });
     return button;
   }
 

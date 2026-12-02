@@ -6,7 +6,8 @@
     "regionId": "cinder_meadow",
     "prerequisites": [],
     "vitalityReward": 30,
-    "description": "Sweep the gray choke from the meadow floor so roots can breathe."
+    "description": "Sweep the gray choke from the meadow floor so roots can breathe.",
+    "resultDescription": "Fresh shoots have broken through the ash around the potting shed."
   },
   {
     "id": "ring_wind_chimes",
@@ -15,7 +16,8 @@
     "regionId": "cinder_meadow",
     "prerequisites": ["clear_ash_beds"],
     "vitalityReward": 30,
-    "description": "Reset the meadow chimes and let the warm wind move again."
+    "description": "Reset the meadow chimes and let the warm wind move again.",
+    "resultDescription": "The meadow chimes are ringing above the new growth."
   },
   {
     "id": "guide_foxes_home",
@@ -24,6 +26,7 @@
     "regionId": "cinder_meadow",
     "prerequisites": ["ring_wind_chimes"],
     "vitalityReward": 30,
-    "description": "Lead the frightened meadow foxes back to their lit burrows."
+    "description": "Lead the frightened meadow foxes back to their lit burrows.",
+    "resultDescription": "The pen stands open. Foxes follow their scent trail home through the barley."
   }
 ]

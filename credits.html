@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#182c24" />
+    <meta name="description" content="Discover how Burconsult’s original Bloombound jam game grew into version 2.0, and meet the artists and voices behind the four pocket gardens." />
+    <title>About &amp; credits · Bloombound</title>
+    <link rel="icon" href="/ui/grove-mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/ui/about.css" />
+  </head>
+  <body id="top">
+    <a class="skip-link" href="#gardens">Skip to the pocket gardens</a>
+    <header class="hero">
+      <div class="page-width">
+        <nav class="masthead" aria-label="Page navigation">
+          <a href="/" class="brand" data-game-link>
+            <img src="/ui/grove-mark.svg" width="30" height="30" alt="" /><span>Heart Grove</span>
+          </a>
+          <div class="nav-links">
+            <a href="#credits">Credits</a>
+            <a href="/" class="game-link" data-game-link>
+              <span data-game-label>Play Bloombound</span><span aria-hidden="true"> &rarr;</span>
+            </a>
+          </div>
+        </nav>
+        <div class="hero-copy">
+          <h1><span>About · Version 2.0</span> Bloombound</h1>
+          <p>A wick glimmers on a misty path. Beyond it, Juniper waits by a fading tree. Your work as a gardener starts with that one small light.</p>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section class="gardens page-width" id="gardens" aria-labelledby="gardens-heading">
+        <h2 id="gardens-heading">The pocket gardens</h2>
+        <p class="intro">Four gates share the Heart Tree’s roots. Step through each one and help its keeper bring a little life back to the valley.</p>
+        <ul class="garden-list">
+          <li>
+            <div class="vista sunken" aria-hidden="true"></div>
+            <h3>Sunken Garden</h3>
+            <p>Bring water to the lotus beds and free the bees.</p>
+          </li>
+          <li>
+            <div class="vista cinder" aria-hidden="true"></div>
+            <h3>Cinder Meadow</h3>
+            <p>Ring the copper chimes and lead the foxes home.</p>
+          </li>
+          <li>
+            <div class="vista mosslight" aria-hidden="true"></div>
+            <h3>Mosslight Hollow</h3>
+            <p>Rekindle the lantern fungi and listen to the Whisper Tree.</p>
+          </li>
+          <li>
+            <div class="vista ridge" aria-hidden="true"></div>
+            <h3>Cloudmill Ridge</h3>
+            <p>Set the mill turning and call the flock into the updraft.</p>
+          </li>
+        </ul>
+        <p class="play-notes"><strong>Playing in your browser</strong> The gardens use WebGL&nbsp;2 and support keyboard, mouse, and touch. Open the in-game Guide for controls, subtitles, and reduced motion. Your journey saves in this browser when local storage is available.</p>
+      </section>
+
+      <section class="credits" id="credits" aria-labelledby="credits-heading">
+        <div class="credits-layout page-width">
+          <div class="credits-author">
+            <h2 id="credits-heading">Credits</h2>
+            <p>Last updated <time datetime="2026-12">December 2026</time>.</p>
+            <a class="source-link" href="https://github.com/burconsult/BloomBound">Source on GitHub <span aria-hidden="true">↗</span></a>
+          </div>
+          <div>
+            <div class="edition-history">
+              <section aria-labelledby="edition-one">
+                <h3 id="edition-one">Version 1.0 <span>The jam original</span></h3>
+                <p><a href="https://x.com/burconsult">Burconsult</a> made the first Bloombound for the Vive Jam 2026 competition. Quaternius’s Adventurer was the gardener who first walked through Heart Grove’s four gates. The gardens combined imported scenery with shapes built in Three.js.</p>
+              </section>
+              <section aria-labelledby="edition-two">
+                <h3 id="edition-two">Version 2.0 <span>The valley in bloom</span></h3>
+                <p>Burconsult revisited the game with OpenAI GPT 6.2 Astra in Codex. Three.js now builds the gardener, keepers, wildlife, and scenery directly in the game. Turn a stone channel in Sunken Garden and you can watch water reach the lotus beds. Restore all four gardens and Juniper saves you the first dance.</p>
+              </section>
+            </div>
+            <dl class="credit-list">
+              <div>
+                <dt>Illustration</dt>
+                <dd>OpenAI ImageGen supplied the title illustration, five painted horizons, and the views through the gates.</dd>
+              </div>
+              <div>
+                <dt>Voices &amp; sound</dt>
+                <dd><a href="https://elevenlabs.io/">ElevenLabs</a> supplied the keepers’ voices and sound effects. Their recordings play alongside original footfalls, garden sounds, and the Night Bloom Reel.</dd>
+              </div>
+              <div>
+                <dt>Development</dt>
+                <dd>Built with <a href="https://threejs.org/">Three.js</a>, <a href="https://www.typescriptlang.org/">TypeScript</a>, <a href="https://vite.dev/">Vite</a>, and <a href="https://github.com/pmndrs/drei-vanilla">@pmndrs/vanilla</a>. The game is hosted on <a href="https://vercel.com/">Vercel</a>, with <a href="https://vercel.com/docs/analytics">Vercel Analytics</a> and optional <a href="https://upstash.com/">Upstash</a> public counters.</dd>
+              </div>
+              <div>
+                <dt>Typography</dt>
+                <dd><a href="/ui/Cormorant-Garamond-LICENSE.txt">Cormorant Garamond</a> and <a href="/ui/Nunito-Sans-LICENSE.txt">Nunito Sans</a> are bundled under the SIL Open Font License.</dd>
+              </div>
+              <div>
+                <dt>Reference Garden</dt>
+                <dd>The separate Reference Garden preserves imported models from version 1.0 alongside others tried during development. The collection includes work by <a href="https://poly.pizza/u/Quaternius">Quaternius</a>, Poly by Google, and other <a href="https://poly.pizza/">Poly Pizza</a> artists, along with RTS scenery packs and creator-supplied props. The <a href="/asset-catalogue.html">model catalogue</a> and <a href="/artist-credits.html">individual artist credits</a> list sources and licenses.</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="page-width">
+      <a href="/" class="footer-link" data-game-link><span aria-hidden="true">← </span><span data-game-label>Play Bloombound</span></a>
+      <a href="#top" aria-label="Back to top">Back to top ↑</a>
+    </footer>
+    <script type="module" src="/src/ui/companionNavigation.ts"></script>
+  </body>
+</html>

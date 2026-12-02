@@ -5,70 +5,15 @@ import {
   Group,
   Mesh,
   MeshStandardMaterial,
-  OctahedronGeometry,
   SphereGeometry,
   TorusGeometry,
 } from 'three';
 import {
-  BLOOM_CHARM_RECIPE,
   BLOOM_LANTERN_RECIPE,
   MEADOW_CAGE_RECIPE,
   PATH_BEACON_RECIPE,
 } from './PropRecipes';
 import { applyShadowPolicy } from './PrefabFactory';
-
-export function createBloomCharmProp(accent: string): {
-  group: Group;
-  glowMaterials: MeshStandardMaterial[];
-} {
-  const group = new Group();
-  const glowMaterials: MeshStandardMaterial[] = [];
-
-  const coreMaterial = new MeshStandardMaterial({
-    color: BLOOM_CHARM_RECIPE.palette.body ?? '#fff3d2',
-    emissive: new Color(accent),
-    emissiveIntensity: BLOOM_CHARM_RECIPE.glowIntensity,
-    roughness: 0.18,
-  });
-  const petalMaterial = new MeshStandardMaterial({
-    color: '#ffe9c1',
-    emissive: new Color(accent),
-    emissiveIntensity: 0.36,
-    roughness: 0.22,
-  });
-  const haloMaterial = new MeshStandardMaterial({
-    color: accent,
-    emissive: new Color(accent),
-    emissiveIntensity: 0.22,
-    roughness: 0.18,
-    transparent: true,
-    opacity: 0.82,
-  });
-  glowMaterials.push(coreMaterial, petalMaterial, haloMaterial);
-
-  const core = new Mesh(new OctahedronGeometry(0.24, 1), coreMaterial);
-  core.name = 'charm-core';
-  core.scale.set(0.92, 1.42, 0.92);
-  core.userData.forceShadow = true;
-  group.add(core);
-
-  for (const rotation of [0, Math.PI / 2]) {
-    const petal = new Mesh(new SphereGeometry(0.12, 10, 10), petalMaterial.clone());
-    petal.scale.set(0.5, 1.6, 0.3);
-    petal.rotation.z = rotation;
-    group.add(petal);
-    glowMaterials.push(petal.material as MeshStandardMaterial);
-  }
-
-  const halo = new Mesh(new TorusGeometry(0.22, 0.02, 8, 18), haloMaterial);
-  halo.name = 'charm-halo';
-  halo.rotation.x = Math.PI / 2;
-  halo.position.y = 0.02;
-  group.add(halo);
-
-  applyShadowPolicy(group);
-  return { group, glowMaterials };
-}
 
 export function createPathBeaconProp(accent: string): {
   group: Group;

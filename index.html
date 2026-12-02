@@ -8,22 +8,20 @@
     />
     <meta
       name="description"
-      content="Bloombound is an instant-play web 3D restoration adventure built for the Vibe Coding Game Jam."
+      content="Follow the lanterns to Heart Grove. Restore four pocket gardens and bring the valley back to life in a short, whimsical 3D adventure."
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Fraunces:opsz,wght,SOFT@9..144,600..800,100&family=Nunito+Sans:wght@400;600;700;800&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23081320'/%3E%3Ccircle cx='32' cy='34' r='18' fill='%238ff0b2'/%3E%3Cpath d='M32 12c8 6 12 13 12 22 0 6-5 11-12 11S20 40 20 34c0-9 4-16 12-22z' fill='%23fff2bd' fill-opacity='.72'/%3E%3C/svg%3E"
-    />
+    <meta name="theme-color" content="#1b342a" />
+    <link rel="icon" href="/ui/grove-mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="/ui/heart-grove.webp" as="image" />
     <title>Bloombound</title>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <section id="game-boot" class="boot-screen" role="status">
+        <h1>Bloombound</h1><p>Opening Heart Grove…</p>
+        <noscript>Enable JavaScript to play.</noscript>
+      </section>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

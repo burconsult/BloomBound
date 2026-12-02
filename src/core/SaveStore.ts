@@ -1,12 +1,13 @@
-import type { RegionSaveState, RegionStage, SaveData } from '../world/types';
+import { browserStorage } from './BrowserStorage';
+import type { GroveMilestone, RegionSaveState, RegionStage, SaveData } from '../world/types';
 
 const SAVE_KEY = 'bloombound-save';
 const BACKUP_KEY = 'bloombound-save-recovery';
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 6;
 
 export class SaveStore {
   load(): SaveData | null {
-    const raw = safeGetItem(SAVE_KEY);
+    const raw = browserStorage.getItem(SAVE_KEY);
     if (!raw) {
       return null;
     }
@@ -32,25 +33,14 @@ export class SaveStore {
     if (!normalized) {
       throw new Error('Refused to write invalid Bloombound save data.');
     }
-    localStorage.setItem(SAVE_KEY, JSON.stringify(normalized));
-  }
-
-  reset(): void {
-    localStorage.removeItem(SAVE_KEY);
+    browserStorage.setItem(SAVE_KEY, JSON.stringify(normalized));
   }
 
   private preserveForRecovery(raw: string): void {
-    try {
-      localStorage.setItem(
-        BACKUP_KEY,
-        JSON.stringify({
-          capturedAt: new Date().toISOString(),
-          raw,
-        }),
-      );
-    } catch {
-      // Storage can be unavailable in private or quota-constrained sessions.
-    }
+    browserStorage.setItem(
+      BACKUP_KEY,
+      JSON.stringify({ capturedAt: new Date().toISOString(), raw }),
+    );
   }
 }
 
@@ -80,6 +70,14 @@ export function migrateSaveData(value: unknown): SaveData | null {
   const rawCollectibles = isRecord(value.collectibles) ? value.collectibles : {};
   const rawJourney = isRecord(value.journey) ? value.journey : {};
   const rawNpcState = isRecord(value.npcState) ? value.npcState : {};
+  const formerJourney = rawJourney.firstBloomComplete === true ||
+    Object.values(regions).some(region => region.completedTasks.length > 0) ||
+    stringArray(rawCollectibles.collectedCharmIds).length > 0 ||
+    stringArray(rawJourney.talkedNpcIds).length > 0 ||
+    stringArray(rawJourney.interactedCreatureIds).length > 0;
+  const milestones: readonly GroveMilestone[] = ['trail', 'lantern', 'gardens', 'celebrated', 'farewell'];
+  const milestone = milestones.find(step => step === rawJourney.groveMilestone) ??
+    (formerJourney ? 'gardens' : 'trail');
   const npcState: Record<string, RegionStage> = {};
   for (const [npcId, stage] of Object.entries(rawNpcState)) {
     if (stage === 'blighted' || stage === 'awakening' || stage === 'thriving') {
@@ -104,18 +102,12 @@ export function migrateSaveData(value: unknown): SaveData | null {
       unlockFlags: stringArray(rawCollectibles.unlockFlags),
     },
     journey: {
+      groveMilestone: milestone,
       talkedNpcIds: stringArray(rawJourney.talkedNpcIds),
       interactedCreatureIds: stringArray(rawJourney.interactedCreatureIds),
+      firstBloomComplete: rawJourney.firstBloomComplete === true,
     },
   };
-}
-
-function safeGetItem(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

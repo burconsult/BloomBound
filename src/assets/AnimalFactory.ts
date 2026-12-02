@@ -1,233 +1,236 @@
-import {
-  BoxGeometry,
-  Color,
-  ConeGeometry,
-  Group,
-  Mesh,
-  MeshStandardMaterial,
-  SphereGeometry,
-} from 'three';
-import {
-  assertLiveImportedAsset,
-  getImportedAssetModelSpec,
-  type ImportedAssetRenderSpec,
-} from './ImportedAssetCatalog';
-import {
-  REVIEW_FOX_ROLES,
-  createImportedTheme,
-} from './ImportedCharacterThemes';
-import { createImportedReviewFigure } from './ImportedReviewFigure';
-import { FOX_RECIPE } from './AnimalRecipes';
-import { applyShadowPolicy } from './PrefabFactory';
+import { Color, Float32BufferAttribute, Group, MathUtils } from 'three';
+import { createGroundingShadow } from './GroundingShadow';
+import { FaunaSculpt, coatMaterial, fallowMaterial } from './FaunaSculpt';
+import { woodlandPortrait, type WoodlandSpecies } from './WoodlandPortrait';
+import { woodlandLeg, footfall } from './WoodlandGait';
+export type { WoodlandSpecies } from './WoodlandPortrait';
 
 export interface AnimalVisualRig {
   object: Group;
-  update(elapsed: number): void;
-  setMoving(moving: boolean, sprinting: boolean): void;
-  triggerIdleGesture?(): void;
+  update(elapsed: number, reducedMotion?: boolean): void;
+  setMoving(moving: boolean, sprinting: boolean, speed?: number): void;
+  greet(): void;
+  triggerIdleGesture(): void;
 }
 
-export type AmbientAnimalAssetId =
-  | 'review-animal-fox'
-  | 'review-animal-wolf'
-  | 'review-animal-shiba'
-  | 'review-animal-deer'
-  | 'review-animal-stag';
-
-export function createFoxVisual(accent = '#ffc57b'): AnimalVisualRig {
-  const fallback = createProceduralFoxFallback(accent);
-  const imported = createImportedReviewFigure({
-    ...getImportedAssetModelSpec('review-animal-fox', {
-      targetHeight: 0.84,
-    }),
-    yaw: 0,
-    bobAmplitude: 0,
-    bobSpeed: 0,
-    fallback,
-    materialRoles: REVIEW_FOX_ROLES,
-    theme: createImportedTheme({
-      skin: '#f2ead8',
-      primary: '#d68b53',
-      secondary: '#f5d7b8',
-      accent,
-      metal: '#c9c2b5',
-      trim: '#fff2dd',
-      hair: '#6c4634',
-      boots: '#3f2f2b',
-      neutral: '#80675f',
-      eyes: '#23211f',
-    }),
-    allowGlow: false,
-    ambientClipMatchers: ['idle_2_headlow', 'idle_2', 'idle', 'eating'],
-    interactionClipMatchers: ['walk', 'gallop'],
-  });
-
-  return {
-    object: imported.group,
-    update(elapsed) {
-      imported.update(elapsed);
-    },
-    setMoving(moving, sprinting) {
-      if (moving) {
-        imported.setLoop([sprinting ? 'gallop' : 'walk', 'walk']);
-        return;
-      }
-      imported.setLoop(['idle_2_headlow', 'idle_2', 'idle']);
-    },
-    triggerIdleGesture() {
-      imported.triggerInteraction(['eating', 'idle_2_headlow', 'idle_2', 'idle']);
-    },
-  };
-}
-
-export function createImportedAnimalVisual(
-  assetId: AmbientAnimalAssetId,
-  overrides: Partial<ImportedAssetRenderSpec> = {},
+const coats = {
+  fox: { back: '#ad502e', side: '#db8146', belly: '#fff0cd', guard: '#724536', socks: '#533c39' },
+  wolf: { back: '#4b5968', side: '#83999e', belly: '#e0e0c6', guard: '#485461', socks: '#727e80' },
+  deer: { back: '#86604a', side: '#b7835d', belly: '#ede0c1', guard: '#6c5142', socks: '#846c55' },
+};
+export function createWoodlandAnimal(
+  species: WoodlandSpecies,
+  height = species === 'fox' ? 0.84 : 0.92,
+  options: { antlers?: boolean } = {},
 ): AnimalVisualRig {
-  assertLiveImportedAsset(assetId);
-  const imported = createImportedReviewFigure({
-    ...getImportedAssetModelSpec(assetId, overrides),
-    bobAmplitude: 0,
-    bobSpeed: 0,
-    yaw: overrides.yaw ?? 0,
-  });
-
-  return {
-    object: imported.group,
-    update(elapsed) {
-      imported.update(elapsed);
+  const deer = species === 'deer',
+    wolf = species === 'wolf',
+    pelt = coats[species];
+  const material = coatMaterial();
+  const object = new Group(),
+    model = new Group();
+  const crowned = deer && Boolean(options.antlers);
+  object.name = crowned ? 'Garden stag' : 'Garden ' + species;
+  object.add(model);
+  const shoulder = deer ? 0.64 : wolf ? 0.53 : 0.47;
+  const offset = shoulder - 0.47;
+  const torso = new FaunaSculpt();
+  const saddle = new Color(wolf ? '#3b4c60' : deer ? '#8c6049' : '#a65031');
+  torso.coat(
+    [
+      [-0.53, 0.53, 0.008, 0.038],
+      [-0.47, 0.52, 0.113, 0.154],
+      [-0.32, 0.53, deer ? 0.16 : 0.174, 0.195],
+      [-0.205, 0.548, wolf ? 0.165 : 0.144, deer ? 0.163 : 0.151],
+      [-0.085, 0.546, 0.152, deer ? 0.173 : 0.156],
+      [0.1, 0.53, 0.169, wolf ? 0.224 : 0.188],
+      [0.27, 0.55, 0.178, 0.219],
+      [0.37, 0.58, 0.143, 0.164],
+      [0.415, 0.602, 0.066, 0.084],
+      [0.436, 0.605, 0.006, 0.013],
+    ],
+    pelt.back,
+    pelt.side,
+    pelt.belly,
+    28,
+    (tint, z, top) => {
+      const mantle = MathUtils.smoothstep(top, 0.17 + 0.21 * Math.sin(z * 6.7), 0.94);
+      tint.lerp(saddle, mantle * (wolf ? 0.87 : 0.48));
     },
-    setMoving(moving, sprinting) {
-      if (moving) {
-        imported.setLoop([sprinting ? 'gallop' : 'walk', 'walk']);
-        return;
+    4,
+  );
+  const neckTop = deer ? 0.9 : 0.738;
+  const neck = new FaunaSculpt();
+  const neckBase = 0.51,
+    neckZ = 0.25;
+  // Fair the throat into the chest; the curved bib is painted into the same continuous surface.
+  neck.neck(
+    [
+      [-0.055, 0.13, 0.103, -0.043],
+      [0.028, 0.157, 0.142, -0.015],
+      [0.089, 0.151, 0.142, 0.025],
+      [0.144, deer ? 0.106 : 0.138, 0.118, 0.054],
+      [neckTop - neckBase - 0.033, deer ? 0.078 : 0.113, 0.105, 0.086],
+      [neckTop - neckBase + 0.032, 0.077, 0.076, 0.12],
+    ],
+    pelt.back,
+    pelt.side,
+    pelt.belly,
+  );
+  if (wolf) {
+    for (const sign of [-1, 1]) {
+      for (let i = 0; i < 3; i++) {
+        const x = 0.112 + i * 0.01,
+          y = 0.145 - i * 0.027,
+          z = 0.03 - i * 0.017;
+        neck.taper(
+          [
+            [sign * x, y + 0.024, z + 0.006],
+            [sign * (x + 0.014), y, z - 0.014],
+            [sign * (x + 0.031), y - 0.058, z - 0.064],
+          ],
+          [0.011, 0.023, 0.001],
+          i % 2 ? '#91a09e' : '#aeb6aa',
+        );
       }
-      imported.setLoop(['idle_headlow', 'idle_2_headlow', 'idle_2', 'idle']);
+    }
+  }
+  const trunk = torso.finish(species + ' coat', deer ? fallowMaterial(crowned) : material);
+  trunk.position.y = offset;
+  const neckJoint = neck.finish('Throat and breast', material);
+  neckJoint.position.set(0, neckBase + offset, neckZ);
+  const { head, ears, gaze, jaw } = woodlandPortrait(species, pelt, material, crowned);
+  head.position.set(0, neckTop - neckBase - 0.04, 0.37 - neckZ);
+  neckJoint.add(head);
+  const body = new Group();
+  body.add(trunk, neckJoint);
+  model.add(body, createGroundingShadow(deer ? 0.85 : 0.82, 1.62, 0.32));
+  const tailSculpt = new FaunaSculpt();
+  if (deer) {
+    tailSculpt.coat(
+      [
+        [-0.17, -0.1, 0.008, 0.005],
+        [-0.12, -0.044, 0.05, 0.06],
+        [-0.047, 0.018, 0.069, 0.068],
+        [0.014, 0, 0.035, 0.04],
+      ],
+      pelt.back,
+      pelt.belly,
+      '#fff2cf',
+    );
+  } else {
+    tailSculpt.coat(
+      [
+        [-0.67, wolf ? -0.26 : 0.058, 0.008, 0.008, wolf ? pelt.guard : '#ffeecc'],
+        [-0.57, wolf ? -0.22 : 0.015, 0.071, 0.066, wolf ? pelt.guard : '#f5e3bd'],
+        [-0.47, wolf ? -0.19 : -0.029, 0.1, 0.1, wolf ? pelt.back : '#e9cfaa'],
+        [-0.43, -0.09, 0.106, 0.108],
+        [-0.28, -0.09, 0.115, 0.109],
+        [-0.11, -0.04, 0.094, 0.091],
+        [0.05, 0, 0.039, 0.046],
+      ],
+      pelt.back,
+      pelt.side,
+      pelt.belly,
+    );
+  }
+  const tail = tailSculpt.finish(species + ' brush', material);
+  tail.position.set(0, 0.593 + offset, -0.393);
+  body.add(tail);
+  // Continuous brush bends with a delay toward its tip, with no visible seam between rigid sections.
+  const base = tail.geometry.getAttribute('position');
+  const flex = new Float32BufferAttribute(new Float32Array(base.count * 3), 3);
+  for (let i = 0; i < base.count; i++) {
+    const tip = MathUtils.smoothstep(-base.getZ(i), 0, deer ? 0.17 : 0.67);
+    flex.setXYZ(i, tip * tip * (deer ? 0.09 : 0.22), tip * 0.018, 0);
+  }
+  tail.geometry.morphTargetsRelative = true;
+  tail.geometry.morphAttributes.position = [flex];
+  tail.updateMorphTargets();
+  const legs = [
+    woodlandLeg(species, pelt, false, -1, shoulder, material),
+    woodlandLeg(species, pelt, false, 1, shoulder, material),
+    woodlandLeg(species, pelt, true, -1, shoulder, material),
+    woodlandLeg(species, pelt, true, 1, shoulder, material),
+  ];
+  model.add(...legs.map((limb) => limb.root));
+  model.scale.setScalar(height / (neckTop + offset - 0.04 + (deer ? 0.295 : wolf ? 0.37 : 0.42)));
+  const phase = Math.random() * Math.PI * 2,
+    stepOffsets = [0, 0.5, 0.72, 0.22];
+  let moving = false,
+    sprint = false,
+    speed = 0.82,
+    weight = 0,
+    gait = phase,
+    previous = -1,
+    graze = -8,
+    greeting = -8;
+  return {
+    object,
+    setMoving(walk, run, pace) {
+      moving = walk;
+      sprint = run;
+      if (pace !== undefined) speed = pace;
     },
     triggerIdleGesture() {
-      imported.triggerInteraction(['eating', 'idle_headlow', 'idle_2_headlow', 'idle_2', 'idle']);
+      graze = previous;
+    },
+    greet() {
+      greeting = previous;
+    },
+    update(elapsed, reducedMotion = false) {
+      const delta = previous < 0 ? 0 : MathUtils.clamp(elapsed - previous, 0, 0.12);
+      previous = elapsed;
+      const calm = reducedMotion ? 0.28 : 1;
+      weight = MathUtils.damp(weight, moving ? 1 : 0, 7.8, delta);
+      const travel = shoulder * (sprint ? 1.34 : 0.89),
+        realScale = model.scale.x * object.scale.x;
+      gait += ((delta * speed * 0.6) / (travel * realScale)) * weight;
+      const heave = (Math.cos(gait * Math.PI * 4) * 0.008 + (sprint ? 0.015 : 0)) * weight;
+      const sniff = Math.sin(MathUtils.clamp((elapsed - graze) / 2.4, 0, 1) * Math.PI) ** 2 * (1 - weight);
+      const helloAge = elapsed - greeting;
+      const hello =
+        MathUtils.smoothstep(helloAge, 0, 0.33) * (1 - MathUtils.smoothstep(helloAge, 1.26, 2.25)) * calm;
+      const listen = Math.sin(elapsed * 0.85 + phase);
+      const flick = Math.max(0, 1 - ((elapsed + phase) % 4.1) / 0.4);
+      const blinkAge = (elapsed + phase) % 4.67;
+      const blink = Math.max(0, 1 - Math.abs(blinkAge - 0.09) / 0.09);
+      legs.forEach((limb, i) => {
+        const offset = sprint ? (i === 1 || i === 2 ? 0.5 : 0) : stepOffsets[i];
+        const step = footfall(gait + offset, travel, shoulder * (sprint ? 0.23 : 0.15));
+        limb.pose(step.z * weight, step.y * weight, heave);
+      });
+      body.position.y = heave + 0.0025 * Math.sin(elapsed * 2.7 + phase) * calm;
+      trunk.scale.y = 1 + Math.sin(elapsed * 2.7 + phase) * 0.006 * calm;
+      neckJoint.rotation.x =
+        (deer ? 0.61 : 0.23) * sniff * calm + (wolf ? -0.43 : deer ? -0.22 : -0.09) * hello;
+      head.rotation.x =
+        (deer ? 0.44 : 0.26) * sniff * calm +
+        (wolf ? -0.52 : deer ? -0.13 : -0.12) * hello +
+        0.032 * Math.cos(gait * Math.PI * 4) * weight;
+      head.rotation.y = listen * (0.13 - weight * 0.09) * calm;
+      head.rotation.z = listen * 0.032 * calm + (species === 'fox' ? 0.34 : 0.07) * hello;
+      jaw.rotation.x =
+        hello * (wolf ? 0.32 : deer ? 0.085 : 0.19) + 0.083 * sniff * (0.5 + 0.5 * Math.sin(elapsed * 9.3));
+      gaze.scale.y = 1 - 0.92 * blink;
+      for (const [i, ear] of ears.entries()) {
+        const side = i === 0 ? -1 : 1;
+        ear.rotation.y =
+          side * (0.15 + 0.1 * Math.sin(elapsed * 0.71 + phase + i * 2.4) + 0.34 * hello) * calm;
+        ear.rotation.z =
+          side *
+          (0.028 * Math.sin(elapsed * 1.16 + i) +
+            0.27 * flick * Math.sin(flick * 6.4 + i) +
+            0.074 * weight * Math.sin(gait * Math.PI * 2 - i)) *
+          calm;
+        ear.rotation.x = -sniff * 0.15 - hello * 0.14;
+      }
+      const wag = elapsed * (deer ? 2.7 : 2.3) + phase;
+      tail.rotation.y =
+        Math.sin(wag) * (deer ? 0.15 : 0.21) * calm + Math.sin(helloAge * 11) * hello * (deer ? 0.1 : 0.37);
+      tail.rotation.x = (deer ? 0.68 : 0.32) * hello + 0.051 * Math.cos(gait * Math.PI * 2) * weight;
+      tail.morphTargetInfluences![0] =
+        (Math.sin(wag - 0.69) * 0.54 + Math.sin(helloAge * 11 - 0.8) * hello * 0.68) * calm;
     },
   };
-}
-
-function createProceduralFoxFallback(accent = '#ffc57b'): Group {
-  const group = new Group();
-
-  const furMaterial = new MeshStandardMaterial({
-    color: FOX_RECIPE.furColor,
-    roughness: 0.34,
-  });
-  const creamMaterial = new MeshStandardMaterial({
-    color: FOX_RECIPE.creamColor,
-    roughness: 0.4,
-  });
-  const accentMaterial = new MeshStandardMaterial({
-    color: accent,
-    emissive: new Color(accent),
-    emissiveIntensity: 0.16,
-    roughness: 0.24,
-  });
-  const eyeMaterial = new MeshStandardMaterial({
-    color: FOX_RECIPE.eyeColor,
-    roughness: 0.72,
-  });
-
-  const body = new Group();
-  body.name = 'fox-body';
-  body.position.y = 0.22;
-
-  const rump = new Mesh(new SphereGeometry(0.18, 10, 10), furMaterial);
-  rump.scale.set(1.35, 0.92, 1.12);
-  rump.position.set(0, 0.02, -0.08);
-  const shoulders = new Mesh(new SphereGeometry(0.16, 10, 10), furMaterial);
-  shoulders.scale.set(1.2, 0.86, 1.1);
-  shoulders.position.set(0, 0.04, 0.16);
-  const chest = new Mesh(new SphereGeometry(0.12, 10, 10), creamMaterial);
-  chest.scale.set(1.08, 0.82, 0.92);
-  chest.position.set(0, -0.02, 0.22);
-  body.add(rump, shoulders, chest);
-
-  const head = new Group();
-  head.name = 'fox-head';
-  head.position.set(0, 0.36, 0.34);
-  const skull = new Mesh(new SphereGeometry(0.16, 10, 10), furMaterial);
-  skull.scale.set(1.08, 0.92, 0.98);
-  const muzzle = new Mesh(new ConeGeometry(0.1, 0.22, 4), creamMaterial);
-  muzzle.rotation.x = Math.PI / 2;
-  muzzle.position.set(0, -0.02, 0.14);
-  muzzle.scale.set(0.92, 1, 1.2);
-  const cheekLeft = new Mesh(new SphereGeometry(0.06, 8, 8), creamMaterial);
-  cheekLeft.position.set(-0.08, -0.02, 0.1);
-  cheekLeft.scale.set(1.12, 0.78, 0.9);
-  const cheekRight = cheekLeft.clone();
-  cheekRight.position.x = 0.08;
-  const eyeLeft = new Mesh(new SphereGeometry(0.025, 8, 8), eyeMaterial);
-  eyeLeft.position.set(-0.07, 0.03, 0.12);
-  const eyeRight = eyeLeft.clone();
-  eyeRight.position.x = 0.07;
-  head.add(skull, muzzle, cheekLeft, cheekRight, eyeLeft, eyeRight);
-
-  const earLeft = new Group();
-  earLeft.name = 'fox-ear-left';
-  earLeft.position.set(-0.11, 0.12, -0.01);
-  earLeft.rotation.z = 0.12;
-  const earLeftMesh = new Mesh(new ConeGeometry(0.055, 0.18, 4), furMaterial);
-  earLeftMesh.rotation.z = -0.12;
-  earLeft.add(earLeftMesh);
-
-  const earRight = new Group();
-  earRight.name = 'fox-ear-right';
-  earRight.position.set(0.11, 0.12, -0.01);
-  earRight.rotation.z = -0.12;
-  const earRightMesh = new Mesh(new ConeGeometry(0.055, 0.18, 4), furMaterial);
-  earRightMesh.rotation.z = 0.12;
-  earRight.add(earRightMesh);
-  head.add(earLeft, earRight);
-
-  const tailRoot = new Group();
-  tailRoot.name = 'fox-tail-root';
-  tailRoot.position.set(0, 0.24, -0.28);
-  tailRoot.rotation.x = -0.22;
-  const tail = new Mesh(new SphereGeometry(0.11, 10, 10), furMaterial);
-  tail.scale.set(0.82, 0.74, 2.2);
-  tail.position.set(0, 0.12, -0.2);
-  const tailTip = new Mesh(new SphereGeometry(0.06, 8, 8), creamMaterial);
-  tailTip.position.set(0, 0.18, -0.42);
-  tailTip.scale.set(1.1, 0.9, 1.28);
-  const tailBand = new Mesh(new BoxGeometry(0.08, 0.08, 0.16), accentMaterial);
-  tailBand.position.set(0, 0.08, -0.08);
-  tailBand.rotation.x = 0.3;
-  tailRoot.add(tail, tailTip, tailBand);
-
-  for (const [x, z] of [
-    [-0.1, -0.1],
-    [0.1, -0.1],
-    [-0.1, 0.18],
-    [0.1, 0.18],
-  ]) {
-    const paw = new Mesh(new BoxGeometry(0.08, 0.18, 0.08), furMaterial.clone());
-    paw.position.set(x, 0.06, z);
-    paw.rotation.z = x < 0 ? 0.04 : -0.04;
-    body.add(paw);
-  }
-
-  const collar = new Mesh(new SphereGeometry(0.045, 8, 8), accentMaterial);
-  collar.scale.set(2, 0.45, 1.2);
-  collar.position.set(0, 0.18, 0.24);
-  body.add(collar);
-
-  const nose = new Mesh(
-    new BoxGeometry(0.04, 0.04, 0.04),
-    new MeshStandardMaterial({
-      color: '#382a29',
-      roughness: 0.48,
-    }),
-  );
-  nose.position.set(0, -0.03, 0.23);
-  head.add(nose);
-
-  group.add(body, head, tailRoot);
-  applyShadowPolicy(group);
-
-  return group;
 }

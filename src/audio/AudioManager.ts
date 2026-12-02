@@ -1,8 +1,8 @@
+import type { Object3D, Vector3 } from 'three';
+import { HabitatAudio } from './HabitatAudio';
 import {
-  allDialogueSampleUrls,
-  allEffectSampleUrls,
-  allLoopSampleUrls,
-  ambienceLoopSamples,
+  habitatPhraseSamples,
+  dialogueGainFor,
   dialogueVoiceSamples,
   movementFxSamples,
   reviewAnimalFxSamples,
@@ -10,72 +10,79 @@ import {
   uiNarrationSamples,
 } from '../content/audioSamples';
 import type { SettingsStore } from '../core/SettingsStore';
-import type { RegionStage, TaskKind } from '../world/types';
+import { festivalReel, type ReelPlayhead } from '../content/festivalReel';
+import type { Footing } from '../player/ElevationSurface';
+import type { TaskKind } from '../world/types';
+import { getValleyMix, valleyLoops, type LoopId, type WorldMixState } from './ValleyMix';
 
-type LoopId = keyof typeof ambienceLoopSamples;
-type MovementCueId = keyof typeof movementFxSamples;
 export type UiNarrationId = keyof typeof uiNarrationSamples;
-const MUSIC_LOOP_IDS = ['musicBed', 'musicBloom'] as const satisfies readonly LoopId[];
-type MusicLoopId = (typeof MUSIC_LOOP_IDS)[number];
 
-interface LoopPlaybackState {
-  source: AudioBufferSourceNode | null;
-  gain: GainNode | null;
-}
-
-interface EnvironmentLayers {
-  birds: number;
-  bees: number;
-  water: number;
-  windmill: number;
-  chimes: number;
-  hollow: number;
-}
-
-interface WorldMixState {
-  valleyProgress: number;
-  activeRegionId: string;
+const steps = {
+  earth: [movementFxSamples.footstepA, movementFxSamples.footstepB],
+  wood: ['/audio/sfx/step-wood-a.mp3', '/audio/sfx/step-wood-b.mp3'],
+  stone: ['/audio/sfx/step-stone-a.mp3', '/audio/sfx/step-stone-b.mp3'],
+} as const;
+const journeyCues = {
+  lantern: '/audio/sfx/trail-lantern.mp3',
+  welcome: '/audio/sfx/night-bloom-reel.mp3',
+  farewell: '/audio/sfx/valley-farewell.mp3',
+} as const;
+const animalLevels = { fox: 0.49, deer: 1.32, crow: 0.34, hummingbird: 1.35, wolf: 0.54 };
+const loops = Object.keys(valleyLoops) as LoopId[];
+const initialMix = getValleyMix({
+  valleyProgress: 0,
+  activeRegionId: 'heart_grove',
   tasks: {
-    repairIrrigation: boolean;
-    freePollinators: boolean;
-    ringWindChimes?: boolean;
-    awakenFungiLanterns: boolean;
-    restartWindmill: boolean;
-    guideBirdsSkyward: boolean;
-  };
-}
+    repairIrrigation: false,
+    freePollinators: false,
+    awakenFungiLanterns: false,
+    restartWindmill: false,
+    guideBirdsSkyward: false,
+  },
+});
 
-const EMPTY_LAYERS: EnvironmentLayers = {
-  birds: 0,
-  bees: 0,
-  water: 0,
-  windmill: 0,
-  chimes: 0,
-  hollow: 0,
-};
+interface PlayingLoop {
+  source: AudioBufferSourceNode;
+  gain: GainNode;
+  silenceAt: number;
+}
 
 export class AudioManager {
-  private readonly settings;
   private context: AudioContext | null = null;
-  private masterGain: GainNode | null = null;
-  private fxBus: GainNode | null = null;
-  private voiceBus: GainNode | null = null;
-  private loopBus: GainNode | null = null;
-  private musicBus: GainNode | null = null;
-  private musicFilter: BiquadFilterNode | null = null;
-  private readonly sampleBuffers = new Map<string, AudioBuffer | null>();
-  private readonly sampleLoads = new Map<string, Promise<AudioBuffer | null>>();
-  private readonly loops: Partial<Record<LoopId, LoopPlaybackState>> = {};
-  private valleyProgress = 0;
-  private environmentLayers: EnvironmentLayers = { ...EMPTY_LAYERS };
-  private footstepTimer = 0;
-  private lastFootstepRight = false;
-  private readonly uiNarrationPlayers = new Map<UiNarrationId, HTMLAudioElement>();
-  private activeUiNarration: HTMLAudioElement | null = null;
-  private interactionAudioLockedUntil = 0;
+  private master: GainNode | null = null;
+  private ambience: GainNode | null = null;
+  private music: BiquadFilterNode | null = null;
+  private musicVolume: GainNode | null = null;
+  private fx: GainNode | null = null;
+  private mix = initialMix;
+  private readonly habitat = new HabitatAudio(url => this.load(url));
+  private readonly effects = new Set<AudioScheduledSourceNode>();
+  private effectsRevision = 0;
+  private readonly buffers = new Map<string, AudioBuffer | null>();
+  private readonly loading = new Map<string, Promise<AudioBuffer | null>>();
+  private readonly audioRequests = new AbortController();
+  private readonly playingLoops = new Map<LoopId, PlayingLoop>();
+  private readonly loadingLoops = new Set<LoopId>();
+  private loopRevision = 0;
+  private readonly narrations = new Map<UiNarrationId, HTMLAudioElement>();
+  private uiVoice: HTMLAudioElement | null = null;
+  private narrationRevision = 0;
+  private dialogue: AudioBufferSourceNode | null = null;
+  private cue: AudioBufferSourceNode | null = null;
+  private cueReel?: ReelPlayhead;
+  private dialogueRevision = 0;
+  private cueRevision = 0;
+  private pendingDialogue = false;
+  private dialogueUntil = 0;
+  private fxUntil = 0;
+  private footPhase = 0;
+  private rightFoot = false;
+  private nextLoopCheck = 0;
+  private disposed = false;
+  private readonly settings;
 
   constructor(private readonly settingsStore: SettingsStore) {
-    this.settings = this.settingsStore.load();
+    this.settings = settingsStore.load();
   }
 
   get muted(): boolean {
@@ -83,577 +90,464 @@ export class AudioManager {
   }
 
   activate(): void {
-    this.ensureContext();
+    if (this.muted || this.disposed || typeof AudioContext === 'undefined') return;
     if (!this.context) {
-      return;
-    }
-
-    if (this.context.state === 'suspended') {
-      void this.context.resume();
-    }
-
-    void this.preloadEnabledAudio();
-    this.ensureLoopsRunning();
-    this.updateLoopMix();
-  }
-
-  private ensureContext(): void {
-    if (!this.context) {
-      this.context = new AudioContext();
-
-      this.masterGain = this.context.createGain();
-      this.masterGain.gain.value = this.settings.muted ? 0 : 0.18;
-      this.masterGain.connect(this.context.destination);
-
-      this.fxBus = this.context.createGain();
-      this.fxBus.gain.value = 1.08;
-      this.fxBus.connect(this.masterGain);
-
-      this.voiceBus = this.context.createGain();
-      this.voiceBus.gain.value = 1.04;
-      this.voiceBus.connect(this.masterGain);
-
-      this.loopBus = this.context.createGain();
-      this.loopBus.gain.value = 1;
-      this.loopBus.connect(this.masterGain);
-
-      this.musicBus = this.context.createGain();
-      this.musicBus.gain.value = 0;
-      this.musicBus.connect(this.masterGain);
-
-      this.musicFilter = this.context.createBiquadFilter();
-      this.musicFilter.type = 'lowpass';
-      this.musicFilter.frequency.value = 900;
-      this.musicFilter.Q.value = 0.4;
-      this.musicFilter.connect(this.musicBus);
-    }
-  }
-
-  toggleMute(): boolean {
-    this.settings.muted = !this.settings.muted;
-    this.settingsStore.save(this.settings);
-
-    if (this.masterGain) {
-      this.masterGain.gain.value = this.settings.muted ? 0 : 0.18;
-    }
-
-    if (this.settings.muted) {
-      this.stopUiNarration();
-    } else {
-      for (const player of this.uiNarrationPlayers.values()) {
-        player.muted = false;
+      try {
+        this.context = new AudioContext();
+      } catch {
+        return;
+      }
+      const ctx = this.context;
+      this.master = ctx.createGain();
+      this.master.gain.value = 0.81;
+      this.master.connect(ctx.destination);
+      this.fx = ctx.createGain();
+      this.fx.gain.value = 0.84;
+      this.fx.connect(this.master);
+      this.ambience = ctx.createGain();
+      this.ambience.connect(this.master);
+      this.musicVolume = ctx.createGain();
+      this.musicVolume.connect(this.master);
+      this.music = ctx.createBiquadFilter();
+      this.music.type = 'lowpass';
+      this.music.Q.value = 0.46;
+      this.music.frequency.value = this.mix.cutoff;
+      this.music.connect(this.musicVolume);
+      document.addEventListener('visibilitychange', this.onVisibility);
+      this.updateLoopMix();
+      this.updateDucking();
+      for (const url of new Set([...Object.values(movementFxSamples), ...Object.values(steps).flat()])) {
+        void this.load(url);
       }
     }
-
-    return this.settings.muted;
+    if (this.context.state === 'suspended' && !document.hidden) void this.context.resume().catch(() => {});
   }
 
-  applyStage(_stage: RegionStage): void {
-    if (!this.context) {
-      return;
+  toggleMute(activateWorld = true): boolean {
+    this.settings.muted = !this.muted;
+    this.settingsStore.update({ muted: this.muted });
+    if (this.muted) {
+      this.stopDialogue();
+      this.stopUiNarration();
+      this.stopJourneyCue();
+      this.clearEffects();
+      this.habitat.stop();
+      if (this.master) {
+        this.master.gain.cancelScheduledValues(0);
+        this.master.gain.value = 0;
+      }
+      if (this.context?.state === 'running') void this.context.suspend().catch(() => {});
+    } else {
+      if (activateWorld) this.activate();
+      if (this.context && this.master) this.master.gain.setTargetAtTime(0.81, this.context.currentTime, 0.04);
+      if (activateWorld) this.updateLoopMix();
     }
+    return this.muted;
+  }
 
+  private readonly onVisibility = () => {
+    if (document.hidden) {
+      if (this.context?.state === 'running') void this.context.suspend().catch(() => {});
+      this.uiVoice?.pause();
+    } else if (!this.muted) {
+      this.activate();
+      if (this.uiVoice?.paused) void this.uiVoice.play().catch(() => this.stopUiNarration());
+    }
+  };
+
+  updateWorldMix(state: WorldMixState, scene: Object3D | null): void {
+    this.habitat.setScene(scene);
+    this.mix = getValleyMix(state);
     this.updateLoopMix();
   }
 
-  setValleyProgress(progress: number): void {
-    this.valleyProgress = clamp01(progress);
-    if (this.context) {
-      this.updateLoopMix();
+  private updateLoopMix(): void {
+    const ctx = this.context;
+    if (!ctx || !this.music || this.muted) return;
+    this.music.frequency.setTargetAtTime(this.mix.cutoff, ctx.currentTime, 0.89);
+    for (const id of loops) {
+      const target = this.mix.levels[id];
+      const loop = this.playingLoops.get(id);
+      if (loop) {
+        loop.gain.gain.setTargetAtTime(target, ctx.currentTime, 0.78);
+        loop.silenceAt = target > 0 ? Infinity : Math.min(loop.silenceAt, ctx.currentTime + 6.3);
+      } else if (target > 0 && !this.loadingLoops.has(id) && this.buffers.get(valleyLoops[id]) !== null) {
+        this.loadingLoops.add(id);
+        const revision = this.loopRevision;
+        void this.load(valleyLoops[id]).then((buffer) => {
+          if (revision !== this.loopRevision) return;
+          this.loadingLoops.delete(id);
+          if (!buffer || this.muted || this.disposed || this.mix.levels[id] === 0) return;
+          const source = ctx.createBufferSource();
+          const gain = ctx.createGain();
+          source.buffer = buffer;
+          source.loop = true;
+          source.connect(gain);
+          gain.gain.value = 0;
+          gain.connect(id === 'musicBed' || id === 'musicBloom' ? this.music! : this.ambience!);
+          gain.gain.setTargetAtTime(this.mix.levels[id], ctx.currentTime, 0.78);
+          this.playingLoops.set(id, { source, gain, silenceAt: Infinity });
+          source.start();
+        });
+      }
     }
   }
 
-  setEnvironmentLayers(layers: Partial<EnvironmentLayers>): void {
-    this.environmentLayers = {
-      birds: clamp01(layers.birds ?? this.environmentLayers.birds),
-      bees: clamp01(layers.bees ?? this.environmentLayers.bees),
-      water: clamp01(layers.water ?? this.environmentLayers.water),
-      windmill: clamp01(layers.windmill ?? this.environmentLayers.windmill),
-      chimes: clamp01(layers.chimes ?? this.environmentLayers.chimes),
-      hollow: clamp01(layers.hollow ?? this.environmentLayers.hollow),
-    };
-    if (this.context) {
-      this.updateLoopMix();
+  update(delta: number, listener: Vector3, yaw: number): void {
+    if (!this.context || !this.ambience || this.muted || delta <= 0) return;
+    this.habitat.update(this.context, this.ambience, this.mix.levels, listener, yaw);
+    if (this.context.currentTime < this.nextLoopCheck) return;
+    this.nextLoopCheck = this.context.currentTime + 0.8;
+    for (const [id, loop] of this.playingLoops) {
+      if (this.context.currentTime < loop.silenceAt) continue;
+      loop.source.stop();
+      loop.source.disconnect();
+      loop.gain.disconnect();
+      this.playingLoops.delete(id);
     }
-  }
-
-  update(delta: number): void {
-    if (delta <= 0) {
-      return;
-    }
-
-    if (this.context) {
-      this.ensureLoopsRunning();
-    }
-  }
-
-  updateWorldMix(state: WorldMixState): void {
-    const localWeight = (regionId: string): number =>
-      state.activeRegionId === regionId ? 1 : 0.38;
-
-    this.setValleyProgress(state.valleyProgress);
-    this.setEnvironmentLayers({
-      birds:
-        state.valleyProgress * 0.7 +
-        (state.tasks.guideBirdsSkyward ? 0.3 * localWeight('cloudmill_ridge') : 0),
-      bees: state.tasks.freePollinators ? localWeight('sunken_garden') : 0,
-      water: state.tasks.repairIrrigation ? localWeight('sunken_garden') : 0,
-      windmill: state.tasks.restartWindmill ? localWeight('cloudmill_ridge') : 0,
-      chimes: state.tasks.ringWindChimes ? localWeight('cinder_meadow') : 0,
-      hollow: state.tasks.awakenFungiLanterns ? localWeight('mosslight_hollow') : 0,
-    });
   }
 
   updateMovement(
     delta: number,
     speed: number,
     grounded: boolean,
-    jumpedThisFrame = false,
-    landedThisFrame = false,
-    sprintBurstThisFrame = false,
+    jumped = false,
+    landed = false,
+    sprintBurst = false,
+    footing: Footing = 'earth',
   ): void {
-    const sprinting = grounded && speed > 7;
-    if (sprintBurstThisFrame) {
-      this.playMovementCue('dash');
+    if (sprintBurst) this.playFx(movementFxSamples.dash, 0.34);
+    if (jumped) {
+      this.playFx(movementFxSamples.jump, 0.58);
+    } else if (landed) {
+      const sample = footing === 'earth' ? movementFxSamples.land : steps[footing][Number(this.rightFoot)];
+      this.playFx(sample, 0.78, false, 0.89);
     }
+    if (!grounded || landed || speed < 0.16) {
+      this.footPhase = 0;
+      return;
+    }
+    // The avatar advances the gait by 15.5 radians per eight metres (13.4 sprinting).
+    const sprint = speed > 7;
+    this.footPhase += (Math.min(delta, 0.1) * Math.min(8, speed) * (sprint ? 13.4 : 15.5)) / 8;
+    if (this.footPhase < Math.PI) return;
+    this.footPhase %= Math.PI;
+    this.rightFoot = !this.rightFoot;
+    this.playFx(
+      steps[footing][Number(this.rightFoot)],
+      sprint ? 0.55 : 0.42,
+      false,
+      0.92 + Math.random() * 0.15,
+    );
+  }
 
-    if (jumpedThisFrame) {
-      this.playMovementCue('jump');
-    } else if (landedThisFrame) {
-      this.playMovementCue('land');
-    }
-
-    if (grounded && speed > 0.45) {
-      this.footstepTimer -= delta;
-      if (this.footstepTimer <= 0) {
-        this.playMovementCue(this.lastFootstepRight ? 'footstepA' : 'footstepB');
-        this.lastFootstepRight = !this.lastFootstepRight;
-        this.footstepTimer = sprinting ? 0.21 : 0.34;
-      }
-    } else {
-      this.footstepTimer = 0;
-    }
+  playFieldNote(note: number): void {
+    const ctx = this.context;
+    if (!ctx || !this.fx || this.muted) return;
+    const tone = ctx.createOscillator();
+    const envelope = ctx.createGain();
+    tone.frequency.value = [311.13, 392, 466.16][note] ?? 311.13;
+    const now = ctx.currentTime;
+    envelope.gain.setValueAtTime(0.0001, now);
+    envelope.gain.exponentialRampToValueAtTime(0.17, now + 0.012);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.53);
+    tone.connect(envelope);
+    envelope.connect(this.fx);
+    this.effects.add(tone);
+    tone.start();
+    tone.stop(now + 0.54);
+    tone.onended = () => {
+      this.effects.delete(tone);
+      tone.disconnect();
+      envelope.disconnect();
+    };
   }
 
   playPlantTone(): void {
-    this.playSample(taskFxSamples.plant, 0.86, 'fx', true);
+    this.playFx(taskFxSamples.plant, 1.03, true);
   }
-
   playRepairTone(): void {
-    this.playSample(taskFxSamples.repair, 0.98, 'fx', true);
+    this.playFx(taskFxSamples.repair, 1.32, true);
   }
-
   playReleaseTone(): void {
-    this.playSample(taskFxSamples.release, 1.08, 'fx', true);
+    this.playFx(taskFxSamples.release, 1.48, true);
   }
-
-  playVoiceTone(): void {
-    // Voice playback is file-based only for the release build.
-  }
-
   playPulseTone(): void {
-    this.playSample(taskFxSamples.pulse, 1.12, 'fx', true);
-  }
-
-  playDialogueVoice(speakerId: string, line: string): number {
-    const duration = this.playSample(
-      dialogueVoiceSamples[speakerId]?.[line],
-      0.9,
-      'voice',
-      true,
-    );
-    if (duration > 0) {
-      this.duckAmbience();
-    }
-    return duration;
-  }
-
-  playDialogueLine(speakerId: string, line: string): number {
-    const duration = this.playDialogueVoice(speakerId, line);
-    if (duration > 0) {
-      return duration;
-    }
-    if (!this.settings.muted) {
-      this.playVoiceTone();
-    }
-    return 0;
+    this.playFx(taskFxSamples.pulse, 1.52, true);
   }
 
   playTaskCue(kind: TaskKind, taskId?: string): void {
-    if (
-      taskId === 'awaken_fungi_lanterns' &&
-      this.playSample(taskFxSamples.lanternAwaken, 0.94, 'fx', true) > 0
-    ) {
-      return;
-    }
-
-    switch (kind) {
-      case 'plant':
-        this.playPlantTone();
-        break;
-      case 'free':
-        this.playReleaseTone();
-        break;
-      case 'repair':
-        this.playRepairTone();
-        break;
-      case 'guide':
-      case 'listen':
-        this.playPulseTone();
-        break;
-    }
+    if (taskId === 'ring_wind_chimes') {
+      this.habitat.defer('chimes', (this.context?.currentTime ?? 0) + 16);
+      this.playFx(habitatPhraseSamples.chimes[0], 0.43, true);
+    } else if (taskId === 'clear_ash_beds') this.playFx(taskFxSamples.soilBrush, 0.65, true);
+    else if (taskId === 'mend_rope_route') this.playFx(taskFxSamples.ropeDraw, 0.70, true);
+    else if (taskId === 'guide_birds_skyward') this.playFx(reviewAnimalFxSamples.hummingbird, 0.92, true);
+    else if (taskId === 'listen_to_whisper_tree') this.playFx(habitatPhraseSamples.hollow[0], 0.72, true);
+    else if (taskId === 'awaken_fungi_lanterns') this.playFx(taskFxSamples.lanternAwaken, 0.74, true);
+    else if (kind === 'plant') this.playPlantTone();
+    else if (kind === 'repair') this.playRepairTone();
+    else if (kind === 'free') this.playReleaseTone();
+    else this.playPulseTone();
   }
 
   playRegionBloomCue(): void {
-    if (this.playSample(taskFxSamples.restorationCue, 0.92, 'fx', true) > 0) {
-      return;
-    }
-    this.playPulseTone();
+    this.playFx(taskFxSamples.restorationCue, 0.95);
   }
 
-  playReviewAnimalCue(
-    animalId: keyof typeof reviewAnimalFxSamples,
-  ): number {
-    return this.playSample(reviewAnimalFxSamples[animalId], 0.9, 'fx', true);
+  playReviewAnimalCue(id: keyof typeof reviewAnimalFxSamples): number {
+    return this.playFx(reviewAnimalFxSamples[id], animalLevels[id], true);
+  }
+
+  preloadJourneyCue(id: keyof typeof journeyCues): void {
+    if (!this.muted && this.context && !this.disposed) void this.load(journeyCues[id]);
+  }
+
+  playJourneyCue(id: keyof typeof journeyCues, playhead?: ReelPlayhead): void {
+    this.stopJourneyCue();
+    const ctx = this.context;
+    if (this.muted || !ctx) return;
+    const revision = this.cueRevision;
+    this.cueReel = playhead;
+    void this.load(journeyCues[id]).then((buffer) => {
+      if (!buffer || this.disposed || this.muted || revision !== this.cueRevision) return;
+      if (playhead && (ctx.state !== 'running' || playhead.age() >= Math.min(buffer.duration, festivalReel.duration))) return;
+      const offset = playhead?.useClock(() => ctx.currentTime) ?? 0;
+      this.cue = this.oneShot(buffer, this.fx!, id === 'welcome' ? 0.51 : 0.48, 1, () => {
+        if (revision === this.cueRevision) {
+          this.cueReel?.useClock();
+          this.cueReel = undefined;
+          this.cue = null;
+          this.updateDucking();
+        }
+      }, offset);
+      this.updateDucking();
+    });
+  }
+
+  stopFestivalReel(playhead: ReelPlayhead): void {
+    if (this.cueReel === playhead) this.stopJourneyCue();
+  }
+
+  private stopJourneyCue(): void {
+    this.cueRevision++;
+    this.cueReel?.useClock();
+    this.cueReel = undefined;
+    this.cue?.stop();
+    this.cue = null;
+    this.updateDucking();
+  }
+
+  playDialogueLine(speakerId: string, line: string): number {
+    this.stopDialogue();
+    const url = dialogueVoiceSamples[speakerId]?.[line];
+    if (!url || this.muted || !this.context) return 0;
+    this.stopUiNarration();
+    const revision = this.dialogueRevision;
+    const speak = (buffer: AudioBuffer | null) => {
+      if (this.disposed || revision !== this.dialogueRevision || this.muted) return;
+      this.pendingDialogue = false;
+      if (!buffer) return;
+      this.dialogueUntil = this.context!.currentTime + buffer.duration;
+      this.dialogue = this.oneShot(buffer, this.master!, 1.38 * dialogueGainFor(url), 1, () => {
+        if (revision === this.dialogueRevision) {
+          this.dialogue = null;
+          this.updateDucking();
+        }
+      });
+      this.updateDucking();
+    };
+    const buffer = this.buffers.get(url);
+    if (buffer) speak(buffer);
+    else {
+      this.pendingDialogue = true;
+      void this.load(url).then(speak);
+    }
+    return buffer?.duration ?? 0;
+  }
+
+  stopDialogue(): void {
+    this.dialogueRevision++;
+    this.pendingDialogue = false;
+    this.dialogueUntil = 0;
+    this.dialogue?.stop();
+    this.dialogue = null;
+    this.updateDucking();
+  }
+
+  isDialoguePlaying(): boolean {
+    return !!this.dialogue && !this.muted && this.context?.state === 'running';
   }
 
   isInteractionAudioBusy(): boolean {
-    if (!this.context) {
-      return false;
-    }
-    return this.context.currentTime < this.interactionAudioLockedUntil;
+    return this.getInteractionAudioRemaining() > 0;
   }
 
   getInteractionAudioRemaining(): number {
-    if (!this.context) {
-      return 0;
-    }
-    return Math.max(0, this.interactionAudioLockedUntil - this.context.currentTime);
+    if (this.muted || !this.context) return 0;
+    return Math.max(
+      this.pendingDialogue ? 0.15 : 0,
+      Math.max(this.fxUntil, this.dialogueUntil) - this.context.currentTime,
+    );
+  }
+
+  private playFx(url: string, level: number, lock = false, rate = 1): number {
+    const ctx = this.context;
+    if (!ctx || !this.fx || this.muted) return 0;
+    const revision = this.effectsRevision;
+    const requested = performance.now();
+    const start = (buffer: AudioBuffer | null) => {
+      if (!buffer || this.muted || this.disposed || revision !== this.effectsRevision || performance.now() - requested > 1100) return;
+      const source = this.oneShot(buffer, this.fx!, level, rate, () => this.effects.delete(source));
+      this.effects.add(source);
+      if (lock) this.fxUntil = Math.max(this.fxUntil, ctx.currentTime + buffer.duration / rate);
+    };
+    const buffer = this.buffers.get(url);
+    if (buffer) start(buffer);
+    else void this.load(url).then(start);
+    return (buffer?.duration ?? 0) / rate;
+  }
+
+  private oneShot(buffer: AudioBuffer, bus: AudioNode, level: number, rate: number, onEnded?: () => void, offset = 0) {
+    const ctx = this.context!;
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    gain.gain.value = level;
+    source.connect(gain);
+    gain.connect(bus);
+    source.onended = () => {
+      source.disconnect();
+      gain.disconnect();
+      onEnded?.();
+    };
+    source.start(0, offset);
+    return source;
+  }
+
+  private updateDucking(): void {
+    if (!this.context || !this.ambience || !this.musicVolume || !this.fx) return;
+    const speaking = !!(this.dialogue || this.uiVoice);
+    const now = this.context.currentTime;
+    const fade = speaking ? 0.06 : 0.31;
+    this.ambience.gain.setTargetAtTime(speaking ? 0.35 : 1, now, fade);
+    this.musicVolume.gain.setTargetAtTime(speaking ? 0.26 : this.cue ? 0.42 : 1, now, fade);
+    this.fx.gain.setTargetAtTime(speaking ? 0.43 : 0.84, now, fade);
   }
 
   preloadUiNarration(kind: UiNarrationId): void {
-    const player = this.getUiNarrationElement(kind);
-    if (player.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) {
-      player.load();
-    }
+    if (this.muted || this.disposed) return;
+    const player = this.narrationPlayer(kind);
+    if (player.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) player.load();
   }
 
-  async playUiNarration(
-    kind: UiNarrationId,
-    onEnded?: () => void,
-  ): Promise<boolean> {
-    if (this.settings.muted) {
-      return false;
-    }
-
+  async playUiNarration(kind: UiNarrationId, onEnded?: () => void): Promise<boolean> {
+    if (this.muted || this.disposed) return false;
     this.stopUiNarration();
-    const player = this.getUiNarrationElement(kind);
+    this.stopDialogue();
+    const revision = this.narrationRevision;
+    const player = this.narrationPlayer(kind);
     player.currentTime = 0;
-    player.muted = this.settings.muted;
+    this.uiVoice = player;
     player.onended = () => {
-      if (this.activeUiNarration === player) {
-        this.activeUiNarration = null;
-      }
+      if (this.narrationRevision !== revision) return;
+      this.uiVoice = null;
+      this.updateDucking();
       onEnded?.();
     };
-
     try {
       await player.play();
-      this.activeUiNarration = player;
-      this.duckAmbience();
+      if (this.narrationRevision !== revision) return false;
+      this.updateDucking();
       return true;
-    } catch (error) {
-      console.warn(`UI narration failed: ${kind}`, error);
-      if (this.activeUiNarration === player) {
-        this.activeUiNarration = null;
-      }
-      player.onended = null;
+    } catch {
+      if (this.narrationRevision === revision) this.stopUiNarration();
       return false;
     }
   }
 
   stopUiNarration(): void {
-    if (!this.activeUiNarration) {
-      return;
-    }
-
-    this.activeUiNarration.onended = null;
-    this.activeUiNarration.pause();
-    this.activeUiNarration.currentTime = 0;
-    this.activeUiNarration = null;
+    this.narrationRevision++;
+    if (!this.uiVoice) return;
+    this.uiVoice.onended = null;
+    this.uiVoice.pause();
+    this.uiVoice.currentTime = 0;
+    this.uiVoice = null;
+    this.updateDucking();
   }
 
-  private playMovementCue(kind: MovementCueId): void {
-    this.playSample(movementFxSamples[kind], movementGain(kind));
-  }
-
-  private playSample(
-    url: string | undefined,
-    gainValue: number,
-    bus: 'fx' | 'voice' = 'fx',
-    lockInteraction = false,
-  ): number {
-    this.activate();
-    if (
-      !url ||
-      !this.context ||
-      this.settings.muted ||
-      (bus === 'fx' && !this.fxBus) ||
-      (bus === 'voice' && !this.voiceBus)
-    ) {
-      return 0;
+  private narrationPlayer(kind: UiNarrationId) {
+    let player = this.narrations.get(kind);
+    if (!player) {
+      player = new Audio(uiNarrationSamples[kind]);
+      player.preload = 'auto';
+      player.volume = 0.94;
+      this.narrations.set(kind, player);
     }
-
-    const buffer = this.sampleBuffers.get(url);
-    if (!buffer) {
-      void this.ensureSampleLoaded(url);
-      return 0;
-    }
-
-    const source = this.context.createBufferSource();
-    source.buffer = buffer;
-
-    const gain = this.context.createGain();
-    gain.gain.value = gainValue;
-
-    source.connect(gain);
-    gain.connect(bus === 'voice' ? this.voiceBus! : this.fxBus!);
-    source.start();
-    if (lockInteraction) {
-      this.interactionAudioLockedUntil = Math.max(
-        this.interactionAudioLockedUntil,
-        this.context.currentTime + buffer.duration + 0.08,
-      );
-    }
-    return buffer.duration;
-  }
-
-  private duckAmbience(): void {
-    if (!this.context || !this.loopBus || !this.musicBus) {
-      return;
-    }
-
-    const now = this.context.currentTime;
-    const baseMusicTarget = this.getMusicBusTarget();
-    this.loopBus.gain.cancelScheduledValues(now);
-    this.loopBus.gain.linearRampToValueAtTime(0.54, now + 0.08);
-    this.loopBus.gain.linearRampToValueAtTime(1, now + 1.5);
-
-    this.musicBus.gain.cancelScheduledValues(now);
-    this.musicBus.gain.linearRampToValueAtTime(baseMusicTarget * 0.62, now + 0.08);
-    this.musicBus.gain.linearRampToValueAtTime(baseMusicTarget, now + 1.5);
-  }
-
-  private ensureLoopsRunning(): void {
-    (Object.keys(ambienceLoopSamples) as LoopId[]).forEach((loopId) => {
-      this.ensureLoopRunning(loopId);
-    });
-  }
-
-  private ensureLoopRunning(loopId: LoopId): void {
-    this.ensureContext();
-    if (!this.context || !this.masterGain) {
-      return;
-    }
-
-    const existing = this.loops[loopId];
-    if (existing?.source && existing.gain) {
-      return;
-    }
-
-    const url = ambienceLoopSamples[loopId];
-    const loaded = this.sampleBuffers.get(url);
-    if (!loaded) {
-      if (!this.sampleBuffers.has(url)) {
-        void this.ensureSampleLoaded(url).then((buffer) => {
-          if (buffer) {
-            this.ensureLoopRunning(loopId);
-            this.updateLoopMix();
-          }
-        });
-      }
-      return;
-    }
-
-    const source = this.context.createBufferSource();
-    source.buffer = loaded;
-    source.loop = true;
-
-    const gain = this.context.createGain();
-    gain.gain.value = 0.0001;
-
-    source.connect(gain);
-    if (isMusicLoop(loopId)) {
-      if (!this.musicFilter) {
-        return;
-      }
-      gain.connect(this.musicFilter);
-    } else {
-      if (!this.loopBus) {
-        return;
-      }
-      gain.connect(this.loopBus);
-    }
-
-    source.start();
-    this.loops[loopId] = { source, gain };
-  }
-
-  private updateLoopMix(): void {
-    if (!this.context || !this.musicBus || !this.musicFilter) {
-      return;
-    }
-
-    this.ensureLoopsRunning();
-
-    const now = this.context.currentTime;
-    const musicTarget = this.getMusicBusTarget();
-    this.musicBus.gain.cancelScheduledValues(now);
-    this.musicBus.gain.linearRampToValueAtTime(musicTarget, now + 0.4);
-
-    this.musicFilter.frequency.cancelScheduledValues(now);
-    this.musicFilter.frequency.linearRampToValueAtTime(
-      720 + this.valleyProgress * 5200,
-      now + 0.45,
-    );
-
-    const bloomLift = Math.max(this.valleyProgress - 0.08, 0);
-    this.rampLoopGain(
-      'musicBed',
-      Math.max(0.18, 0.34 - this.valleyProgress * 0.09),
-    );
-    this.rampLoopGain(
-      'musicBloom',
-      bloomLift * 0.42,
-    );
-    this.rampLoopGain(
-      'birds',
-      0.025 + this.valleyProgress * 0.16 + this.environmentLayers.birds * 0.22,
-    );
-    this.rampLoopGain(
-      'bees',
-      this.environmentLayers.bees * 0.18,
-    );
-    this.rampLoopGain(
-      'water',
-      this.environmentLayers.water * 0.12,
-    );
-    this.rampLoopGain(
-      'windmill',
-      this.environmentLayers.windmill * 0.24,
-    );
-    this.rampLoopGain(
-      'chimes',
-      this.environmentLayers.chimes * 0.18,
-    );
-    this.rampLoopGain(
-      'hollow',
-      this.environmentLayers.hollow * 0.24,
-    );
-  }
-
-  private rampLoopGain(loopId: LoopId, target: number): void {
-    const loop = this.loops[loopId];
-    if (!loop?.gain || !this.context) {
-      return;
-    }
-
-    const now = this.context.currentTime;
-    loop.gain.gain.cancelScheduledValues(now);
-    loop.gain.gain.linearRampToValueAtTime(target, now + 0.45);
-  }
-
-  private async preloadEnabledAudio(): Promise<void> {
-    if (!this.context) {
-      return;
-    }
-
-    const urls = new Set<string>();
-    allDialogueSampleUrls.forEach((url) => urls.add(url));
-    allEffectSampleUrls.forEach((url) => urls.add(url));
-    allLoopSampleUrls.forEach((url) => urls.add(url));
-
-    await Promise.all([...urls].map((url) => this.ensureSampleLoaded(url)));
-  }
-
-  private ensureSampleLoaded(url: string): Promise<AudioBuffer | null> {
-    if (!this.context) {
-      return Promise.resolve(null);
-    }
-
-    if (this.sampleBuffers.has(url)) {
-      return Promise.resolve(this.sampleBuffers.get(url) ?? null);
-    }
-
-    const inFlight = this.sampleLoads.get(url);
-    if (inFlight) {
-      return inFlight;
-    }
-
-    const request = fetch(url)
-      .then(async (response) => {
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
-        }
-
-        return response.arrayBuffer();
-      })
-      .then((buffer) => this.context!.decodeAudioData(buffer.slice(0)))
-      .then((buffer) => {
-        this.sampleBuffers.set(url, buffer);
-        return buffer;
-      })
-      .catch((error) => {
-        console.warn(`Audio sample failed: ${url}`, error);
-        this.sampleBuffers.set(url, null);
-        return null;
-      })
-      .finally(() => {
-        this.sampleLoads.delete(url);
-      });
-
-    this.sampleLoads.set(url, request);
-    return request;
-  }
-
-  private getUiNarrationElement(kind: UiNarrationId): HTMLAudioElement {
-    const existing = this.uiNarrationPlayers.get(kind);
-    if (existing) {
-      return existing;
-    }
-
-    const player = new Audio(uiNarrationSamples[kind]);
-    player.preload = 'auto';
-    player.volume = kind === 'intro' ? 0.96 : 0.92;
-    player.muted = this.settings.muted;
-    this.uiNarrationPlayers.set(kind, player);
     return player;
   }
 
-  private getMusicBusTarget(): number {
-    return 0.8 + this.valleyProgress * 0.14;
+  private load(url: string): Promise<AudioBuffer | null> {
+    const ctx = this.context;
+    if (!ctx || this.disposed) return Promise.resolve(null);
+    if (this.buffers.has(url)) return Promise.resolve(this.buffers.get(url) ?? null);
+    const inFlight = this.loading.get(url);
+    if (inFlight) return inFlight;
+    const request = fetch(url, { signal: this.audioRequests.signal })
+      .then((response) => {
+        if (!response.ok) throw Error(String(response.status));
+        return response.arrayBuffer();
+      })
+      .then((bytes) => ctx.decodeAudioData(bytes))
+      .catch(() => null)
+      .then((buffer) => {
+        this.loading.delete(url);
+        if (!this.disposed) this.buffers.set(url, buffer);
+        return buffer;
+      });
+    this.loading.set(url, request);
+    return request;
   }
-}
 
-function clamp01(value: number): number {
-  return Math.min(Math.max(value, 0), 1);
-}
+  private clearEffects(): void {
+    this.effectsRevision++;
+    for (const effect of this.effects) effect.stop();
+    this.effects.clear();
+    this.fxUntil = 0;
+  }
 
-function isMusicLoop(loopId: LoopId): loopId is MusicLoopId {
-  return MUSIC_LOOP_IDS.some((musicLoopId) => musicLoopId === loopId);
-}
+  resetJourney(): void {
+    this.clearEffects();
+    this.stopDialogue();
+    this.stopJourneyCue();
+    this.stopUiNarration();
+    this.habitat.setScene(null);
+    this.mix = initialMix;
+    this.loopRevision++;
+    this.loadingLoops.clear();
+    for (const loop of this.playingLoops.values()) {
+      loop.source.stop();
+      loop.source.disconnect();
+      loop.gain.disconnect();
+    }
+    this.playingLoops.clear();
+    this.footPhase = 0;
+    this.rightFoot = false;
+  }
 
-function movementGain(kind: MovementCueId): number {
-  switch (kind) {
-    case 'footstepA':
-      return 3.2;
-    case 'footstepB':
-      return 1.9;
-    case 'jump':
-      return 0.28;
-    case 'land':
-      return 2.4;
-    case 'dash':
-      return 0.4;
+  dispose(): void {
+    this.disposed = true;
+    this.audioRequests.abort();
+    this.resetJourney();
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    for (const player of this.narrations.values()) {
+      player.removeAttribute('src');
+      player.load();
+    }
+    this.narrations.clear();
+    this.buffers.clear();
+    if (this.context && this.context.state !== 'closed') void this.context.close().catch(() => {});
+    this.context = null;
   }
 }

@@ -8,6 +8,8 @@ export class Input {
   private readonly virtualPressed = new Set<string>();
   private lookDelta: LookDelta = { x: 0, y: 0 };
   private pointerLocked = false;
+  private pendingJumps = 0;
+  private dragging = false;
   private virtualMove: LookDelta = { x: 0, y: 0 };
 
   constructor(private readonly target: HTMLElement) {
@@ -23,7 +25,9 @@ export class Input {
       document.exitPointerLock();
     }
     this.pointerLocked = false;
+    this.dragging = false;
     this.pressed.clear();
+    this.clearJumpRequests();
     this.lookDelta = { x: 0, y: 0 };
   }
 
@@ -42,6 +46,18 @@ export class Input {
   isDown(code: string): boolean {
     return this.pressed.has(code) || this.virtualPressed.has(code);
   }
+
+  requestJump(): void {
+    this.pendingJumps = Math.min(this.pendingJumps + 1, 2);
+  }
+
+  consumeJumpRequest(): boolean {
+    if (this.pendingJumps === 0) return false;
+    this.pendingJumps -= 1;
+    return true;
+  }
+
+  clearJumpRequests(): void { this.pendingJumps = 0; }
 
   setVirtualKey(code: string, active: boolean): void {
     if (active) {
@@ -67,9 +83,12 @@ export class Input {
     this.lookDelta.y += y;
   }
 
-  consumeLookDelta(): LookDelta {
+  consumeLookDelta(deltaSeconds = 0): LookDelta {
     const current = { ...this.lookDelta };
     this.lookDelta = { x: 0, y: 0 };
+    const keySpeed = 740 * deltaSeconds;
+    current.x += (Number(this.isDown('ArrowRight')) - Number(this.isDown('ArrowLeft'))) * keySpeed;
+    current.y += (Number(this.isDown('ArrowDown')) - Number(this.isDown('ArrowUp'))) * keySpeed;
     return current;
   }
 
@@ -98,16 +117,17 @@ export class Input {
   }
 
   private readonly handlePointerDown = (event: PointerEvent): void => {
-    if (event.pointerType === 'touch') {
+    if (event.pointerType === 'touch' || event.button !== 0) {
       return;
     }
 
+    this.dragging = true;
     this.requestPointerLock();
   };
 
   private readonly handlePointerLockChange = (): void => {
     this.pointerLocked = document.pointerLockElement === this.target;
-    if (!this.pointerLocked) this.pressed.clear();
+    if (!this.pointerLocked) this.handleBlur();
   };
 
   private readonly handlePointerLockError = (): void => {
@@ -115,15 +135,18 @@ export class Input {
   };
 
   private readonly handleBlur = (): void => {
+    this.dragging = false;
     this.pressed.clear();
+    this.clearJumpRequests();
   };
 
   private readonly handleVisibilityChange = (): void => {
-    if (document.hidden) this.pressed.clear();
+    if (document.hidden) this.handleBlur();
   };
 
   private readonly handleMouseMove = (event: MouseEvent): void => {
-    if (!this.pointerLocked) {
+    if (event.buttons === 0) this.dragging = false;
+    if (!this.pointerLocked && !this.dragging) {
       return;
     }
 
@@ -132,6 +155,13 @@ export class Input {
   };
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
+    if (event.code === 'Space' && !event.repeat && !this.pressed.has(event.code)) {
+      const editing = event.target instanceof Element && event.target.closest('input, textarea, button, select, dialog, [contenteditable=true]');
+      if (!editing) {
+        event.preventDefault();
+        this.requestJump();
+      }
+    }
     this.pressed.add(event.code);
   };
 

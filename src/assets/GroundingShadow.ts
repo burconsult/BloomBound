@@ -3,7 +3,6 @@ import {
   CircleGeometry,
   Mesh,
   MeshBasicMaterial,
-  SRGBColorSpace,
 } from 'three';
 
 const SHADOW_GEOMETRY = new CircleGeometry(0.5, 32);
@@ -51,14 +50,14 @@ function getShadowTexture(): CanvasTexture {
   const context = canvas.getContext('2d');
   if (context) {
     const gradient = context.createRadialGradient(32, 32, 3, 32, 32, 31);
-    gradient.addColorStop(0, 'rgba(255,255,255,0.95)');
-    gradient.addColorStop(0.42, 'rgba(255,255,255,0.62)');
-    gradient.addColorStop(1, 'rgba(255,255,255,0)');
+    // MeshBasicMaterial samples the green channel of an alpha map.
+    gradient.addColorStop(0, '#f2f2f2');
+    gradient.addColorStop(0.42, '#9e9e9e');
+    gradient.addColorStop(1, '#000000');
     context.fillStyle = gradient;
     context.fillRect(0, 0, 64, 64);
   }
   shadowTexture = new CanvasTexture(canvas);
-  shadowTexture.colorSpace = SRGBColorSpace;
   shadowTexture.needsUpdate = true;
   return shadowTexture;
 }

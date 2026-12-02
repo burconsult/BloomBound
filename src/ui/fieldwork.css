@@ -1,0 +1,202 @@
+.fieldwork-desk, .fieldwork-tracker {
+  --field-accent: #b4ddaf;
+  color: #f7f2dc;
+  color-scheme: dark;
+  font-family: var(--font-ui);
+  background: linear-gradient(145deg, #1b392e, #10291f 75%);
+  border: 1px solid #8f8761;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 4px #153125, inset 0 0 0 5px #62715a, 0 14px 48px #06150f70;
+}
+.fieldwork-desk {
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 26px);
+  padding: clamp(18px, 4vw, 30px);
+  overflow: auto;
+  text-align: center;
+  margin: auto;
+}
+.fieldwork-desk::backdrop { background: #08191178; }
+.fieldwork-label {
+  color: #dec27d;
+  font-size: .68rem;
+  line-height: 1.3;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .17em;
+}
+.fieldwork-desk h2, .fieldwork-tracker strong {
+  font: 600 clamp(1.7rem, 5vw, 2.35rem)/1.05 var(--font-display);
+  color: #fbf2d7;
+  margin: 9px 0;
+}
+.fieldwork-desk > p, .fieldwork-tracker p {
+  font-size: .92rem;
+  line-height: 1.45;
+  color: #e1e7d5;
+  margin: 0;
+}
+.fieldwork-desk button, .fieldwork-tracker button {
+  cursor: pointer;
+  touch-action: manipulation;
+  font-family: inherit;
+}
+.fieldwork-desk button:focus-visible, .fieldwork-tracker button:focus-visible {
+  outline: 2px solid #f7e0a5;
+  outline-offset: 2px;
+  z-index: 1;
+}
+.fieldwork-channels {
+  display: grid;
+  grid-template-columns: minmax(40px, 1fr) repeat(3, minmax(44px, 60px)) minmax(40px, 1fr);
+  justify-content: center;
+  align-items: center;
+  margin: 22px auto 12px;
+  gap: 2px;
+}
+.fieldwork-port {
+  position: relative;
+  color: var(--field-accent);
+  font-weight: 700;
+  font-size: .73rem;
+  grid-column: 1;
+  padding-bottom: 23px;
+  text-align: center;
+}
+.fieldwork-port::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  right: 0;
+  top: calc(50% - 2px);
+  height: 4px;
+  background-color: var(--field-accent);
+}
+.fieldwork-port::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 4px);
+  top: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--field-accent);
+  transform: rotate(45deg);
+}
+.fieldwork-port.outlet { grid-column: 5; }
+.fieldwork-port.outlet::after { left: 0; right: 50%; }
+.fieldwork-tile {
+  padding: 0;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  background: #233f32;
+  border: 1px solid #63725c;
+  border-radius: 6px;
+  color: #8e9e80;
+}
+.fieldwork-tile:not(:disabled):hover, .fieldwork-note:hover {
+  background: #365340;
+}
+.fieldwork-tile.is-lit, .fieldwork-note.is-sounding {
+  color: var(--field-accent);
+  background: #335641;
+  box-shadow: inset 0 0 0 1px var(--field-accent);
+}
+.fieldwork-tile:not(:disabled)::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 5px);
+  top: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+.fieldwork-tile small, .fieldwork-note small {
+  position: absolute;
+  bottom: 1px;
+  right: 4px;
+  font: 600 .64rem/1.4 var(--font-ui);
+  color: #e0d7b6;
+}
+.fieldwork-tile.is-stone {
+  cursor: default;
+  border: 0;
+  opacity: .38;
+  background: repeating-linear-gradient(135deg, transparent 0 8px, #76826a 9px, transparent 10px);
+}
+.channel-arm {
+  background-color: currentColor;
+  position: absolute;
+  left: calc(50% - 2px);
+  bottom: 50%;
+  width: 4px;
+  height: 51%;
+  transform-origin: 50% 100%;
+}
+.fieldwork-status { color: var(--field-accent); font-size: .85rem; line-height: 1.45; min-height: 1.45em; }
+.fieldwork-hint { font-size: .79rem; line-height: 1.4; color: #d2d9c3; margin: 12px 0; }
+.fieldwork-leave, .fieldwork-replay {
+  color: #f0e3ba;
+  background: transparent;
+  font-size: .8rem;
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 6px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.fieldwork-leave { margin-top: 6px; }
+.fieldwork-replay { margin: 0 0 10px; border: 1px solid #758368; text-decoration: none; }
+.fieldwork-phrase, .fieldwork-notes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.fieldwork-phrase { margin: 22px auto 14px; }
+.fieldwork-phrase i { width: 8px; height: 8px; transform: rotate(45deg); border: 1px solid #c2bd8d; }
+.fieldwork-phrase i.is-lit { background: var(--field-accent); }
+.fieldwork-note {
+  position: relative;
+  min-width: 62px;
+  height: 58px;
+  background: #254332;
+  color: #f7f2dc;
+  border: 1px solid #829071;
+  border-radius: 20px 20px 6px 6px;
+  font-size: .9rem;
+}
+.fieldwork-note.is-sounding { border-color: var(--field-accent); outline: 2px solid var(--field-accent); }
+.fieldwork-note {
+  display: flex; flex-direction: column; justify-content: end; align-items: center;
+  height: 72px; min-width: 68px; gap: 5px; padding: 6px 10px 8px;
+}
+.fieldwork-pitch {
+  width: 9px; height: calc(6px + var(--pitch) * 6px); border: 1px solid #d9c183; border-radius: 7px 7px 2px 2px;
+  background: linear-gradient(90deg, #94774e, #efda9a 65%, #b89c62);
+}
+.fieldwork-note.is-sounding .fieldwork-pitch { background: var(--field-accent); box-shadow: 0 0 9px var(--field-accent); }
+.fieldwork-tracker {
+  position: absolute;
+  left: max(22px, env(safe-area-inset-left));
+  top: max(22px, env(safe-area-inset-top));
+  width: min(290px, calc(100vw - 108px));
+  box-sizing: border-box;
+  padding: 15px 17px 7px;
+  z-index: 805;
+}
+.fieldwork-tracker strong { font-size: 1.55rem; display: block; }
+.fieldwork-tracker p { font-size: .82rem; }
+.fieldwork-bearing { display: inline-flex; align-items: center; gap: 7px; color: var(--field-accent); font-size: .9rem; }
+.fieldwork-bearing span:first-child { display: inline-block; font-size: 1.5em; line-height: 1; }
+.fieldwork-tracker .fieldwork-leave { float: right; margin: 0; }
+.fieldwork-bearing { min-height: 40px; }
+.fieldwork-tracker[hidden] { display: none; }
+.high-contrast .fieldwork-tile, .high-contrast .fieldwork-note { border-color: #f7f2dc; }
+@media (max-width: 640px), (max-height: 520px) {
+  .fieldwork-tracker { left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); padding: 12px 14px 5px; }
+  .fieldwork-tracker strong { font-size: 1.22rem; margin: 4px 0; }
+}

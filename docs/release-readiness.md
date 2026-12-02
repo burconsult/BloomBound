@@ -1,6 +1,6 @@
 # Release Readiness
 
-This checklist tracks the jam-ready desktop browser release gate for Bloombound.
+This checklist covers the standalone game and its optional jam integration.
 
 ## Automated Gate
 
@@ -23,6 +23,9 @@ budgets, and exercises the critical production paths in Chromium.
 - Older supported saves migrate to the current version without losing progress.
 - Client errors and initial performance samples reach `/api/telemetry` in deployed builds.
 - Reduced motion, subtitles, high contrast, text size, and graphics quality persist after reload.
+- New gardeners kindle the wick on the lantern path and meet Juniper. Returning gardeners can continue their saved journey or confirm a fresh start.
+- Task, region, and Bloom Charm completions display readable reward feedback
+  without blocking movement or save persistence.
 
 ## Manual Desktop Pass
 
@@ -31,12 +34,12 @@ budgets, and exercises the critical production paths in Chromium.
 - Complete all twelve restorative tasks across Sunken Garden, Cinder Meadow, Mosslight Hollow, and Cloudmill Ridge.
 - Verify Cinder Meadow before and after `guide_foxes_home`: cage visible, two foxes release, foxes roam, and post-release fox greeting prompts work.
 - Speak with every NPC before and after local progress, collect at least one Bloom Charm, find Echo Keepsake charms, reload, and confirm persistence.
-- Finish all four outer regions, return to Heart Grove, confirm the finale state, save a souvenir card, and exit through the bloom arch.
-- Check Chrome, Safari, and Firefox on desktop with WebGL enabled. Touch/mobile should show the desktop-browser notice.
+- Complete all four gardens, dance with Juniper, and download the illustrated PNG from Sable. After accepting the farewell, reload and download it again from the field guide. Check that the Bloom Arch waits for confirmation before crossing.
+- Check desktop browsers with WebGL 2 enabled. On touch, walk through a portal, solve a restoration, and use Bloom leap after gathering the first charm.
 
 ## Portal Pass
 
-The current public Vibe Jam rules verified on 2026-05-01 require the widget at `https://vibej.am/2026/widget.js`. The organizer-provided portal handoff note specifies the optional portal redirect target as `https://vibejam.cc/portal/2026`.
+The original competition build used the script at `https://vibej.am/2026/widget.js`. Set `VITE_JAM_WIDGET_ENABLED=true` for a build that needs that integration. The organizer-provided portal handoff note specifies the optional portal redirect target as `https://vibejam.cc/portal/2026`.
 
 Verify these launches in a production preview:
 
@@ -51,7 +54,7 @@ Malformed or missing portal parameters must not crash the game. Return portals s
 
 ## Deployment Pass
 
-- Deploy a Vercel preview, then play the default valley route from that preview URL.
+- In the Vercel preview, check both built entry points, `/` and `/credits.html`. Open About from the title and Guide. Return to the original game tab with its state intact.
 - Confirm `/api/stats` returns either public stats or `{ "available": false }` without surfacing an in-game error.
 - Configure Upstash/KV environment variables only if public counters are desired.
 - Confirm the default valley load does not require the Reference Garden chunk.
@@ -59,13 +62,13 @@ Malformed or missing portal parameters must not crash the game. Return portals s
 
 ## Vibe Jam Compliance
 
-- Required widget present in `index.html`: `https://vibej.am/2026/widget.js`.
+- Jam builds can enable the original widget through `VITE_JAM_WIDGET_ENABLED`.
 - Optional portal target defaults to `https://vibejam.cc/portal/2026` and forwards official query params: `username`, `color`, `speed`, `ref`, `avatar_url`, `team`, `hp`, `speed_x`, `speed_y`, `speed_z`, `rotation_x`, `rotation_y`, and `rotation_z`.
 - Game is web-accessible, free-to-play, and requires no login/signup.
-- Player reaches the game immediately after the optional name/color prompt; no loading screen is used.
-- Project history and [ai-usage.md](/Users/john/Developer/Bloombound/docs/ai-usage.md) document AI-assisted development for the 90%+ AI-code rule and the April 2026 jam period.
+- Standalone visits open the illustrated title. Portal arrivals enter play directly after the scene loads.
+- Project history and [ai-usage.md](ai-usage.md) document AI-assisted development for the 90%+ AI-code rule and the April 2026 jam period.
 - Bloombound is the single submitted entry for this repo.
 
 ## Attribution
 
-Bundled imported model attribution lives in [credits.md](/Users/john/Developer/Bloombound/docs/credits.md). Review that file before submission, with extra attention to Creative Commons Attribution sources.
+Bundled imported model attribution lives in [credits.md](credits.md). Review that file before submission, with extra attention to Creative Commons Attribution sources.

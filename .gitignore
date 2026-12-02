@@ -4,6 +4,7 @@ dist
 .DS_Store
 .vercel
 playwright-report
+.playwright-mcp/
 test-results
 coverage
 .env

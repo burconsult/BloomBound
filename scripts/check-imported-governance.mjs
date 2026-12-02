@@ -95,5 +95,5 @@ if (livePlacementErrors.length > 0 || rawModelPathErrors.length > 0) {
 }
 
 console.log(
-  `Imported governance OK: ${livePlacementIds.length} live placements and ${catalogEntries.size} catalog entries checked.`,
+  `Imported governance OK: ${livePlacementIds.length} catalogued placements in the legacy valley layout and ${catalogEntries.size} catalog entries checked.`,
 );

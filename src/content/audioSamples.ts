@@ -1,65 +1,42 @@
 import npcData from './dialogue/npcs.json';
+import { journeyLines } from './dialogue/journey';
 import type { NpcDefinition, RegionStage } from '../world/types';
 
 const stages: readonly RegionStage[] = ['blighted', 'awakening', 'thriving'];
 
-const voiceFiles = {
-  ferrin: {
-    blighted: ['ember-blighted-0.mp3', 'ember-blighted-1.mp3'],
-    awakening: ['ember-awakening-0.mp3', 'ember-awakening-1.mp3'],
-    thriving: ['ember-thriving-0.mp3', 'ember-thriving-1.mp3'],
-  },
-  ember: {
-    blighted: ['ferrin-blighted-0.mp3', 'ferrin-blighted-1.mp3'],
-    awakening: ['ferrin-awakening-0.mp3', 'ferrin-awakening-1.mp3'],
-    thriving: ['ferrin-thriving-0.mp3', 'ferrin-thriving-1.mp3'],
-  },
-  lumen: {
-    blighted: ['lumen-blighted-0.mp3', 'lumen-blighted-1.mp3'],
-    awakening: ['lumen-awakening-0.mp3', 'lumen-awakening-1.mp3'],
-    thriving: ['lumen-thriving-0.mp3', 'lumen-thriving-1.mp3'],
-  },
-  tavi: {
-    blighted: ['tavi-blighted-0.mp3', 'tavi-blighted-1.mp3'],
-    awakening: ['tavi-awakening-0.mp3', 'tavi-awakening-1.mp3'],
-    thriving: ['tavi-thriving-0.mp3', 'tavi-thriving-1.mp3'],
-  },
-  juniper: {
-    blighted: ['juniper-blighted-0.mp3', 'juniper-blighted-1.mp3'],
-    awakening: ['juniper-awakening-0.mp3', 'juniper-awakening-1.mp3'],
-    thriving: ['juniper-thriving-0.mp3', 'juniper-thriving-1.mp3'],
-  },
-  rowan: {
-    blighted: ['rowan-blighted-0.mp3', 'rowan-blighted-1.mp3'],
-    awakening: ['rowan-awakening-0.mp3', 'rowan-awakening-1.mp3'],
-    thriving: ['rowan-thriving-0.mp3', 'rowan-thriving-1.mp3'],
-  },
-  mira: {
-    blighted: ['mira-blighted-0.mp3', 'mira-blighted-1.mp3'],
-    awakening: ['mira-awakening-0.mp3', 'mira-awakening-1.mp3'],
-    thriving: ['mira-thriving-0.mp3', 'mira-thriving-1.mp3'],
-  },
-  sable: {
-    blighted: ['sable-blighted-0.mp3', 'sable-blighted-1.mp3'],
-    awakening: ['sable-awakening-0.mp3', 'sable-awakening-1.mp3'],
-    thriving: ['sable-thriving-0.mp3', 'sable-thriving-1.mp3'],
-  },
-} as const;
-
 export const dialogueVoiceSamples = Object.fromEntries(
-  (npcData as NpcDefinition[]).map((npc) => {
-    const npcVoiceFiles = voiceFiles[npc.id as keyof typeof voiceFiles];
-    const lines = Object.fromEntries(
-      stages.flatMap((stage) =>
-        npc.dialoguePools[stage].map((line, index) => [
-          line,
-          `/audio/voices/${npcVoiceFiles[stage][index]}`,
-        ]),
-      ),
+  (npcData as NpcDefinition[]).map(({ id, dialoguePools }) => {
+    const stageLines = stages.flatMap((stage) =>
+      dialoguePools[stage].map((line, index) => [line, `/audio/voices/${id}-${stage}-${index}.mp3`]),
     );
-    return [npc.id, lines];
+    const storyLines = Object.entries(journeyLines)
+      .filter(([, line]) => line.speakerId === id)
+      .map(([key, line]) => [line.text, `/audio/voices/${id}-${key}.mp3`]);
+    return [id, Object.fromEntries([...stageLines, ...storyLines])];
   }),
 ) as Record<string, Record<string, string>>;
+
+// Linear playback trims for the original takes, measured against the -24 LUFS story mix.
+const archivedVoiceTrims: Record<string, readonly number[]> = {
+  juniper: [1.271, 1.23, 1.119, 1.481, 1.236, 1.183],
+  lumen: [0.778, 0.875, 0.866, 0.863, 0.871, 0.819],
+  mira: [0.84, 0.632, 0.403, 0.649, 0.627, 0.6],
+  rowan: [1.209, 1, 1, 1.155, 1, 1],
+  tavi: [1, 1, 1, 1, 1.105, 1],
+};
+
+const dialogueGains = new Map<string, number>(stages.flatMap((stage, stageIndex) =>
+  Object.entries(archivedVoiceTrims).flatMap(([id, trims]) =>
+    [0, 1].map((index) => [
+      `/audio/voices/${id}-${stage}-${index}.mp3`,
+      trims[stageIndex * 2 + index],
+    ] as const),
+  ),
+));
+
+export function dialogueGainFor(url: string | undefined): number {
+  return url ? dialogueGains.get(url) ?? 1 : 1;
+}
 
 export const taskFxSamples = {
   plant: '/audio/sfx/bloom-plant.mp3',
@@ -68,6 +45,8 @@ export const taskFxSamples = {
   pulse: '/audio/sfx/bloom-pulse.mp3',
   lanternAwaken: '/audio/sfx/lantern-awaken.mp3',
   restorationCue: '/audio/sfx/restoration-cue.mp3',
+  soilBrush: '/audio/sfx/soil-brush.mp3',
+  ropeDraw: '/audio/sfx/rope-draw.mp3',
 } as const;
 
 export const movementFxSamples = {
@@ -89,12 +68,16 @@ export const reviewAnimalFxSamples = {
 export const ambienceLoopSamples = {
   musicBed: '/audio/music/valley-bed-loop.mp3',
   musicBloom: '/audio/music/valley-bloom-loop.mp3',
-  birds: '/audio/loops/birds-loop.mp3',
-  bees: '/audio/loops/bees-loop.mp3',
+  wind: '/audio/loops/valley-wind.mp3',
   water: '/audio/loops/water-loop.mp3',
   windmill: '/audio/loops/windmill-loop.mp3',
-  chimes: '/audio/loops/chimes-loop.mp3',
-  hollow: '/audio/loops/hollow-loop.mp3',
+} as const;
+
+export const habitatPhraseSamples = {
+  bees: ['/audio/sfx/bee-pass-a.mp3', '/audio/sfx/bee-pass-b.mp3'],
+  birds: ['/audio/sfx/bird-chip-a.mp3', '/audio/sfx/bird-chip-b.mp3'],
+  chimes: ['/audio/loops/chimes-loop.mp3'],
+  hollow: ['/audio/sfx/mooncap-resonance.mp3'],
 } as const;
 
 export const uiNarrationSamples = {
@@ -111,6 +94,7 @@ export const allEffectSampleUrls = [
     ...Object.values(taskFxSamples),
     ...Object.values(movementFxSamples),
     ...Object.values(reviewAnimalFxSamples),
+    ...Object.values(habitatPhraseSamples).flat(),
   ]),
 ];
 

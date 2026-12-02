@@ -1,6 +1,8 @@
 import type { PlayerProfile } from '../core/ProfileStore';
 import type { GameWorldMode } from '../render/SceneFactory';
+import type { GroveChapter } from '../world/GroveStory';
 import { prefersTouchControls } from '../utils/device';
+import './titleScreen.css';
 
 interface IntroNarrationControls {
   preloadNarration(): void;
@@ -9,284 +11,261 @@ interface IntroNarrationControls {
   isMuted(): boolean;
 }
 
-export class IntroOverlay {
-  private static readonly PRESET_COLORS = [
-    { label: 'Sun Honey', value: '#f6c56d' },
-    { label: 'Tide Mint', value: '#8de3d0' },
-    { label: 'Petal Pink', value: '#ff9bb7' },
-    { label: 'Sky Thread', value: '#9dc7ff' },
-    { label: 'Moss Glow', value: '#b4ef8f' },
-    { label: 'Festival Lilac', value: '#f3a6ff' },
-  ] as const;
+interface SavedJourney {
+  chapter: GroveChapter;
+  completedTasks: number;
+  totalTasks: number;
+}
 
-  private readonly overlay = document.createElement('section');
-  private readonly form = document.createElement('form');
-  private readonly nameInput = document.createElement('input');
-  private readonly colorInput = document.createElement('input');
-  private readonly narrationStatus = document.createElement('p');
-  private readonly playNarrationButton = document.createElement('button');
-  private readonly stopNarrationButton = document.createElement('button');
-  private readonly skipButton = document.createElement('button');
-  private readonly startButton = document.createElement('button');
+function describeJourney(saved?: SavedJourney): string {
+  if (!saved) return 'The Heart Tree is fading. Wander four pocket worlds, mend what was lost, and bring the valley back into bloom.';
+  switch (saved.chapter) {
+    case 'trail': return 'A single wick glimmers on the foggy path. Your journey begins there.';
+    case 'lantern': return 'Your lantern is lit. Follow its little lights to Juniper at the Heart Tree.';
+    case 'homecoming': return 'All four gardens are in bloom. Juniper has saved you the first dance at the Night Bloom Festival.';
+    case 'sendoff': return 'The festival lanterns are shining. Sable has a parting wish for you at the Heart Tree.';
+    case 'farewell': return 'All four gardens are in bloom. Come back for the music, the keepers, and the paths you brought to life.';
+    case 'gardens': return saved.completedTasks
+      ? `You’ve completed ${saved.completedTasks} of ${saved.totalTasks} restorations. The keepers are tending your gardens until you return.`
+      : 'Juniper has opened the four gates. The keepers are waiting for you beyond them.';
+  }
+}
+
+const GLOW_COLORS = [
+  ['Sun honey', '#f5d48b'],
+  ['Tide mint', '#8de3d0'],
+  ['Petal pink', '#ff9bb7'],
+  ['Sky blue', '#9dc7ff'],
+  ['Fern green', '#b4ef8f'],
+  ['Lilac', '#d0aff4'],
+] as const;
+
+export class IntroOverlay {
+  private readonly screen = document.createElement('dialog');
+  private readonly voice: HTMLButtonElement;
+  private readonly status: HTMLElement;
+  private readonly profileDialog: HTMLDialogElement;
+  private readonly restartDialog = document.createElement('dialog');
+  private restartTrigger?: HTMLButtonElement;
+  private readonly startButton: HTMLButtonElement;
+  private readonly gardenerButton: HTMLButtonElement;
+  private readonly nameInput: HTMLInputElement;
+  private readonly colorInput: HTMLInputElement;
   private readonly swatches: HTMLButtonElement[] = [];
-  private open = false;
-  private narrationPlaying = false;
+  private readonly mutedVoiceHint = prefersTouchControls()
+    ? 'Sound is muted. Open the field guide during play to turn it on.'
+    : 'Narration muted. Press M to enable sound.';
+  private voiceRequest = 0;
+  private playing = false;
 
   constructor(
     parent: HTMLElement,
-    profile: PlayerProfile,
+    private profile: PlayerProfile,
     private readonly narration: IntroNarrationControls,
-    _currentMode: GameWorldMode,
+    currentMode: GameWorldMode,
     onStart: (profile: PlayerProfile, mode: GameWorldMode) => void,
+    onNewGame: (profile: PlayerProfile) => void,
+    saved?: SavedJourney,
   ) {
-    this.overlay.className = 'intro-overlay is-hidden';
-    this.form.className = 'intro-panel';
-
-    const eyebrow = document.createElement('div');
-    eyebrow.className = 'intro-kicker';
-    eyebrow.textContent = 'Bloom Passport';
-
-    const title = document.createElement('h1');
-    title.className = 'intro-title';
-    title.textContent = 'Enter Heart Grove';
-
-    const copy = document.createElement('p');
-    copy.className = 'intro-copy';
-    copy.textContent =
-      'Choose a gardener name and glow color, then step into the central grove.';
-
-    const routeNote = document.createElement('div');
-    routeNote.className = 'intro-route-note';
-    routeNote.textContent =
-      'Restore four pocket worlds, collect Bloom Charms, and return to Heart Grove for the festival finale.';
-
-    const tips = document.createElement('div');
-    tips.className = 'intro-tips';
-    tips.innerHTML = prefersTouchControls()
-      ? `
-        <span>Move pad</span>
-        <span>Drag look</span>
-        <span>Use button</span>
-        <span>Pulse button</span>
-        <span>Guide button</span>
-      `
-      : `
-        <span>WASD move</span>
-        <span>Mouse look</span>
-        <span>E interact</span>
-        <span>Q pulse</span>
-        <span>Esc guide</span>
-      `;
-
-    const nameLabel = document.createElement('label');
-    nameLabel.className = 'intro-field';
-    nameLabel.innerHTML = '<span>Name</span>';
-    this.nameInput.type = 'text';
-    this.nameInput.maxLength = 24;
-    this.nameInput.placeholder = 'Gardener';
-    this.nameInput.value = profile.username;
-    nameLabel.appendChild(this.nameInput);
-
-    const colorLabel = document.createElement('label');
-    colorLabel.className = 'intro-field';
-    colorLabel.innerHTML = '<span>Color</span>';
-    this.colorInput.type = 'color';
-    this.colorInput.value = profile.color;
-    colorLabel.appendChild(this.colorInput);
-
-    const fieldGrid = document.createElement('div');
-    fieldGrid.className = 'intro-fields';
-    fieldGrid.append(nameLabel, colorLabel);
-
-    const swatchRow = document.createElement('div');
-    swatchRow.className = 'intro-swatches';
-    swatchRow.setAttribute('role', 'group');
-    swatchRow.setAttribute('aria-label', 'Preset color choices');
-    for (const preset of IntroOverlay.PRESET_COLORS) {
+    const review = currentMode === 'review';
+    this.screen.className = 'start-screen';
+    this.screen.setAttribute('aria-labelledby', 'start-title');
+    this.screen.innerHTML = `
+      <div class="start-landscape" aria-hidden="true"></div>
+      <div class="start-layout">
+        <header class="start-header">
+          <div class="start-place"><span class="start-emblem" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span>${review ? 'Reference Garden' : 'Heart Grove'}</span>
+          </div>
+          <div class="start-audio"><button type="button" class="start-voice" aria-label="Play Voice Note"><span class="start-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Voice note</span></button>
+            <span class="start-voice-status" role="status"></span></div>
+        </header>
+        <main class="start-story">
+          <div class="start-genre"><i aria-hidden="true"></i>A restoration adventure</div>
+          <h1 id="start-title">Bloombound</h1>
+          <p>${review
+            ? 'Meet the inhabitants of Heart Grove and explore the objects that make up their world.'
+            : describeJourney(saved)}</p>
+          <div class="start-actions">
+            <button type="button" class="start-enter">${review ? 'Enter the garden' : saved ? 'Continue journey' : 'Begin journey'} <span aria-hidden="true">→</span></button>
+            ${saved && !review ? '<button type="button" class="start-new">Start new game</button>' : ''}
+            <button type="button" class="start-gardener"><span class="start-glow" aria-hidden="true"></span>Gardener <span class="start-chevron" aria-hidden="true">⌄</span></button>
+          </div>
+        </main>
+        <footer class="start-footer"><div class="start-controls" aria-label="Game controls"></div>
+          <a class="start-about" href="/credits.html?from=game" target="_blank" rel="noopener noreferrer" aria-label="About &amp; credits (opens in a new tab)">About &amp; credits</a>
+        </footer>
+      </div>
+      <dialog class="start-profile" aria-labelledby="gardener-heading">
+        <form method="dialog">
+          <h2 id="gardener-heading">Your gardener</h2>
+          <label>Gardener name<input type="text" maxlength="24" autocomplete="off" placeholder="Gardener"></label>
+          <fieldset><legend>Glow color</legend><div class="start-swatches"></div>
+            <label class="start-custom">Custom color<input type="color"></label>
+          </fieldset>
+          <div class="start-profile-actions"><button type="button" class="start-cancel">Cancel</button><button class="start-enter" type="submit">Save gardener</button></div>
+        </form>
+      </dialog>`;
+    this.startButton = this.screen.querySelector('.start-enter')!;
+    this.voice = this.screen.querySelector('.start-voice')!;
+    this.status = this.screen.querySelector('.start-voice-status')!;
+    this.gardenerButton = this.screen.querySelector('.start-gardener')!;
+    const startNew = this.screen.querySelector<HTMLButtonElement>('.start-new');
+    startNew?.addEventListener('click', () => this.confirmNewGame(startNew));
+    this.restartDialog.className = 'start-profile start-restart-confirm';
+    this.restartDialog.setAttribute('aria-labelledby', 'restart-heading');
+    this.restartDialog.setAttribute('aria-describedby', 'restart-explanation');
+    this.restartDialog.innerHTML = `
+      <h2 id="restart-heading">Start a new game?</h2>
+      <p id="restart-explanation">Start again on the lantern path. This replaces your saved story, restorations, and discoveries. You keep your gardener and settings.</p>
+      <div class="start-profile-actions">
+        <button type="button" class="start-cancel" autofocus>Cancel</button>
+        <button type="button" class="start-enter">Start new game</button>
+      </div>`;
+    const cancelRestart = () => {
+      this.restartDialog.close();
+      this.restartTrigger?.focus({ preventScroll: true });
+      this.restartTrigger = undefined;
+    };
+    this.restartDialog.querySelector('.start-cancel')!.addEventListener('click', cancelRestart);
+    this.restartDialog.addEventListener('cancel', event => {
+      event.preventDefault();
+      cancelRestart();
+    });
+    this.restartDialog.querySelector('.start-enter')!.addEventListener('click', () => {
+      this.hide();
+      onNewGame(this.profile);
+    });
+    this.profileDialog = this.screen.querySelector('.start-profile')!;
+    this.nameInput = this.profileDialog.querySelector('input[type=text]')!;
+    this.colorInput = this.profileDialog.querySelector('input[type=color]')!;
+    const controls = this.screen.querySelector('.start-controls')!;
+    const pairs = prefersTouchControls()
+      ? [['Stick', 'Move'], ['Drag', 'Look'], ['Use', 'Interact'], ['Pulse', 'Find a path']]
+      : [['WASD', 'Move'], ['Mouse', 'Look'], ['E', 'Interact'], ['Q', 'Life pulse']];
+    for (const [key, action] of pairs) {
+      const pair = document.createElement('span');
+      const keycap = document.createElement('kbd');
+      keycap.textContent = key;
+      pair.append(keycap, action);
+      controls.append(pair);
+    }
+    const row = this.profileDialog.querySelector('.start-swatches')!;
+    for (const [name, color] of GLOW_COLORS) {
       const swatch = document.createElement('button');
       swatch.type = 'button';
-      swatch.className = 'intro-swatch';
-      swatch.style.setProperty('--swatch-color', preset.value);
-      swatch.setAttribute('aria-label', `Choose ${preset.label}`);
+      swatch.style.setProperty('--swatch', color);
+      swatch.setAttribute('aria-label', name);
+      swatch.title = name;
       swatch.addEventListener('click', () => {
-        this.colorInput.value = preset.value;
-        this.updateAccent(preset.value);
-        this.syncSwatchSelection();
+        this.colorInput.value = color;
+        this.syncColors();
       });
-      swatchRow.appendChild(swatch);
+      row.append(swatch);
       this.swatches.push(swatch);
     }
-
-    const narrationControls = document.createElement('div');
-    narrationControls.className = 'intro-narration';
-    this.narrationStatus.className = 'intro-narration-status';
-    this.narrationStatus.setAttribute('role', 'status');
-    this.narrationStatus.textContent = 'Optional opening voice note ready.';
-
-    this.playNarrationButton.type = 'button';
-    this.playNarrationButton.textContent = 'Play Voice Note';
-
-    this.stopNarrationButton.type = 'button';
-    this.stopNarrationButton.textContent = 'Skip Voice';
-    this.stopNarrationButton.disabled = true;
-
-    const narrationButtons = document.createElement('div');
-    narrationButtons.className = 'intro-narration-actions';
-    narrationButtons.append(this.playNarrationButton, this.stopNarrationButton);
-    narrationControls.append(this.narrationStatus, narrationButtons);
-
-    const buttons = document.createElement('div');
-    buttons.className = 'intro-actions';
-
-    this.skipButton.type = 'button';
-    this.skipButton.textContent = 'Use Saved';
-    this.startButton.type = 'submit';
-    this.startButton.textContent = 'Enter Portal';
-    buttons.append(this.skipButton, this.startButton);
-
-    this.form.append(
-      eyebrow,
-      title,
-      copy,
-      routeNote,
-      tips,
-      fieldGrid,
-      swatchRow,
-      narrationControls,
-      buttons,
-    );
-    this.overlay.appendChild(this.form);
-    parent.appendChild(this.overlay);
-
-    this.updateAccent(this.colorInput.value);
-    this.syncSwatchSelection();
-
-    this.colorInput.addEventListener('input', () => {
-      this.updateAccent(this.colorInput.value);
-      this.syncSwatchSelection();
+    this.colorInput.addEventListener('input', () => this.syncColors());
+    this.gardenerButton.addEventListener('click', () => {
+      this.nameInput.value = this.profile.username;
+      this.colorInput.value = this.profile.color;
+      this.syncColors();
+      this.profileDialog.showModal();
+      this.nameInput.select();
     });
-
-    this.playNarrationButton.addEventListener('click', () => {
-      void this.beginNarration();
+    this.profileDialog.querySelector('.start-cancel')!.addEventListener('click', () => this.profileDialog.close());
+    this.profileDialog.querySelector('form')!.addEventListener('submit', () => {
+      this.profile = { username: this.nameInput.value.trim() || 'Gardener', color: this.colorInput.value };
+      this.updateProfileLabel();
     });
-
-    this.stopNarrationButton.addEventListener('click', () => {
-      this.stopNarration('Opening voice note skipped.');
+    this.updateProfileLabel();
+    this.voice.addEventListener('click', () => {
+      if (this.playing) this.stopVoice('Opening voice note stopped.');
+      else void this.playVoice();
     });
-
-    this.skipButton.addEventListener('click', () => {
-      this.stopNarration();
-      onStart(this.readProfile(), 'valley');
+    this.screen.addEventListener('cancel', (event) => {
+      if (event.target === this.screen) event.preventDefault();
+    });
+    this.startButton.addEventListener('click', () => {
       this.hide();
+      onStart(this.profile, currentMode);
     });
-
-    this.form.addEventListener('submit', (event) => {
-      event.preventDefault();
-      this.stopNarration();
-      onStart(this.readProfile(), 'valley');
-      this.hide();
-    });
+    parent.append(this.screen, this.restartDialog);
   }
 
   get isOpen(): boolean {
-    return this.open;
+    return this.screen.open || this.restartDialog.open;
   }
 
   show(): void {
-    this.open = true;
-    this.overlay.classList.remove('is-hidden');
-    this.nameInput.focus();
-    this.nameInput.select();
+    this.screen.showModal();
+    this.startButton.focus({ preventScroll: true });
     this.narration.preloadNarration();
-    this.narrationStatus.textContent = 'Opening voice note ready.';
+    this.syncMuteState();
   }
 
   hide(): void {
-    this.stopNarration();
-    this.open = false;
-    this.overlay.classList.add('is-hidden');
+    if (this.restartDialog.open) this.restartDialog.close();
+    this.stopVoice();
+    if (this.profileDialog.open) this.profileDialog.close();
+    if (this.screen.open) this.screen.close();
+  }
+
+  confirmNewGame(trigger: HTMLButtonElement): void {
+    if (this.restartDialog.open) return;
+    if (this.playing) this.stopVoice('Opening voice note stopped.');
+    this.restartTrigger = trigger;
+    this.restartDialog.showModal();
   }
 
   syncMuteState(): void {
-    if (!this.open) {
-      return;
-    }
-
+    if (!this.isOpen) return;
     if (this.narration.isMuted()) {
-      this.stopNarration('Narration is muted. You can still continue.');
-      return;
-    }
-
-    if (!this.narrationPlaying) {
-      this.narrationStatus.textContent = 'Opening voice note ready.';
+      this.stopVoice(this.mutedVoiceHint);
+    } else if (!this.playing) {
+      this.status.textContent = 'Opening voice note ready.';
     }
   }
 
-  private readProfile(): PlayerProfile {
-    return {
-      username: this.nameInput.value.trim() || 'Gardener',
-      color: this.colorInput.value,
-    };
+  private updateProfileLabel(): void {
+    this.gardenerButton.style.setProperty('--glow-color', this.profile.color);
+    this.gardenerButton.setAttribute('aria-label', `Customize gardener, ${this.profile.username}`);
+    this.gardenerButton.title = `Customize ${this.profile.username}`;
   }
 
-  private updateAccent(color: string): void {
-    this.form.style.setProperty('--intro-accent', color);
-  }
-
-  private syncSwatchSelection(): void {
-    for (const swatch of this.swatches) {
-      const selected = swatch.style.getPropertyValue('--swatch-color') === this.colorInput.value;
-      swatch.classList.toggle('is-selected', selected);
-      swatch.setAttribute('aria-pressed', String(selected));
+  private syncColors(): void {
+    for (const [index, swatch] of this.swatches.entries()) {
+      swatch.setAttribute('aria-pressed', String(GLOW_COLORS[index][1] === this.colorInput.value));
     }
   }
 
-  private async beginNarration(): Promise<void> {
-    if (this.narrationPlaying) {
-      return;
-    }
-
+  private async playVoice(): Promise<void> {
     if (this.narration.isMuted()) {
-      this.narrationStatus.textContent = 'Narration is muted. You can still continue.';
+      this.status.textContent = this.mutedVoiceHint;
       return;
     }
-
-    this.playNarrationButton.disabled = true;
-    this.stopNarrationButton.disabled = false;
-    this.narrationStatus.textContent = 'Playing opening voice note...';
-
+    const request = ++this.voiceRequest;
+    this.playing = true;
+    this.voice.setAttribute('aria-label', 'Stop Voice Note');
+    this.voice.lastElementChild!.textContent = 'Stop voice note';
+    this.status.textContent = 'Playing opening voice note.';
     const started = await this.narration.playNarration(() => {
-      this.narrationPlaying = false;
-      this.playNarrationButton.disabled = false;
-      this.stopNarrationButton.disabled = true;
-      this.narrationStatus.textContent = 'Opening voice note finished.';
+      if (request === this.voiceRequest) this.stopVoice('Opening voice note finished.');
     });
-
-    if (!started) {
-      this.narrationPlaying = false;
-      this.playNarrationButton.disabled = false;
-      this.stopNarrationButton.disabled = true;
-      this.narrationStatus.textContent =
-        'Could not start the voice note. Try Play Intro again.';
-      return;
-    }
-
-    this.narrationPlaying = true;
-    this.narrationStatus.textContent = 'Opening voice note playing. You can skip it at any time.';
+    if (!started && request === this.voiceRequest) this.stopVoice('Voice note unavailable. Try again.');
   }
 
-  private stopNarration(message?: string): void {
+  private stopVoice(message = ''): void {
+    this.voiceRequest++;
     this.narration.stopNarration();
-    this.narrationPlaying = false;
-    this.playNarrationButton.disabled = false;
-    this.stopNarrationButton.disabled = true;
-    if (message) {
-      this.narrationStatus.textContent = message;
-    }
+    this.playing = false;
+    this.voice.setAttribute('aria-label', 'Play Voice Note');
+    this.voice.lastElementChild!.textContent = 'Voice note';
+    this.status.textContent = message;
   }
 
   dispose(): void {
-    this.stopNarration();
-    this.overlay.remove();
+    this.hide();
+    this.screen.remove();
+    this.restartDialog.remove();
   }
 }

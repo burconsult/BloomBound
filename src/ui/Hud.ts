@@ -1,3 +1,4 @@
+import { browserStorage } from '../core/BrowserStorage';
 import type { PortalContext } from '../utils/url';
 import { prefersTouchControls } from '../utils/device';
 import type { SettingsStore } from '../core/SettingsStore';
@@ -28,12 +29,29 @@ export interface HudJourneyState {
   worlds: HudWorldProgress[];
 }
 
+export interface HudObjectiveState {
+  kicker: string;
+  title: string;
+  description: string;
+  hint: string;
+  progressLabel: string;
+  ratio: number;
+}
+
+export interface HudRewardState {
+  kicker: string;
+  title: string;
+  copy: string;
+  accent: string;
+}
+
 export interface HudPanelState {
   title: string;
   stageLabel: string;
   copy: string;
   progressRatio: number;
   progressLabel: string;
+  objective: HudObjectiveState;
   journey: HudJourneyState;
   lines: Array<{
     text: string;
@@ -51,13 +69,19 @@ export class Hud {
   private readonly layer = document.createElement('div');
   private readonly useTouchControls = prefersTouchControls();
   private readonly header = document.createElement('section');
-  private readonly mobilePanel = document.createElement('section');
   private readonly playerLine = document.createElement('div');
   private readonly charmLine = document.createElement('div');
   private readonly valleyStatsLine = document.createElement('div');
   private readonly stageChip = document.createElement('div');
   private readonly scoreToggle = document.createElement('button');
   private readonly regionName = document.createElement('div');
+  private readonly objective = document.createElement('section');
+  private readonly objectiveKicker = document.createElement('div');
+  private readonly objectiveTitle = document.createElement('strong');
+  private readonly objectiveDescription = document.createElement('div');
+  private readonly objectiveHint = document.createElement('div');
+  private readonly objectiveProgressLabel = document.createElement('span');
+  private readonly objectiveProgressFill = document.createElement('span');
   private readonly regionCopy = document.createElement('div');
   private readonly progressLabel = document.createElement('div');
   private readonly progressFill = document.createElement('span');
@@ -70,13 +94,22 @@ export class Hud {
   private readonly worldTrack = document.createElement('div');
   private readonly taskList = document.createElement('ul');
   private readonly prompt = document.createElement('div');
+  private lastPrompt: string | null = null;
   private readonly helpToggle = document.createElement('button');
-  private readonly corner = document.createElement('section');
+  private readonly corner = document.createElement('dialog');
   private readonly portalCopy = document.createElement('div');
+  private readonly saveStatus = document.createElement('p');
   private readonly toastLine = document.createElement('div');
   private readonly muteButton = document.createElement('button');
   private readonly resetButton = document.createElement('button');
+  private readonly keepsakeButton = document.createElement('button');
+  private readonly keepsakeStatus = document.createElement('p');
+  private readonly reward = document.createElement('section');
+  private readonly rewardKicker = document.createElement('div');
+  private readonly rewardTitle = document.createElement('strong');
+  private readonly rewardCopy = document.createElement('div');
   private toastTimer = 0;
+  private rewardTimer = 0;
   private helpOpen = false;
   private detailsOpen = false;
   private scoreOpen = true;
@@ -90,28 +123,24 @@ export class Hud {
   ) {
     this.layer.className = 'hud-layer';
 
-    this.header.id = this.useTouchControls ? 'hud-mobile-score' : 'hud-score-panel';
-    this.header.className = this.useTouchControls
-      ? 'hud-mobile-score'
-      : 'hud-card hud-header';
+    this.header.className = 'hud-card hud-header';
 
     const eyebrowRow = document.createElement('div');
     eyebrowRow.className = 'hud-eyebrow-row';
 
-    const eyebrow = document.createElement('div');
-    eyebrow.className = 'hud-title';
-    eyebrow.textContent = 'Bloom Atlas';
+    const blossom = document.createElement('span');
+    blossom.className = 'start-emblem hud-blossom';
+    blossom.setAttribute('aria-hidden', 'true');
+    blossom.append(...Array.from({ length: 4 }, () => document.createElement('i')));
     this.stageChip.className = 'hud-stage';
     this.scoreToggle.type = 'button';
     this.scoreToggle.className = 'hud-score-toggle';
-    this.scoreToggle.setAttribute('aria-controls', 'hud-score-panel');
-    this.scoreToggle.addEventListener('click', () => {
-      this.setScoreOpen(!this.scoreOpen);
-    });
-    eyebrowRow.append(eyebrow, this.stageChip);
-    if (!this.useTouchControls) {
-      eyebrowRow.append(this.scoreToggle);
-    }
+    this.scoreToggle.setAttribute('aria-controls', 'hud-current-objective');
+    this.scoreToggle.addEventListener('click', () => this.setScoreOpen(!this.scoreOpen));
+    const location = document.createElement('div');
+    location.className = 'hud-location';
+    location.append(this.regionName, this.stageChip);
+    eyebrowRow.append(blossom, location, this.scoreToggle);
 
     this.playerLine.className = 'hud-player';
     this.charmLine.className = 'hud-charm-line';
@@ -120,6 +149,26 @@ export class Hud {
     this.valleyStatsLine.hidden = true;
 
     this.regionName.className = 'hud-region';
+    this.objective.id = 'hud-current-objective';
+    this.objective.className = 'hud-objective';
+    this.objective.setAttribute('aria-label', 'Current objective');
+    this.objectiveKicker.className = 'hud-objective-kicker';
+    this.objectiveTitle.className = 'hud-objective-title';
+    this.objectiveDescription.className = 'hud-objective-description';
+    this.objectiveHint.className = 'hud-objective-hint';
+    const objectiveProgress = document.createElement('div');
+    objectiveProgress.className = 'hud-objective-progress';
+    objectiveProgress.appendChild(this.objectiveProgressFill);
+    const objectiveFooter = document.createElement('div');
+    objectiveFooter.className = 'hud-objective-footer';
+    objectiveFooter.append(this.objectiveProgressLabel, objectiveProgress);
+    this.objective.append(
+      this.objectiveKicker,
+      this.objectiveTitle,
+      this.objectiveDescription,
+      this.objectiveHint,
+      objectiveFooter,
+    );
     this.regionCopy.className = 'hud-copy';
     this.progressLabel.className = 'hud-progress-label';
 
@@ -136,7 +185,6 @@ export class Hud {
     this.journeyPercent.className = 'hud-journey-percent';
     this.journeyPercent.textContent = '0%';
     this.journeyLabel.className = 'hud-journey-label';
-    this.journeyLabel.textContent = 'Journey wake';
     this.journeyRing.append(this.journeyPercent, this.journeyLabel);
 
     const journeyBody = document.createElement('div');
@@ -156,6 +204,7 @@ export class Hud {
     this.detailsPanel.id = 'hud-details-panel';
     this.detailsPanel.className = 'hud-details-panel is-collapsed';
     this.detailsPanel.append(
+      journey,
       this.regionCopy,
       this.progressLabel,
       progress,
@@ -166,80 +215,68 @@ export class Hud {
     this.taskList.className = 'hud-tasks';
     this.toastLine.className = 'toast-line';
 
-    this.header.append(
-      eyebrowRow,
-      this.playerLine,
-      this.charmLine,
-      this.valleyStatsLine,
-      this.regionName,
-      journey,
-      this.detailsToggle,
-      this.detailsPanel,
-      this.toastLine,
-    );
+    this.header.append(eyebrowRow, this.objective);
 
     this.helpToggle.type = 'button';
     this.helpToggle.className = 'hud-help-toggle';
-    this.helpToggle.setAttribute(
-      'aria-controls',
-      this.useTouchControls ? 'hud-mobile-panel' : 'hud-guide-panel',
-    );
-    this.helpToggle.addEventListener('click', () => {
-      this.setGuideOpen(!this.helpOpen);
-    });
+    this.helpToggle.textContent = 'Guide';
+    this.helpToggle.setAttribute('aria-controls', 'hud-guide-panel');
+    this.helpToggle.setAttribute('aria-haspopup', 'dialog');
+    this.helpToggle.addEventListener('click', () => this.toggleGuide());
 
+    this.saveStatus.textContent = 'This browser can only keep progress while this tab is open.';
+    this.saveStatus.hidden = true;
     this.corner.id = 'hud-guide-panel';
-    this.corner.className = 'hud-card hud-corner is-collapsed';
+    this.corner.className = 'hud-card hud-corner';
+    this.corner.setAttribute('aria-labelledby', 'hud-guide-title');
+    this.corner.addEventListener('cancel', event => {
+      event.preventDefault();
+      this.setGuideOpen(false);
+    });
+    const masthead = document.createElement('header');
+    masthead.className = 'hud-guide-heading';
+    const guideTitle = document.createElement('h2');
+    guideTitle.id = 'hud-guide-title';
+    guideTitle.className = 'hud-guide-title';
+    guideTitle.textContent = 'Field guide';
+    const identity = document.createElement('div');
+    identity.className = 'hud-identity';
+    identity.append(this.playerLine, this.charmLine);
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'hud-guide-close';
+    close.setAttribute('aria-label', 'Close field guide');
+    close.title = 'Close field guide';
+    close.autofocus = true;
+    close.addEventListener('click', () => this.setGuideOpen(false));
+    masthead.append(guideTitle, identity, close);
+    const controls = document.createElement('details');
+    controls.className = 'hud-controls';
     const controlTips = this.useTouchControls
-      ? [
-          'Move Pad',
-          'Drag Look',
-          'Dash Hold',
-          'Jump',
-          'Use',
-          'Pulse',
-          'Guide',
-        ]
-      : [
-          'WASD Move',
-          'Mouse Look',
-          'Shift Dash',
-          'Space Jump',
-          'E Tend',
-          'Q Pulse',
-          'Esc UI',
-        ];
-    this.corner.innerHTML = `
-      <div class="hud-title">Guide</div>
-      <div class="hud-corner-copy">
-        Follow the portal arches, listen for guide memories, and use your pulse when the next care action is unclear.
-      </div>
+      ? [['Stick', 'Move'], ['Drag', 'Look around'], ['Dash', 'Hold to sprint'], ['Jump', 'Leap'], ['Use', 'Interact'], ['Pulse', 'Find a path']]
+      : [['WASD', 'Move'], ['Arrows', 'Look around'], ['Shift', 'Hold to sprint'], ['Space', 'Jump'], ['E', 'Interact'], ['Q', 'Find a path']];
+    controls.innerHTML = `
+      <summary class="hud-details-toggle">Controls</summary>
       <div class="hud-controls-grid">
-        ${controlTips.map((tip) => `<span class="hud-control-chip">${tip}</span>`).join('')}
+        ${controlTips.map(([key, action]) => `<div><kbd>${key}</kbd><span>${action}</span></div>`).join('')}
       </div>
-      <a class="hud-credits-link" href="/credits.html" target="_blank" rel="noreferrer">Game Credits</a>
+      <p class="hud-copy">${this.useTouchControls ? 'Drag the right side of the screen to look around.' : 'Click the scenery to look with the mouse. Press Esc to open or close the guide.'}</p>
+      <p class="hud-copy"><strong>Bloom leap.</strong> Find a Bloom Charm, then
+        ${this.useTouchControls ? 'tap Jump' : 'press Space'} again in midair.</p>
     `;
-
-    this.mobilePanel.id = 'hud-mobile-panel';
-    this.mobilePanel.className = 'hud-card hud-mobile-panel is-collapsed';
-    const mobileGuide = document.createElement('div');
-    mobileGuide.className = 'hud-mobile-guide';
-    mobileGuide.innerHTML = `
-      <div class="hud-title">Guide</div>
-      <div class="hud-corner-copy">
-        Follow the portal arches, listen for guide memories, and use your pulse when the next care action is unclear.
-      </div>
-      <div class="hud-controls-grid">
-        ${controlTips.map((tip) => `<span class="hud-control-chip">${tip}</span>`).join('')}
-      </div>
-      <a class="hud-credits-link" href="/credits.html" target="_blank" rel="noreferrer">Game Credits</a>
-    `;
+    const credits = document.createElement('a');
+    credits.className = 'hud-credits-link';
+    credits.href = '/credits.html?from=game';
+    credits.target = '_blank';
+    credits.rel = 'noopener noreferrer';
+    credits.textContent = 'About & credits';
+    credits.setAttribute('aria-label', 'About & credits (opens in a new tab)');
     this.settingsPanel = new SettingsPanel(settingsStore);
 
     this.portalCopy.className = 'hud-portal';
     this.portalCopy.textContent = portal.fromPortal
-      ? `Portal arrival detected for ${portal.username}.`
-      : 'Heart Grove and four pocket worlds are waiting beyond the bloom arches.';
+      ? `${portal.username} arrived through a bloom portal.`
+      : '';
     this.portalCopy.setAttribute('role', 'note');
 
     const buttons = document.createElement('div');
@@ -250,23 +287,22 @@ export class Hud {
     this.muteButton.textContent = 'Mute';
     this.muteButton.type = 'button';
     this.muteButton.className = 'hud-utility-button';
-    this.muteButton.setAttribute('aria-label', 'Mute or unmute all audio');
-    this.resetButton.textContent = 'Reset Save';
+    this.resetButton.textContent = 'Start new game';
     this.resetButton.type = 'button';
     this.resetButton.className = 'hud-reset-button';
-    this.resetButton.setAttribute('aria-label', 'Reset local save progress');
+    this.resetButton.hidden = true;
+    this.keepsakeButton.type = 'button';
+    this.keepsakeButton.className = 'hud-keepsake-button';
+    this.keepsakeButton.textContent = 'Save a keepsake';
+    this.keepsakeButton.hidden = true;
+    this.keepsakeStatus.className = 'hud-keepsake-status';
+    this.keepsakeStatus.setAttribute('role', 'status');
     buttons.append(this.muteButton, this.resetButton);
-    if (this.useTouchControls) {
-      this.mobilePanel.append(
-        this.header,
-        mobileGuide,
-        this.settingsPanel.element,
-        this.portalCopy,
-        buttons,
-      );
-    } else {
-      this.corner.append(this.settingsPanel.element, this.portalCopy, buttons);
-    }
+    const pages = document.createElement('div');
+    pages.className = 'hud-guide-pages';
+    pages.append(this.keepsakeButton, this.keepsakeStatus, this.detailsToggle, this.detailsPanel, controls,
+      this.settingsPanel.element, this.portalCopy, this.valleyStatsLine, buttons, this.saveStatus, credits);
+    this.corner.append(masthead, pages);
 
     this.prompt.className = 'hud-card hud-prompt is-hidden';
     this.prompt.setAttribute('role', 'status');
@@ -276,25 +312,47 @@ export class Hud {
     this.toastLine.setAttribute('role', 'status');
     this.toastLine.setAttribute('aria-live', 'polite');
 
-    if (this.useTouchControls) {
-      this.layer.append(this.helpToggle, this.mobilePanel, this.prompt);
-    } else {
-      this.layer.append(this.header, this.helpToggle, this.corner, this.prompt);
-    }
+    this.reward.className = 'hud-reward';
+    this.reward.setAttribute('role', 'status');
+    this.reward.setAttribute('aria-live', 'polite');
+    this.reward.setAttribute('aria-hidden', 'true');
+    this.rewardKicker.className = 'hud-reward-kicker';
+    this.rewardTitle.className = 'hud-reward-title';
+    this.rewardCopy.className = 'hud-reward-copy';
+    this.reward.append(this.rewardKicker, this.rewardTitle, this.rewardCopy);
+
+    // The toast stays in the field of view even when the journal is folded.
+    this.layer.append(this.header, this.helpToggle, this.corner, this.prompt, this.reward, this.toastLine);
     parent.appendChild(this.layer);
     this.setGuideOpen(false);
-    this.setDetailsOpen(false);
-    if (!this.useTouchControls) {
-      this.setScoreOpen(true);
-    }
+    this.setDetailsOpen(true);
+    this.setScoreOpen(true);
   }
 
   onToggleMute(handler: () => void): void {
     this.muteButton.addEventListener('click', handler);
   }
 
-  onReset(handler: () => void): void {
-    this.resetButton.addEventListener('click', handler);
+  onReset(handler: (button: HTMLButtonElement) => void): void {
+    this.resetButton.hidden = false;
+    this.resetButton.addEventListener('click', () => handler(this.resetButton));
+  }
+
+  onSaveKeepsake(handler: () => boolean): void {
+    this.keepsakeButton.addEventListener('click', () => {
+      try {
+        this.keepsakeStatus.textContent = handler()
+          ? 'Keepsake download started.'
+          : 'The image could not be saved. Try again.';
+      } catch {
+        this.keepsakeStatus.textContent = 'The image could not be saved. Try again.';
+      }
+    });
+  }
+
+  setKeepsakeAvailable(available: boolean): void {
+    this.keepsakeButton.hidden = !available;
+    if (!available) this.keepsakeStatus.textContent = '';
   }
 
   onGuideToggle(handler: (open: boolean) => void): void {
@@ -302,8 +360,7 @@ export class Hud {
   }
 
   setMuted(muted: boolean): void {
-    this.muteButton.textContent = muted ? 'Unmute' : 'Mute';
-    this.muteButton.setAttribute('aria-pressed', String(muted));
+    this.muteButton.textContent = muted ? 'Turn sound on' : 'Mute sound';
   }
 
   setPlayerInfo(name: string, color: string): void {
@@ -330,7 +387,7 @@ export class Hud {
     const completions = formatCount(stats.completions);
     this.valleyStatsLine.hidden = false;
     this.valleyStatsLine.textContent =
-      `${visitors} players have visited the valley • ${completions} restorations`;
+      `${visitors} visiting ${stats.totalVisitors === 1 ? 'gardener' : 'gardeners'} · ${completions} ${stats.completions === 1 ? 'valley' : 'valleys'} restored`;
     this.valleyStatsLine.title = `${stats.portalArrivals.toLocaleString()} portal arrivals recorded`;
   }
 
@@ -340,9 +397,17 @@ export class Hud {
 
     this.regionName.textContent = state.title;
     this.stageChip.textContent = state.stageLabel;
+    this.stageChip.dataset.stage = state.stageLabel;
     this.regionCopy.textContent = state.copy;
     this.progressLabel.textContent = state.progressLabel;
     this.progressFill.style.width = `${localRatio * 100}%`;
+    this.objectiveKicker.textContent = state.objective.kicker;
+    this.objectiveTitle.textContent = state.objective.title;
+    this.objectiveDescription.textContent = state.objective.description;
+    this.objectiveHint.textContent = state.objective.hint;
+    this.objectiveProgressLabel.textContent = state.objective.progressLabel;
+    this.objectiveProgressFill.style.width =
+      `${clamp01(state.objective.ratio) * 100}%`;
 
     this.journeyRing.style.setProperty('--journey-angle', `${journeyRatio * 360}deg`);
     this.journeyPercent.textContent = `${Math.round(journeyRatio * 100)}%`;
@@ -367,10 +432,12 @@ export class Hud {
       ...state.journey.worlds.map((world) => {
         const node = document.createElement('div');
         node.className = `hud-world-node is-${world.tone}`;
+        node.dataset.world = world.id;
         node.style.setProperty('--world-accent', world.accent);
 
-        const orb = document.createElement('span');
-        orb.className = 'hud-world-orb';
+        const art = document.createElement('span');
+        art.className = 'hud-world-art';
+        art.setAttribute('aria-hidden', 'true');
         const label = document.createElement('span');
         label.className = 'hud-world-label';
         label.textContent = world.label;
@@ -383,7 +450,7 @@ export class Hud {
         fill.style.width = `${clamp01(world.ratio) * 100}%`;
         meter.appendChild(fill);
 
-        node.append(orb, label, stage, meter);
+        node.append(art, label, stage, meter);
         return node;
       }),
     );
@@ -394,24 +461,34 @@ export class Hud {
         item.className = `hud-task-item is-${line.tone}`;
         const dot = document.createElement('span');
         dot.className = 'hud-task-dot';
+        dot.textContent = line.tone === 'done' ? '✓' : line.tone === 'active' ? '›' : '·';
+        dot.setAttribute('aria-hidden', 'true');
+        const status = document.createElement('span');
+        status.className = 'hud-reader-text';
+        status.textContent = line.tone === 'done' ? 'Complete. ' : line.tone === 'active' ? 'Next. ' : 'Upcoming. ';
         const text = document.createElement('span');
         text.className = 'hud-task-text';
         text.textContent = line.text;
-        item.append(dot, text);
+        item.append(dot, status, text);
         return item;
       }),
     );
   }
 
   setPrompt(text: string | null): void {
-    if (!text) {
-      this.prompt.textContent = '';
-      this.prompt.classList.add('is-hidden');
-      return;
-    }
+    if (this.lastPrompt === text) return;
+    this.lastPrompt = text;
+    this.prompt.replaceChildren();
+    this.prompt.classList.toggle('is-hidden', !text);
+    if (!text) return;
 
-    this.prompt.textContent = text;
-    this.prompt.classList.remove('is-hidden');
+    if (text.startsWith('E ')) {
+      const key = document.createElement('kbd');
+      key.textContent = this.useTouchControls ? 'Use' : 'E';
+      this.prompt.append(key, document.createTextNode(text.slice(2)));
+    } else {
+      this.prompt.textContent = text;
+    }
   }
 
   setPortalMessage(text: string | null): void {
@@ -428,8 +505,37 @@ export class Hud {
     }, 2600);
   }
 
+  resetJourney(): void {
+    window.clearTimeout(this.toastTimer);
+    window.clearTimeout(this.rewardTimer);
+    this.toastLine.textContent = '';
+    this.reward.classList.remove('is-visible');
+    this.reward.setAttribute('aria-hidden', 'true');
+    this.setGuideOpen(false);
+    this.setDetailsOpen(true);
+    this.setScoreOpen(true);
+  }
+
+  showReward(state: HudRewardState): void {
+    const safeAccent = /^#[0-9a-fA-F]{3,8}$/.test(state.accent)
+      ? state.accent
+      : '#f0c56b';
+    this.reward.style.setProperty('--reward-accent', safeAccent);
+    this.rewardKicker.textContent = state.kicker;
+    this.rewardTitle.textContent = state.title;
+    this.rewardCopy.textContent = state.copy;
+    this.reward.classList.add('is-visible');
+    this.reward.setAttribute('aria-hidden', 'false');
+    window.clearTimeout(this.rewardTimer);
+    this.rewardTimer = window.setTimeout(() => {
+      this.reward.classList.remove('is-visible');
+      this.reward.setAttribute('aria-hidden', 'true');
+    }, 4200);
+  }
+
   dispose(): void {
     window.clearTimeout(this.toastTimer);
+    window.clearTimeout(this.rewardTimer);
     this.settingsPanel.dispose();
     this.layer.remove();
   }
@@ -446,16 +552,11 @@ export class Hud {
   private setGuideOpen(open: boolean): void {
     const changed = this.helpOpen !== open;
     this.helpOpen = open;
-    const panel = this.useTouchControls ? this.mobilePanel : this.corner;
-    panel.classList.toggle('is-collapsed', !open);
-    panel.setAttribute('aria-hidden', String(!open));
-    panel.toggleAttribute('inert', !open);
-    this.helpToggle.classList.toggle('is-open', open);
-    this.helpToggle.textContent = open
-      ? this.useTouchControls
-        ? 'Close'
-        : 'Hide Guide'
-      : 'Guide';
+    this.layer.classList.toggle('guide-open', open);
+    if (open && !this.corner.open) this.corner.showModal();
+    if (!open && this.corner.open) this.corner.close();
+    this.keepsakeStatus.textContent = '';
+    this.saveStatus.hidden = !browserStorage.temporary;
     this.helpToggle.setAttribute('aria-expanded', String(open));
 
     if (changed) {
@@ -468,7 +569,7 @@ export class Hud {
     this.detailsPanel.classList.toggle('is-collapsed', !open);
     this.detailsPanel.setAttribute('aria-hidden', String(!open));
     this.detailsToggle.classList.toggle('is-open', open);
-    this.detailsToggle.textContent = open ? 'Hide Details' : 'Details';
+    this.detailsToggle.textContent = 'Restoration journal';
     this.detailsToggle.setAttribute('aria-expanded', String(open));
   }
 
@@ -476,7 +577,9 @@ export class Hud {
     this.scoreOpen = open;
     this.header.classList.toggle('is-score-collapsed', !open);
     this.scoreToggle.classList.toggle('is-open', open);
-    this.scoreToggle.textContent = open ? 'Hide' : 'Score';
+    const label = open ? 'Hide current objective' : 'Show current objective';
+    this.scoreToggle.setAttribute('aria-label', label);
+    this.scoreToggle.title = label;
     this.scoreToggle.setAttribute('aria-expanded', String(open));
   }
 }

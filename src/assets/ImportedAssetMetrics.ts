@@ -1085,7 +1085,7 @@ export const IMPORTED_ASSET_METRICS: Record<string, ImportedAssetMetric> = {
     "file": "public/models/review-oak-tree.glb",
     "family": "landmark",
     "source": "Esdras Paravizo",
-    "license": "CC0",
+    "license": "CC-BY",
     "status": "approved",
     "liveAllowed": true,
     "declaredSizeKb": 42,

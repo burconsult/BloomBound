@@ -38,5 +38,6 @@ export interface Interactable {
   interact(context: InteractionContext): void;
   getFocusTarget?(): Vector3 | null;
   getFocusStrength?(): number;
+  getRestorationFocus?(): Vector3;
   update?(elapsed: number): void;
 }

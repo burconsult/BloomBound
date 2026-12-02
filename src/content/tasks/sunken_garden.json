@@ -6,7 +6,8 @@
     "regionId": "sunken_garden",
     "prerequisites": [],
     "vitalityReward": 30,
-    "description": "Wake the dry stone gate so water can return to the basin."
+    "description": "Wake the dry stone gate so water can return to the basin.",
+    "resultDescription": "Spring water is running through the iris gate and into the first bed."
   },
   {
     "id": "plant_lotus_seeds",
@@ -15,7 +16,8 @@
     "regionId": "sunken_garden",
     "prerequisites": ["repair_irrigation"],
     "vitalityReward": 30,
-    "description": "Seed the flooded beds so the basin blooms again."
+    "description": "Seed the flooded beds so the basin blooms again.",
+    "resultDescription": "Lotuses are opening along the channels. The bees are still inside the hive."
   },
   {
     "id": "free_pollinators",
@@ -24,6 +26,7 @@
     "regionId": "sunken_garden",
     "prerequisites": ["plant_lotus_seeds"],
     "vitalityReward": 30,
-    "description": "Release the trapped bees so the garden can thrive."
+    "description": "Release the trapped bees so the garden can thrive.",
+    "resultDescription": "Bees are visiting the open lotuses beside the greenhouse. The iris gate keeps the beds watered."
   }
 ]

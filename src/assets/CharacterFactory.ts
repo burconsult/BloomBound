@@ -17,12 +17,7 @@ import {
 } from './CharacterRecipes';
 import type { GardenerCharacterVisual } from './CharacterVisual';
 import { applyShadowPolicy } from './PrefabFactory';
-import {
-  createImportedReviewFigure,
-  type ImportedReviewFigure,
-} from './ImportedReviewFigure';
-import { getLiveCharacterImportModel } from './LiveCharacterImports';
-import type { ImportedAssetRenderSpec } from './ImportedAssetCatalog';
+import { createGroveGuide } from './GroveGuides';
 import type { RegionStage } from '../world/types';
 
 interface CharacterOptions {
@@ -61,77 +56,33 @@ interface FairyMotionRig {
   glow: FairyMotionNode | null;
 }
 
-interface NpcMotionRig {
-  bodyRoot: FairyMotionNode | null;
-  head: FairyMotionNode | null;
-  faceRoot: FairyMotionNode | null;
-  eyes: FairyMotionNode[];
-  accessoryRoot: FairyMotionNode | null;
-  accessoryNodes: FairyMotionNode[];
-  speakerRoot: FairyMotionNode | null;
-  speakerRing: FairyMotionNode | null;
-}
-
 export function createGardenerCharacter({
   accent,
   variant,
 }: CharacterOptions): GardenerCharacterVisual {
-  const isPlayer = variant === 'player';
+  if (variant !== 'player') return createGroveGuide(variant, accent);
+  // The review garden still displays the original fairy prototype.
   const group = new Group();
-  const fallback = isPlayer ? createFallbackFairyBody() : createFallbackBody(variant);
-  fallback.group.name = isPlayer ? 'player-body-root' : 'npc-body-root';
-  const importedModel =
-    !isPlayer
-      ? getLiveCharacterImportModel(variant as Exclude<CharacterVariant, 'player'>)
-      : null;
-  const accentMaterials = [...fallback.accentMaterials];
-  const bodyMaterials = [...fallback.bodyMaterials];
-  const glowMaterials = [...fallback.glowMaterials];
-  const blinkOffset = isPlayer ? 0.82 : variant.length * 0.57;
-  let fairyRig = isPlayer ? resolveFairyRig(fallback.group) : null;
-  let importedFigure: ImportedReviewFigure | null = null;
-  let speaking = false;
-
-  if (importedModel) {
-    importedFigure = createImportedReviewFigure({
-      ...withStationaryNpcAnimation(importedModel),
-      bobAmplitude: 0,
-      bobSpeed: 0,
-      fallback: fallback.group,
-    });
-    group.add(importedFigure.group);
-  } else {
-    group.add(fallback.group);
-  }
-
-  if (!importedModel) {
-    const accessory = createAccessoryVariant(variant, accent);
-    accessory.group.name = isPlayer ? 'player-accent-root' : 'npc-accessory-root';
-    group.add(accessory.group);
-    accentMaterials.push(...accessory.accentMaterials);
-    glowMaterials.push(...accessory.glowMaterials);
-  }
-
-  const speakerMarker = !isPlayer ? createSpeakerMarker(accent) : null;
-  if (speakerMarker) {
-    speakerMarker.group.visible = false;
-    group.add(speakerMarker.group);
-    accentMaterials.push(...speakerMarker.accentMaterials);
-    glowMaterials.push(...speakerMarker.glowMaterials);
-  }
-
+  const fallback = createFallbackFairyBody();
+  fallback.group.name = 'player-body-root';
+  const accessory = createFairyAccents(accent);
+  accessory.group.name = 'player-accent-root';
+  group.add(fallback.group, accessory.group);
+  const bodyMaterials = fallback.bodyMaterials;
+  const accentMaterials = [...fallback.accentMaterials, ...accessory.accentMaterials];
+  const glowMaterials = [...fallback.glowMaterials, ...accessory.glowMaterials];
+  const fairyRig = resolveFairyRig(fallback.group);
+  const blinkOffset = 0.82;
   applyShadowPolicy(group);
-  let npcRig = !isPlayer ? resolveNpcRig(group) : null;
 
   setAccent(accent);
   applyStage('blighted');
-  setSpeaking(false);
 
   return {
     group,
     setAccent,
     applyStage,
-    setSpeaking,
+    setSpeaking() {},
     updateMotion,
   };
 
@@ -162,88 +113,12 @@ export function createGardenerCharacter({
     }
   }
 
-  function setSpeaking(active: boolean): void {
-    const wasSpeaking = speaking;
-    speaking = active;
-    if (speakerMarker) {
-      speakerMarker.group.visible = active;
-    }
-    if (importedFigure && active && !wasSpeaking) {
-      importedFigure.triggerInteraction();
-    }
-  }
-
   function updateMotion(
     elapsed: number,
     movementRatio: number,
     grounded: boolean,
     sprinting: boolean,
   ): void {
-    if (!isPlayer) {
-      group.position.y = 0;
-      importedFigure?.update(elapsed);
-      if (!npcRig) {
-        npcRig = resolveNpcRig(group);
-      }
-      if (!npcRig) {
-        return;
-      }
-
-      const profile = getNpcMotionProfile(variant);
-      const swayPhase = elapsed * profile.swaySpeed;
-
-      if (npcRig.bodyRoot) {
-        npcRig.bodyRoot.node.position.y = npcRig.bodyRoot.position.y;
-        npcRig.bodyRoot.node.rotation.z =
-          npcRig.bodyRoot.rotation.z + Math.sin(swayPhase * 0.7) * profile.bodyTilt;
-        npcRig.bodyRoot.node.rotation.y =
-          npcRig.bodyRoot.rotation.y + Math.sin(swayPhase * 0.45) * profile.turnAmount;
-      }
-      if (npcRig.head) {
-        npcRig.head.node.rotation.x =
-          npcRig.head.rotation.x +
-          Math.sin(elapsed * (speaking ? profile.talkSpeed * 1.1 : profile.swaySpeed * 0.9)) *
-            (speaking ? 0.12 : 0.05);
-        npcRig.head.node.rotation.y =
-          npcRig.head.rotation.y + Math.sin(swayPhase * 0.8) * (speaking ? 0.12 : 0.06);
-        npcRig.head.node.position.y = npcRig.head.position.y;
-      }
-      if (npcRig.faceRoot) {
-        npcRig.faceRoot.node.position.x =
-          npcRig.faceRoot.position.x + Math.sin(elapsed * 0.8 + blinkOffset) * 0.008;
-        npcRig.faceRoot.node.position.y = npcRig.faceRoot.position.y;
-      }
-      applyBlinkToEyes(
-        npcRig.eyes,
-        computeBlinkOpen(elapsed, blinkOffset, speaking ? 0.28 : 0.1),
-      );
-      if (npcRig.accessoryRoot) {
-        npcRig.accessoryRoot.node.rotation.z =
-          npcRig.accessoryRoot.rotation.z + Math.sin(swayPhase * 1.1) * profile.accessoryTilt;
-        npcRig.accessoryRoot.node.position.y = npcRig.accessoryRoot.position.y;
-      }
-      npcRig.accessoryNodes.forEach((node, index) => {
-        node.node.rotation.z =
-          node.rotation.z +
-          Math.sin(elapsed * (profile.swaySpeed * 1.2 + index * 0.14)) *
-            (profile.accessoryTilt * 0.8 + (speaking ? 0.04 : 0));
-        node.node.position.y =
-          node.position.y;
-      });
-      if (npcRig.speakerRoot) {
-        npcRig.speakerRoot.node.position.y =
-          npcRig.speakerRoot.position.y + 0.08 + Math.sin(elapsed * 4.8) * 0.04;
-        npcRig.speakerRoot.node.scale.copy(npcRig.speakerRoot.scale).multiplyScalar(
-          speaking ? 1 + Math.sin(elapsed * 5.6) * 0.08 : 0.001,
-        );
-      }
-      if (npcRig.speakerRing) {
-        npcRig.speakerRing.node.rotation.z =
-          npcRig.speakerRing.rotation.z + elapsed * 0.85;
-      }
-      return;
-    }
-
     const hover = grounded
       ? Math.sin(elapsed * (movementRatio > 0.05 ? 8.2 : 4.8)) *
         (0.014 + movementRatio * 0.028)
@@ -316,153 +191,6 @@ export function createGardenerCharacter({
         fairyRig.glow.rotation.y + elapsed * 0.6;
     }
   }
-}
-
-function createFallbackBody(variant: Exclude<CharacterVariant, 'player'>): CharacterFallback {
-  const group = new Group();
-  const bodyMaterials: MeshStandardMaterial[] = [];
-  const accentMaterials: MeshStandardMaterial[] = [];
-  const glowMaterials: MeshStandardMaterial[] = [];
-  const recipe = getCharacterRecipe(variant);
-  const profile = getNpcStyleProfile(variant);
-
-  const coatMaterial = makeBodyMaterial(profile.coatColor);
-  const headMaterial = makeBodyMaterial(profile.skinColor);
-  const bootMaterial = makeBodyMaterial(profile.bootColor);
-  const accentMaterial = makeAccentMaterial(profile.defaultAccent, 0.64);
-  const glowMaterial = makeAccentMaterial(profile.defaultAccent, 1.2);
-
-  const torso = new Mesh(new CylinderGeometry(0.34, 0.44, 1.02, 12), coatMaterial);
-  torso.name = 'npc-torso';
-  torso.position.y = 0.96;
-  torso.scale.set(1, profile.bodyScaleY, 0.88);
-
-  const coatHem = new Mesh(new CylinderGeometry(0.45, 0.56, 0.46, 12), coatMaterial.clone());
-  coatHem.position.y = 0.48;
-  coatHem.scale.set(1.04, profile.hemScaleY, 0.82);
-
-  const head = new Mesh(new SphereGeometry(0.28, 18, 18), headMaterial);
-  head.name = 'npc-head';
-  head.position.y = 1.62;
-  head.scale.set(1.02, profile.headScaleY, 0.96);
-
-  const armLeft = new Mesh(new CylinderGeometry(0.08, 0.09, 0.72, 10), coatMaterial.clone());
-  armLeft.position.set(-0.38, 0.98, 0.02);
-  armLeft.rotation.z = profile.armSpread;
-  const armRight = armLeft.clone();
-  armRight.position.x = 0.38;
-  armRight.rotation.z = -profile.armSpread;
-
-  const legLeft = new Mesh(new CylinderGeometry(0.11, 0.12, 0.68, 10), bootMaterial);
-  legLeft.position.set(-0.14, 0.16, 0.02);
-  const legRight = legLeft.clone();
-  legRight.position.x = 0.14;
-
-  const scarf = new Mesh(new TorusGeometry(0.28, 0.06, 12, 24), accentMaterial);
-  scarf.position.y = 1.2;
-  scarf.rotation.x = Math.PI / 2;
-  scarf.name = 'npc-necklace';
-
-  const aura = new Mesh(new SphereGeometry(0.14, 12, 12), glowMaterial);
-  aura.position.set(0, 1.02, 0.34);
-  aura.scale.set(1.1, 0.72, 1.1);
-  aura.name = 'npc-aura';
-
-  const faceFeatures = createFaceFeatures(recipe.eyeShape, recipe.blushColor);
-  faceFeatures.name = 'npc-face';
-  faceFeatures.position.set(0, 1.58, 0.24);
-
-  group.add(
-    torso,
-    coatHem,
-    head,
-    armLeft,
-    armRight,
-    legLeft,
-    legRight,
-    scarf,
-    aura,
-    faceFeatures,
-  );
-  bodyMaterials.push(
-    coatMaterial,
-    coatHem.material as MeshStandardMaterial,
-    headMaterial,
-    armLeft.material as MeshStandardMaterial,
-    bootMaterial,
-  );
-  accentMaterials.push(accentMaterial);
-  glowMaterials.push(glowMaterial);
-
-  return {
-    group,
-    bodyMaterials,
-    accentMaterials,
-    glowMaterials,
-  };
-}
-
-const STATIONARY_GESTURE_FALLBACKS = [
-  'interact',
-  'wave',
-  'clapping',
-  'female_clapping',
-  'man_clapping',
-  'idle_neutral',
-  'female_standing',
-  'man_standing',
-  'idle',
-];
-
-function withStationaryNpcAnimation(
-  spec: ImportedAssetRenderSpec,
-): ImportedAssetRenderSpec {
-  const ambientClipMatchers = filterStationaryClipMatchers(
-    spec.ambientClipMatchers,
-  );
-  const interactionClipMatchers = filterStationaryClipMatchers(
-    spec.interactionClipMatchers,
-  );
-
-  return {
-    ...spec,
-    ambientClipMatchers:
-      ambientClipMatchers.length > 0
-        ? ambientClipMatchers
-        : STATIONARY_GESTURE_FALLBACKS,
-    interactionClipMatchers:
-      interactionClipMatchers.length > 0
-        ? interactionClipMatchers
-        : STATIONARY_GESTURE_FALLBACKS,
-  };
-}
-
-function filterStationaryClipMatchers(matchers?: string[]): string[] {
-  return (matchers ?? [])
-    .filter((matcher) => {
-      const normalized = matcher.toLowerCase();
-      return !(
-        normalized.includes('walk') ||
-        normalized.includes('run') ||
-        normalized.includes('gallop')
-      );
-    })
-    .sort((a, b) => stationaryGesturePriority(a) - stationaryGesturePriority(b));
-}
-
-function stationaryGesturePriority(matcher: string): number {
-  const normalized = matcher.toLowerCase();
-  if (
-    normalized.includes('interact') ||
-    normalized.includes('wave') ||
-    normalized.includes('clapping')
-  ) {
-    return 0;
-  }
-  if (normalized.includes('standing') || normalized.includes('idle')) {
-    return 1;
-  }
-  return 2;
 }
 
 function createFallbackFairyBody(): CharacterFallback {
@@ -622,431 +350,37 @@ function createFallbackFairyBody(): CharacterFallback {
   };
 }
 
-function createAccessoryVariant(
-  variant: CharacterVariant,
-  accent: string,
-): {
-  group: Group;
-  accentMaterials: MeshStandardMaterial[];
-  glowMaterials: MeshStandardMaterial[];
-} {
+function createFairyAccents(accent: string) {
   const group = new Group();
-  const accentMaterials: MeshStandardMaterial[] = [];
-  const glowMaterials: MeshStandardMaterial[] = [];
-  const style = variant === 'player' ? null : getNpcStyleProfile(variant);
-  const hairMaterial = new MeshStandardMaterial({
-    color: style?.hairColor ?? '#7d654f',
-    roughness: 0.72,
-  });
   const accentMaterial = makeAccentMaterial(accent, 0.52);
   const glowMaterial = makeAccentMaterial(accent, 1.1);
-  accentMaterials.push(accentMaterial);
-  glowMaterials.push(glowMaterial);
-
-  if (variant === 'player') {
-    for (const [x, y, z, scale] of [
-      [-0.26, 1.46, 0.16, 0.9],
-      [0.22, 1.32, 0.22, 0.74],
-      [0.08, 1.68, 0.08, 0.6],
-    ]) {
-      const mote = new Mesh(new SphereGeometry(0.05, 8, 8), glowMaterial.clone());
-      mote.position.set(x, y, z);
-      mote.scale.setScalar(scale);
-      mote.name = 'player-accent';
-      group.add(mote);
-      glowMaterials.push(mote.material as MeshStandardMaterial);
-    }
-
-    const halo = new Mesh(new TorusGeometry(0.18, 0.016, 8, 18), accentMaterial.clone());
-    halo.position.set(0, 1.92, 0);
-    halo.rotation.x = Math.PI / 2;
-    halo.name = 'player-accent';
-    group.add(halo);
-    accentMaterials.push(halo.material as MeshStandardMaterial);
-
-    return {
-      group,
-      accentMaterials,
-      glowMaterials,
-    };
+  const accentMaterials = [accentMaterial];
+  const glowMaterials = [glowMaterial];
+  for (const [x, y, z, scale] of [
+    [-0.26, 1.46, 0.16, 0.9],
+    [0.22, 1.32, 0.22, 0.74],
+    [0.08, 1.68, 0.08, 0.6],
+  ]) {
+    const mote = new Mesh(new SphereGeometry(0.05, 8, 8), glowMaterial.clone());
+    mote.position.set(x, y, z);
+    mote.scale.setScalar(scale);
+    mote.name = 'player-accent';
+    group.add(mote);
+    glowMaterials.push(mote.material as MeshStandardMaterial);
   }
 
-  const crown = new Mesh(new SphereGeometry(0.23, 14, 14), hairMaterial);
-  crown.position.set(0, 1.78, -0.02);
-  crown.scale.set(1.04, style?.hairVolume ?? 0.72, 1.08);
-  group.add(crown);
-
-  if (style) {
-    const fringe = new Mesh(new SphereGeometry(0.16, 10, 10), hairMaterial.clone());
-    fringe.position.set(0, 1.68, 0.12);
-    fringe.scale.set(1.15, 0.42, 0.84);
-    group.add(fringe);
-
-    const mantle = new Mesh(
-      new TorusGeometry(0.28, 0.05, 10, 20),
-      accentMaterial.clone(),
-    );
-    mantle.position.set(0, 1.16, 0.02);
-    mantle.rotation.x = Math.PI / 2;
-    mantle.scale.y = style.mantleScaleY;
-    group.add(mantle);
-    accentMaterials.push(mantle.material as MeshStandardMaterial);
-
-    const crest = new Mesh(
-      new SphereGeometry(0.08, 8, 8),
-      glowMaterial.clone(),
-    );
-    crest.position.set(style.crestOffset.x, style.crestOffset.y, style.crestOffset.z);
-    crest.scale.set(1.25, 0.46, 1);
-    group.add(crest);
-    glowMaterials.push(crest.material as MeshStandardMaterial);
-  }
-
-  switch (variant) {
-    case 'ferrin':
-      addFerrinProps(group, accentMaterial, glowMaterial, hairMaterial);
-      break;
-    case 'ember':
-      addEmberProps(group, accentMaterial, glowMaterial);
-      break;
-    case 'lumen':
-      addLumenProps(group, accentMaterial, glowMaterial, hairMaterial);
-      break;
-    case 'tavi':
-      addTaviProps(group, accentMaterial, glowMaterial);
-      break;
-    case 'juniper':
-      addJuniperProps(group, accentMaterial, glowMaterial);
-      break;
-    case 'rowan':
-      addRowanProps(group, accentMaterial, glowMaterial, hairMaterial);
-      break;
-    case 'mira':
-      addMiraProps(group, accentMaterial, glowMaterial);
-      break;
-    case 'sable':
-      addSableProps(group, accentMaterial, glowMaterial);
-      break;
-  }
-
-  const seen = new Set<MeshStandardMaterial>([...accentMaterials, ...glowMaterials]);
-  group.traverse((child) => {
-    const mesh = child as Mesh;
-    const childMaterials = mesh.material;
-    if (!childMaterials) {
-      return;
-    }
-
-    const materials = Array.isArray(childMaterials) ? childMaterials : [childMaterials];
-    for (const material of materials) {
-      if (!(material instanceof MeshStandardMaterial) || seen.has(material)) {
-        continue;
-      }
-      seen.add(material);
-      if (material.emissiveIntensity >= 0.9) {
-        glowMaterials.push(material);
-      } else if (material.emissiveIntensity > 0) {
-        accentMaterials.push(material);
-      }
-    }
-  });
+  const halo = new Mesh(new TorusGeometry(0.18, 0.016, 8, 18), accentMaterial.clone());
+  halo.position.set(0, 1.92, 0);
+  halo.rotation.x = Math.PI / 2;
+  halo.name = 'player-accent';
+  group.add(halo);
+  accentMaterials.push(halo.material as MeshStandardMaterial);
 
   return {
     group,
     accentMaterials,
     glowMaterials,
   };
-}
-
-function addFerrinProps(
-  group: Group,
-  accentMaterial: MeshStandardMaterial,
-  glowMaterial: MeshStandardMaterial,
-  hairMaterial: MeshStandardMaterial,
-): void {
-  const reedHat = new Mesh(new ConeGeometry(0.28, 0.18, 8), hairMaterial.clone());
-  reedHat.position.set(0, 1.92, 0);
-  reedHat.scale.y = 0.34;
-  group.add(reedHat);
-
-  const brim = new Mesh(new TorusGeometry(0.26, 0.03, 6, 18), accentMaterial.clone());
-  brim.position.set(0, 1.82, 0);
-  brim.rotation.x = Math.PI / 2;
-  group.add(brim);
-
-  const staff = new Mesh(new CylinderGeometry(0.03, 0.035, 0.92, 6), accentMaterial.clone());
-  staff.position.set(-0.42, 0.74, 0.18);
-  staff.rotation.z = 0.14;
-  group.add(staff);
-
-  const crest = new Mesh(new SphereGeometry(0.07, 8, 8), glowMaterial.clone());
-  crest.position.set(-0.46, 1.18, 0.24);
-  crest.scale.set(1.1, 0.5, 1.2);
-  group.add(crest);
-
-  const apron = new Mesh(new CylinderGeometry(0.22, 0.34, 0.62, 8), accentMaterial.clone());
-  apron.position.set(0, 0.7, 0.24);
-  apron.scale.set(1.1, 1, 0.46);
-  group.add(apron);
-
-  for (const [x, z] of [
-    [-0.28, 1.98],
-    [0.3, 1.94],
-  ]) {
-    const reed = new Mesh(new BoxGeometry(0.06, 0.42, 0.08), hairMaterial.clone());
-    reed.position.set(x, 1.62, z * 0.1);
-    reed.rotation.z = x < 0 ? 0.26 : -0.22;
-    group.add(reed);
-  }
-}
-
-function addEmberProps(
-  group: Group,
-  accentMaterial: MeshStandardMaterial,
-  glowMaterial: MeshStandardMaterial,
-): void {
-  const scarf = new Mesh(new TorusGeometry(0.24, 0.045, 8, 18), accentMaterial.clone());
-  scarf.position.set(0, 1.16, 0.02);
-  scarf.rotation.x = Math.PI / 2;
-  group.add(scarf);
-
-  for (const [x, y, z] of [
-    [-0.28, 1.2, 0.08],
-    [0.24, 1.1, 0.14],
-    [0.12, 0.92, 0.2],
-  ]) {
-    const ribbon = new Mesh(new BoxGeometry(0.04, 0.28, 0.12), accentMaterial.clone());
-    ribbon.position.set(x, y, z);
-    ribbon.rotation.z = x < 0 ? 0.22 : -0.18;
-    group.add(ribbon);
-  }
-
-  const bell = new Mesh(new SphereGeometry(0.07, 8, 8), glowMaterial.clone());
-  bell.position.set(0.24, 0.88, 0.18);
-  bell.scale.set(0.9, 1.2, 0.9);
-  group.add(bell);
-
-  const shawl = new Mesh(new ConeGeometry(0.38, 0.68, 5), accentMaterial.clone());
-  shawl.position.set(0, 1.16, -0.1);
-  shawl.scale.set(1, 0.88, 0.5);
-  group.add(shawl);
-
-  for (const [x, y, z] of [
-    [-0.34, 0.94, -0.08],
-    [0.34, 1.02, -0.06],
-  ]) {
-    const flamePetal = new Mesh(new SphereGeometry(0.12, 8, 8), glowMaterial.clone());
-    flamePetal.position.set(x, y, z);
-    flamePetal.scale.set(0.7, 1.6, 0.6);
-    group.add(flamePetal);
-  }
-}
-
-function addLumenProps(
-  group: Group,
-  accentMaterial: MeshStandardMaterial,
-  glowMaterial: MeshStandardMaterial,
-  hairMaterial: MeshStandardMaterial,
-): void {
-  const hood = new Mesh(new SphereGeometry(0.24, 12, 12), hairMaterial.clone());
-  hood.position.set(0, 1.8, 0.04);
-  hood.scale.set(1.2, 0.76, 1.08);
-  group.add(hood);
-
-  for (const [x, y, z] of [
-    [-0.26, 1.2, 0.14],
-    [0.28, 1.28, 0.08],
-    [0.04, 1.44, 0.2],
-  ]) {
-    const spore = new Mesh(new SphereGeometry(0.06, 8, 8), glowMaterial.clone());
-    spore.position.set(x, y, z);
-    group.add(spore);
-  }
-
-  const lantern = new Mesh(new SphereGeometry(0.08, 8, 8), accentMaterial.clone());
-  lantern.position.set(-0.3, 0.94, 0.18);
-  lantern.scale.set(0.92, 1.24, 0.92);
-  group.add(lantern);
-
-  const mantle = new Mesh(new SphereGeometry(0.32, 12, 12), accentMaterial.clone());
-  mantle.position.set(0, 1.1, -0.12);
-  mantle.scale.set(1.12, 0.74, 0.52);
-  group.add(mantle);
-
-  for (const [x, y, z] of [
-    [-0.22, 1.02, -0.2],
-    [0.2, 1.08, -0.18],
-    [0.02, 0.88, -0.24],
-  ]) {
-    const mooncap = new Mesh(new SphereGeometry(0.09, 8, 8), hairMaterial.clone());
-    mooncap.position.set(x, y, z);
-    mooncap.scale.set(1.2, 0.42, 1);
-    group.add(mooncap);
-  }
-}
-
-function addTaviProps(
-  group: Group,
-  accentMaterial: MeshStandardMaterial,
-  glowMaterial: MeshStandardMaterial,
-): void {
-  const cap = new Mesh(new ConeGeometry(0.24, 0.24, 10), accentMaterial.clone());
-  cap.position.y = 1.93;
-  cap.scale.y = 0.6;
-  group.add(cap);
-
-  const pennant = new Mesh(new BoxGeometry(0.05, 0.34, 0.24), accentMaterial.clone());
-  pennant.position.set(0.32, 1.1, -0.1);
-  pennant.rotation.z = -0.22;
-  group.add(pennant);
-
-  const glider = new Mesh(new TorusGeometry(0.18, 0.02, 6, 18), glowMaterial.clone());
-  glider.position.set(0, 1.36, -0.16);
-  glider.rotation.x = Math.PI / 2;
-  group.add(glider);
-
-  const sail = new Mesh(new BoxGeometry(0.06, 0.72, 0.44), accentMaterial.clone());
-  sail.position.set(-0.38, 1.2, -0.14);
-  sail.rotation.z = 0.3;
-  group.add(sail);
-
-  const tail = new Mesh(new BoxGeometry(0.05, 0.64, 0.24), accentMaterial.clone());
-  tail.position.set(0.3, 0.86, -0.12);
-  tail.rotation.z = -0.24;
-  group.add(tail);
-}
-
-function addJuniperProps(
-  group: Group,
-  accentMaterial: MeshStandardMaterial,
-  glowMaterial: MeshStandardMaterial,
-): void {
-  const flower = new Mesh(new SphereGeometry(0.1, 10, 10), glowMaterial.clone());
-  flower.position.set(0.18, 1.82, 0.12);
-  flower.scale.set(1.4, 0.45, 1.1);
-  group.add(flower);
-
-  const basket = new Mesh(new CylinderGeometry(0.12, 0.14, 0.18, 8), accentMaterial.clone());
-  basket.position.set(-0.3, 0.76, 0.18);
-  basket.scale.set(1, 0.72, 1);
-  group.add(basket);
-
-  const petal = new Mesh(new SphereGeometry(0.07, 8, 8), glowMaterial.clone());
-  petal.position.set(-0.26, 0.96, 0.22);
-  petal.scale.set(1.5, 0.4, 1);
-  group.add(petal);
-
-  const overskirt = new Mesh(new ConeGeometry(0.34, 0.56, 6), accentMaterial.clone());
-  overskirt.position.set(0, 0.58, 0.06);
-  overskirt.scale.set(1, 0.84, 0.82);
-  group.add(overskirt);
-
-  for (const [x, y, z] of [
-    [-0.18, 1.9, 0.08],
-    [0.16, 1.88, 0.1],
-  ]) {
-    const bloom = new Mesh(new SphereGeometry(0.08, 8, 8), glowMaterial.clone());
-    bloom.position.set(x, y, z);
-    bloom.scale.set(1.3, 0.4, 1);
-    group.add(bloom);
-  }
-}
-
-function addRowanProps(
-  group: Group,
-  accentMaterial: MeshStandardMaterial,
-  glowMaterial: MeshStandardMaterial,
-  hairMaterial: MeshStandardMaterial,
-): void {
-  const braid = new Mesh(new CylinderGeometry(0.04, 0.06, 0.34, 8), hairMaterial.clone());
-  braid.position.set(-0.16, 1.52, -0.18);
-  braid.rotation.z = 0.3;
-  group.add(braid);
-
-  const satchel = new Mesh(new BoxGeometry(0.2, 0.22, 0.12), accentMaterial.clone());
-  satchel.position.set(0.28, 0.8, -0.14);
-  satchel.rotation.z = -0.16;
-  group.add(satchel);
-
-  const compass = new Mesh(new TorusGeometry(0.08, 0.016, 6, 16), glowMaterial.clone());
-  compass.position.set(0.2, 1.04, 0.24);
-  compass.rotation.x = Math.PI / 2;
-  group.add(compass);
-
-  const mapCape = new Mesh(new BoxGeometry(0.48, 0.62, 0.06), accentMaterial.clone());
-  mapCape.position.set(-0.04, 1.06, -0.18);
-  mapCape.rotation.x = 0.16;
-  mapCape.rotation.z = -0.08;
-  group.add(mapCape);
-
-  const tuft = new Mesh(new SphereGeometry(0.07, 8, 8), hairMaterial.clone());
-  tuft.position.set(0.18, 1.66, -0.14);
-  tuft.scale.set(0.8, 1.4, 0.8);
-  group.add(tuft);
-}
-
-function addMiraProps(
-  group: Group,
-  accentMaterial: MeshStandardMaterial,
-  glowMaterial: MeshStandardMaterial,
-): void {
-  const ribbonFlower = new Mesh(new SphereGeometry(0.1, 10, 10), glowMaterial.clone());
-  ribbonFlower.position.set(0.18, 1.82, 0.12);
-  ribbonFlower.scale.set(1.4, 0.45, 1.1);
-  group.add(ribbonFlower);
-
-  for (const [x, y, z] of [
-    [-0.24, 1.32, 0.2],
-    [0.26, 1.22, 0.22],
-    [0.06, 1.52, 0.12],
-  ]) {
-    const ribbon = new Mesh(new TorusGeometry(0.08, 0.016, 6, 14), accentMaterial.clone());
-    ribbon.position.set(x, y, z);
-    ribbon.rotation.x = Math.PI / 2;
-    ribbon.rotation.z = x < 0 ? 0.24 : -0.22;
-    group.add(ribbon);
-  }
-
-  const ribbonCape = new Mesh(new TorusGeometry(0.34, 0.05, 10, 20), accentMaterial.clone());
-  ribbonCape.position.set(0, 1.02, -0.06);
-  ribbonCape.rotation.x = Math.PI / 2;
-  ribbonCape.scale.set(1.08, 1, 0.64);
-  group.add(ribbonCape);
-
-  const spool = new Mesh(new CylinderGeometry(0.06, 0.06, 0.26, 8), glowMaterial.clone());
-  spool.position.set(-0.34, 0.88, 0.16);
-  spool.rotation.z = 0.22;
-  group.add(spool);
-}
-
-function addSableProps(
-  group: Group,
-  accentMaterial: MeshStandardMaterial,
-  glowMaterial: MeshStandardMaterial,
-): void {
-  const lantern = new Mesh(new SphereGeometry(0.08, 10, 10), glowMaterial.clone());
-  lantern.position.set(-0.24, 1.24, 0.16);
-  group.add(lantern);
-
-  const stave = new Mesh(new CylinderGeometry(0.028, 0.032, 0.92, 6), accentMaterial.clone());
-  stave.position.set(0.38, 0.78, 0.12);
-  stave.rotation.z = -0.12;
-  group.add(stave);
-
-  const keyRing = new Mesh(new TorusGeometry(0.09, 0.014, 6, 16), glowMaterial.clone());
-  keyRing.position.set(0.42, 1.18, 0.16);
-  keyRing.rotation.x = Math.PI / 2;
-  group.add(keyRing);
-
-  const mantle = new Mesh(new SphereGeometry(0.34, 12, 12), accentMaterial.clone());
-  mantle.position.set(0, 1.14, -0.12);
-  mantle.scale.set(1, 0.7, 0.48);
-  group.add(mantle);
-
-  const archHalo = new Mesh(new TorusGeometry(0.24, 0.022, 8, 18), glowMaterial.clone());
-  archHalo.position.set(0, 1.96, -0.04);
-  archHalo.rotation.x = Math.PI / 2;
-  group.add(archHalo);
 }
 
 function resolveFairyRig(root: Object3D): FairyMotionRig | null {
@@ -1091,80 +425,10 @@ function resolveFairyNode(root: Object3D, name: string): FairyMotionNode | null 
   };
 }
 
-function resolveNpcRig(root: Group): NpcMotionRig | null {
-  const bodyRoot = resolveFairyNode(root, 'npc-body-root');
-  const head = resolveFairyNode(root, 'npc-head');
-  const faceRoot = resolveFairyNode(root, 'npc-face');
-  const eyes = resolveFaceEyes(root);
-  const accessoryRoot = resolveFairyNode(root, 'npc-accessory-root');
-  const speakerRoot = resolveFairyNode(root, 'npc-speaker-marker');
-  const speakerRing = resolveFairyNode(root, 'npc-speaker-ring');
-  const accessoryNodes = accessoryRoot
-    ? accessoryRoot.node.children.map((child) => ({
-        node: child,
-        position: child.position.clone(),
-        rotation: {
-          x: child.rotation.x,
-          y: child.rotation.y,
-          z: child.rotation.z,
-        },
-        scale: child.scale.clone(),
-      }))
-    : [];
-
-  if (!bodyRoot && !accessoryRoot && !speakerRoot) {
-    return null;
-  }
-
-  return {
-    bodyRoot,
-    head,
-    faceRoot,
-    eyes,
-    accessoryRoot,
-    accessoryNodes,
-    speakerRoot,
-    speakerRing,
-  };
-}
-
 function resolveFaceEyes(root: Object3D): FairyMotionNode[] {
   return ['face-eye-left', 'face-eye-right']
     .map((name) => resolveFairyNode(root, name))
     .filter((node): node is FairyMotionNode => Boolean(node));
-}
-
-function getNpcMotionProfile(
-  variant: Exclude<CharacterVariant, 'player'>,
-): {
-  swaySpeed: number;
-  bodyLift: number;
-  bodyTilt: number;
-  accessoryTilt: number;
-  turnAmount: number;
-  talkSpeed: number;
-  talkLift: number;
-} {
-  return getCharacterRecipe(variant).motion;
-}
-
-function getNpcStyleProfile(
-  variant: Exclude<CharacterVariant, 'player'>,
-): {
-  coatColor: string;
-  skinColor: string;
-  bootColor: string;
-  hairColor: string;
-  defaultAccent: string;
-  bodyScaleY: number;
-  hemScaleY: number;
-  headScaleY: number;
-  armSpread: number;
-  hairVolume: number;
-  mantleScaleY: number;
-  crestOffset: Vector3;
-} {
-  return getCharacterRecipe(variant).build;
 }
 
 function createFaceFeatures(
@@ -1246,60 +510,6 @@ function applyBlinkToEyes(eyes: FairyMotionNode[], openness: number): void {
     eye.node.scale.y = eye.scale.y * openness;
     eye.node.scale.z = eye.scale.z;
   }
-}
-
-function createSpeakerMarker(accent: string): {
-  group: Group;
-  accentMaterials: MeshStandardMaterial[];
-  glowMaterials: MeshStandardMaterial[];
-} {
-  const group = new Group();
-  group.name = 'npc-speaker-marker';
-  group.position.set(0, 2.18, 0.04);
-  const accentMaterials: MeshStandardMaterial[] = [];
-  const glowMaterials: MeshStandardMaterial[] = [];
-
-  const ringMaterial = makeAccentMaterial(accent, 0.2);
-  const pearlMaterial = makeAccentMaterial('#fff3cf', 1.2);
-  const moteMaterial = makeAccentMaterial(accent, 0.9);
-  accentMaterials.push(ringMaterial);
-  glowMaterials.push(pearlMaterial, moteMaterial);
-
-  const ring = new Mesh(
-    new TorusGeometry(0.18, 0.018, 8, 18),
-    ringMaterial,
-  );
-  ring.name = 'npc-speaker-ring';
-  ring.rotation.x = Math.PI / 2;
-  group.add(ring);
-
-  const pearl = new Mesh(
-    new SphereGeometry(0.05, 8, 8),
-    pearlMaterial,
-  );
-  pearl.position.set(0, 0.06, 0);
-  pearl.scale.set(1, 1.3, 1);
-  group.add(pearl);
-
-  for (const [x, y, z] of [
-    [-0.12, 0.02, 0],
-    [0.12, 0.02, 0.02],
-    [0, 0.14, 0.02],
-  ]) {
-    const mote = new Mesh(
-      new SphereGeometry(0.028, 8, 8),
-      moteMaterial.clone(),
-    );
-    mote.position.set(x, y, z);
-    group.add(mote);
-    glowMaterials.push(mote.material as MeshStandardMaterial);
-  }
-
-  return {
-    group,
-    accentMaterials,
-    glowMaterials,
-  };
 }
 
 function makeBodyMaterial(color: string): MeshStandardMaterial {

@@ -7,7 +7,7 @@
   "vitality": {
     "awakeningThreshold": 25,
     "thrivingThreshold": 70,
-    "max": 100
+    "max": 90
   },
   "spawnPoint": [18, 1.1, -9],
   "tasks": [

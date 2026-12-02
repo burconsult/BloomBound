@@ -78,6 +78,10 @@ export class PostProcessingPipeline {
     }
   }
 
+  setSamples(count: number): void {
+    if (this.composer.multisampling !== count) this.composer.multisampling = count;
+  }
+
   setHealingProgress(progress: number): void {
     this.healingProgress = Math.min(Math.max(progress, 0), 1);
     this.updateEffects();

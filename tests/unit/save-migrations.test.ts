@@ -34,6 +34,22 @@ describe('save migrations', () => {
     ]);
     expect(result?.collectibles?.collectedCharmIds).toEqual(['charm-one']);
     expect(result?.journey?.interactedCreatureIds).toEqual([]);
+    expect(result?.journey?.firstBloomComplete).toBe(false);
+  });
+
+  it('preserves the completed first-bloom introduction', () => {
+    const result = migrateSaveData({
+      version: 4,
+      regions: {},
+      npcState: {},
+      journey: {
+        talkedNpcIds: [],
+        firstBloomComplete: true,
+      },
+    });
+
+    expect(result?.version).toBe(SAVE_VERSION);
+    expect(result?.journey?.firstBloomComplete).toBe(true);
   });
 
   it('rejects malformed, future, and non-object saves', () => {

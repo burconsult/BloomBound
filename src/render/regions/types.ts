@@ -22,6 +22,7 @@ export interface RegionBundle {
 }
 
 export interface SceneRuntime {
+  setJourneyScene?(phase: import('../GroveJourney').GroveJourneyPhase): void;
   id: SceneRuntimeId;
   scene: Scene;
   interactables: Interactable[];
@@ -34,7 +35,7 @@ export interface SceneRuntime {
   portalSurfaces: Mesh[];
   colliders: TraversalCollider[];
   elevationSurfaces: ElevationSurface[];
-  applyRegion(regionId: string, snapshot: RegionSnapshot): void;
+  applyRegion(regionId: string, snapshot: RegionSnapshot, gardener?: Vector3): void;
   setActiveRegion?(regionId: string): void;
   getActiveRegionId(position: Vector3): string;
   tick(
@@ -42,6 +43,7 @@ export interface SceneRuntime {
     elapsed: number,
     camera: PerspectiveCamera,
     audio?: AudioManager,
+    gardener?: Vector3,
   ): void;
   dispose?(): void;
 }

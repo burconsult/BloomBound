@@ -7,8 +7,12 @@
   "vitality": {
     "awakeningThreshold": 25,
     "thrivingThreshold": 70,
-    "max": 100
+    "max": 90
   },
   "spawnPoint": [-18, 1.1, -6],
-  "tasks": []
+  "tasks": [
+    "clear_ash_beds",
+    "ring_wind_chimes",
+    "guide_foxes_home"
+  ]
 }

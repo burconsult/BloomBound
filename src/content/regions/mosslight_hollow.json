@@ -7,8 +7,12 @@
   "vitality": {
     "awakeningThreshold": 25,
     "thrivingThreshold": 70,
-    "max": 100
+    "max": 90
   },
   "spawnPoint": [-12, 1.1, 18],
-  "tasks": []
+  "tasks": [
+    "awaken_fungi_lanterns",
+    "free_forest_spirit",
+    "listen_to_whisper_tree"
+  ]
 }

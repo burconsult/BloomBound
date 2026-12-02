@@ -10,7 +10,7 @@ const SCALE = new Vector3();
 
 export function applyShadowPolicy(root: Object3D): void {
   root.traverse((child) => {
-    if (!(child instanceof Mesh)) {
+    if (!(child instanceof Mesh) || child.userData.isGroundingShadow) {
       return;
     }
 
@@ -36,7 +36,7 @@ export function applyShadowPolicy(root: Object3D): void {
 
 export function applyImportedShadowPolicy(root: Object3D): void {
   root.traverse((child) => {
-    if (!(child instanceof Mesh)) {
+    if (!(child instanceof Mesh) || child.userData.isGroundingShadow) {
       return;
     }
 

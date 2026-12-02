@@ -1,15 +1,18 @@
 import { defineConfig } from 'vite';
+import { artistCreditsPage } from './scripts/lib/artist-credits.mjs';
 
 function normalizeId(id: string): string {
   return id.replace(/\\/g, '/');
 }
 
 export default defineConfig({
+  plugins: [artistCreditsPage()],
   server: {
     host: '0.0.0.0',
   },
   build: {
     rolldownOptions: {
+      input: ['index.html', 'credits.html', 'asset-catalogue.html', 'artist-credits.html'],
       preserveEntrySignatures: 'allow-extension',
       output: {
         strictExecutionOrder: true,
